@@ -75,7 +75,7 @@ class Raid:
         patch_boss(g, **(boss or {}))
         if patch:
             patch(g)
-        g.run_script('TestScript:\n\twarp ROUTE_29, 10, 10\n\tend\n')
+        g.run_script('TestScript:\n\twarp TESTROOM, 17, 14\n\tend\n')
         g.frames(300)
         g.wr('wOptions', [0x01 | bt.SCENE_OFF])
         ids = [self.move_id(m) for m in moves or ()] + [0] * (4 - len(moves or ()))

@@ -68,12 +68,11 @@ SpecialAerodactylChamber:
 	push de
 	push bc
 
-	call GetMapAttributesPointer
-	ld a, h
-	cp HIGH(RuinsOfAlphAerodactylChamber_MapAttributes)
+	ld a, [wMapGroup]
+	cp GROUP_AERODACTYL_WALL_MAP
 	jr nz, .nope
-	ld a, l
-	cp LOW(RuinsOfAlphAerodactylChamber_MapAttributes)
+	ld a, [wMapNumber]
+	cp MAP_AERODACTYL_WALL_MAP
 	jr nz, .nope
 
 	ld de, EVENT_WALL_OPENED_IN_AERODACTYL_CHAMBER
@@ -95,12 +94,11 @@ SpecialKabutoChamber:
 	push hl
 	push de
 
-	call GetMapAttributesPointer
-	ld a, h
-	cp HIGH(RuinsOfAlphKabutoChamber_MapAttributes)
+	ld a, [wMapGroup]
+	cp GROUP_KABUTO_WALL_MAP
 	jr nz, .done
-	ld a, l
-	cp LOW(RuinsOfAlphKabutoChamber_MapAttributes)
+	ld a, [wMapNumber]
+	cp MAP_KABUTO_WALL_MAP
 	jr nz, .done
 
 	ld de, EVENT_WALL_OPENED_IN_KABUTO_CHAMBER

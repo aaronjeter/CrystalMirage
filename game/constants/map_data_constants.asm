@@ -27,108 +27,16 @@ DEF NUM_FISHGROUPS EQU const_value - 1
 
 ; SpawnPoints indexes (see game/data/maps/spawn_points.asm)
 	const_def
-	const SPAWN_HOME
-	const SPAWN_DEBUG
-; kanto
-	const SPAWN_PALLET
-	const SPAWN_VIRIDIAN
-	const SPAWN_PEWTER
-	const SPAWN_CERULEAN
-	const SPAWN_ROCK_TUNNEL
-	const SPAWN_VERMILION
-	const SPAWN_LAVENDER
-	const SPAWN_SAFFRON
-	const SPAWN_CELADON
-	const SPAWN_FUCHSIA
-	const SPAWN_CINNABAR
-	const SPAWN_INDIGO
-; johto
-	const SPAWN_NEW_BARK
-	const SPAWN_CHERRYGROVE
-	const SPAWN_VIOLET
-	const SPAWN_UNION_CAVE
-	const SPAWN_AZALEA
-	const SPAWN_CIANWOOD
-	const SPAWN_GOLDENROD
-	const SPAWN_OLIVINE
-	const SPAWN_ECRUTEAK
-	const SPAWN_MAHOGANY
-	const SPAWN_LAKE_OF_RAGE
-	const SPAWN_BLACKTHORN
-	const SPAWN_SILVER_TOWN
-	const SPAWN_FAST_SHIP
-; hoenn
-	const SPAWN_LITTLEROOT
-	const SPAWN_OLDALE
-	const SPAWN_PETALBURG
-	const SPAWN_RUSTBORO
-	const SPAWN_DEWFORD
-	const SPAWN_SLATEPORT
-	const SPAWN_MAUVILLE
-	const SPAWN_VERDANTURF
-	const SPAWN_LAVARIDGE
-	const SPAWN_FALLARBOR
-	const SPAWN_FORTREE
-	const SPAWN_LILYCOVE
-	const SPAWN_MOSSDEEP
-	const SPAWN_SOOTOPOLIS
-	const SPAWN_PACIFIDLOG
-	const SPAWN_EVERGRANDE
-	const SPAWN_SILVER_CAVE
-	const SPAWN_BATTLE_RESORT
+	const SPAWN_HOME  ; the hub
+	const SPAWN_DEBUG ; the Test Room
 DEF NUM_SPAWNS EQU const_value
 DEF NUM_SAVED_SPAWNS EQU 64 ; wVisitedSpawns: room for spawns added later
 	assert NUM_SPAWNS <= NUM_SAVED_SPAWNS
 
 DEF SPAWN_N_A EQU -1
 
-; Flypoints indexes (see game/data/maps/flypoints.asm)
-	const_def
-; johto
-DEF JOHTO_FLYPOINT EQU const_value
-	const FLY_NEW_BARK
-	const FLY_CHERRYGROVE
-	const FLY_VIOLET
-	const FLY_AZALEA
-	const FLY_GOLDENROD
-	const FLY_ECRUTEAK
-	const FLY_OLIVINE
-	const FLY_CIANWOOD
-	const FLY_MAHOGANY
-	const FLY_LAKE_OF_RAGE
-	const FLY_BLACKTHORN
-	const FLY_SILVER_TOWN
-	const FLY_SILVER_CAVE
-; kanto
-DEF KANTO_FLYPOINT EQU const_value
-	const FLY_PALLET
-	const FLY_VIRIDIAN
-	const FLY_PEWTER
-	const FLY_CERULEAN
-	const FLY_VERMILION
-	const FLY_ROCK_TUNNEL
-	const FLY_LAVENDER
-	const FLY_CELADON	
-	const FLY_FUCHSIA
-	const FLY_CINNABAR
-	const FLY_INDIGO
-	const FLY_SAFFRON
-DEF HOENN_FLYPOINT EQU const_value	
-	const FLY_OLDALE
-	const FLY_PETALBURG
-	const FLY_RUSTBORO
-	const FLY_DEWFORD
-	const FLY_SLATEPORT
-	const FLY_MAUVILLE
-	const FLY_VENDANTURF
-	const FLY_LAVARIDGE
-	const FLY_FALLARBOR
-	const FLY_FORTREE
-	const FLY_LILYCOVE
-	const FLY_MOSSDEEP
-	const FLY_SOOTOPOLIS
-	const FLY_PACIFIDLOG
-	const FLY_EVERGRANDE
-	const FLY_BATTLE_RESORT
-	const FLY_LITTLEROOT
-DEF NUM_FLYPOINTS EQU const_value
+; Flypoints indexes (see game/data/maps/flypoints.asm): none in this game
+DEF JOHTO_FLYPOINT EQU 0
+DEF KANTO_FLYPOINT EQU 0
+DEF HOENN_FLYPOINT EQU 0
+DEF NUM_FLYPOINTS EQU 0

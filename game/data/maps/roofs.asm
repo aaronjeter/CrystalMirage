@@ -12,32 +12,7 @@ MapGroupRoofs:
 ; values are indexes for Roofs (see below)
 	table_width 1
 	db -1             ;  0
-	db ROOF_OLIVINE   ;  1 (Olivine)
-	db ROOF_AZALEA    ;  2 (Mahogany)
-	db -1             ;  3
-	db ROOF_VIOLET    ;  4 (Ecruteak)
-	db ROOF_AZALEA    ;  5 (Blackthorn)
-	db -1             ;  6
-	db -1             ;  7
-	db ROOF_AZALEA    ;  8 (Azalea)
-	db ROOF_AZALEA    ;  9 (Lake of Rage)
-	db ROOF_VIOLET    ; 10 (Violet)
-	db ROOF_GOLDENROD ; 11 (Goldenrod)
-	db -1             ; 12
-	db -1             ; 13
-	db -1             ; 14
-	db -1             ; 15
-	db -1             ; 16
-	db -1             ; 17
-	db -1             ; 18
-	db ROOF_NEW_BARK  ; 19 (Silver Cave)
-	db -1             ; 20
-	db ROOF_OLIVINE   ; 21 (Cianwood)
-	db -1             ; 22
-	db ROOF_NEW_BARK  ; 23 (New Bark)
-	db -1             ; 24
-	db ROOF_NEW_BARK  ; 25 (Cherrygrove)
-	db ROOF_NEW_BARK  ; 26 (Hoenn)
+	db -1             ;  1 (Mirage)
 	assert_table_length NUM_MAP_GROUPS + 1
 
 Roofs:

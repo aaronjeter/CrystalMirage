@@ -157,6 +157,8 @@ DEF JOHTO_EXTRA_LANDMARK EQU const_value
 ; Hoenn landmarks added after the Johto ones
 DEF HOENN_EXTRA_LANDMARK EQU const_value
 	const LANDMARK_BATTLE_RESORT
+; Crystal Mirage landmarks
+	const LANDMARK_TRIAL_ISLAND
 DEF NUM_LANDMARKS EQU const_value
 
 ; used in CaughtData

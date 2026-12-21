@@ -22,7 +22,7 @@ CreditsPages:
 
 .Title:
 	credits_page 8
-	credits_heading "LOW BUDGET CRYSTAL"
+	credits_heading "CRYSTAL MIRAGE"
 	db CREDITS_PAGE_END
 
 .DisassemblyAndEngine:

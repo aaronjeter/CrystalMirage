@@ -83,48 +83,48 @@ EngineFlags:
 	; fly
 	engine_flag wVisitedSpawns, SPAWN_HOME
 	engine_flag wVisitedSpawns, SPAWN_DEBUG
-	engine_flag wVisitedSpawns, SPAWN_PALLET
-	engine_flag wVisitedSpawns, SPAWN_VIRIDIAN
-	engine_flag wVisitedSpawns, SPAWN_PEWTER
-	engine_flag wVisitedSpawns, SPAWN_CERULEAN
-	engine_flag wVisitedSpawns, SPAWN_ROCK_TUNNEL
-	engine_flag wVisitedSpawns, SPAWN_VERMILION
-	engine_flag wVisitedSpawns, SPAWN_LAVENDER
-	engine_flag wVisitedSpawns, SPAWN_SAFFRON
-	engine_flag wVisitedSpawns, SPAWN_CELADON
-	engine_flag wVisitedSpawns, SPAWN_FUCHSIA
-	engine_flag wVisitedSpawns, SPAWN_CINNABAR
-	engine_flag wVisitedSpawns, SPAWN_INDIGO
-	engine_flag wVisitedSpawns, SPAWN_NEW_BARK
-	engine_flag wVisitedSpawns, SPAWN_CHERRYGROVE
-	engine_flag wVisitedSpawns, SPAWN_VIOLET
-	engine_flag wVisitedSpawns, SPAWN_AZALEA
-	engine_flag wVisitedSpawns, SPAWN_CIANWOOD
-	engine_flag wVisitedSpawns, SPAWN_GOLDENROD
-	engine_flag wVisitedSpawns, SPAWN_OLIVINE
-	engine_flag wVisitedSpawns, SPAWN_ECRUTEAK
-	engine_flag wVisitedSpawns, SPAWN_MAHOGANY
-	engine_flag wVisitedSpawns, SPAWN_LAKE_OF_RAGE
-	engine_flag wVisitedSpawns, SPAWN_BLACKTHORN
-	engine_flag wVisitedSpawns, SPAWN_SILVER_TOWN
-	engine_flag wVisitedSpawns, SPAWN_LITTLEROOT
-	engine_flag wVisitedSpawns, SPAWN_OLDALE
-	engine_flag wVisitedSpawns, SPAWN_PETALBURG
-	engine_flag wVisitedSpawns, SPAWN_RUSTBORO
-	engine_flag wVisitedSpawns, SPAWN_DEWFORD
-	engine_flag wVisitedSpawns, SPAWN_SLATEPORT
-	engine_flag wVisitedSpawns, SPAWN_MAUVILLE
-	engine_flag wVisitedSpawns, SPAWN_VERDANTURF
-	engine_flag wVisitedSpawns, SPAWN_LAVARIDGE
-	engine_flag wVisitedSpawns, SPAWN_FALLARBOR
-	engine_flag wVisitedSpawns, SPAWN_FORTREE
-	engine_flag wVisitedSpawns, SPAWN_LILYCOVE
-	engine_flag wVisitedSpawns, SPAWN_MOSSDEEP
-	engine_flag wVisitedSpawns, SPAWN_SOOTOPOLIS
-	engine_flag wVisitedSpawns, SPAWN_PACIFIDLOG
-	engine_flag wVisitedSpawns, SPAWN_EVERGRANDE
-	engine_flag wVisitedSpawns, SPAWN_SILVER_CAVE
-	engine_flag wVisitedSpawns, SPAWN_BATTLE_RESORT
+	engine_flag wVisitedSpawns, 2 ; unused (was SPAWN_PALLET in LBC)
+	engine_flag wVisitedSpawns, 3 ; unused (was SPAWN_VIRIDIAN in LBC)
+	engine_flag wVisitedSpawns, 4 ; unused (was SPAWN_PEWTER in LBC)
+	engine_flag wVisitedSpawns, 5 ; unused (was SPAWN_CERULEAN in LBC)
+	engine_flag wVisitedSpawns, 6 ; unused (was SPAWN_ROCK_TUNNEL in LBC)
+	engine_flag wVisitedSpawns, 7 ; unused (was SPAWN_VERMILION in LBC)
+	engine_flag wVisitedSpawns, 8 ; unused (was SPAWN_LAVENDER in LBC)
+	engine_flag wVisitedSpawns, 9 ; unused (was SPAWN_SAFFRON in LBC)
+	engine_flag wVisitedSpawns, 10 ; unused (was SPAWN_CELADON in LBC)
+	engine_flag wVisitedSpawns, 11 ; unused (was SPAWN_FUCHSIA in LBC)
+	engine_flag wVisitedSpawns, 12 ; unused (was SPAWN_CINNABAR in LBC)
+	engine_flag wVisitedSpawns, 13 ; unused (was SPAWN_INDIGO in LBC)
+	engine_flag wVisitedSpawns, 14 ; unused (was SPAWN_NEW_BARK in LBC)
+	engine_flag wVisitedSpawns, 15 ; unused (was SPAWN_CHERRYGROVE in LBC)
+	engine_flag wVisitedSpawns, 16 ; unused (was SPAWN_VIOLET in LBC)
+	engine_flag wVisitedSpawns, 17 ; unused (was SPAWN_AZALEA in LBC)
+	engine_flag wVisitedSpawns, 18 ; unused (was SPAWN_CIANWOOD in LBC)
+	engine_flag wVisitedSpawns, 19 ; unused (was SPAWN_GOLDENROD in LBC)
+	engine_flag wVisitedSpawns, 20 ; unused (was SPAWN_OLIVINE in LBC)
+	engine_flag wVisitedSpawns, 21 ; unused (was SPAWN_ECRUTEAK in LBC)
+	engine_flag wVisitedSpawns, 22 ; unused (was SPAWN_MAHOGANY in LBC)
+	engine_flag wVisitedSpawns, 23 ; unused (was SPAWN_LAKE_OF_RAGE in LBC)
+	engine_flag wVisitedSpawns, 24 ; unused (was SPAWN_BLACKTHORN in LBC)
+	engine_flag wVisitedSpawns, 25 ; unused (was SPAWN_SILVER_TOWN in LBC)
+	engine_flag wVisitedSpawns, 26 ; unused (was SPAWN_LITTLEROOT in LBC)
+	engine_flag wVisitedSpawns, 27 ; unused (was SPAWN_OLDALE in LBC)
+	engine_flag wVisitedSpawns, 28 ; unused (was SPAWN_PETALBURG in LBC)
+	engine_flag wVisitedSpawns, 29 ; unused (was SPAWN_RUSTBORO in LBC)
+	engine_flag wVisitedSpawns, 30 ; unused (was SPAWN_DEWFORD in LBC)
+	engine_flag wVisitedSpawns, 31 ; unused (was SPAWN_SLATEPORT in LBC)
+	engine_flag wVisitedSpawns, 32 ; unused (was SPAWN_MAUVILLE in LBC)
+	engine_flag wVisitedSpawns, 33 ; unused (was SPAWN_VERDANTURF in LBC)
+	engine_flag wVisitedSpawns, 34 ; unused (was SPAWN_LAVARIDGE in LBC)
+	engine_flag wVisitedSpawns, 35 ; unused (was SPAWN_FALLARBOR in LBC)
+	engine_flag wVisitedSpawns, 36 ; unused (was SPAWN_FORTREE in LBC)
+	engine_flag wVisitedSpawns, 37 ; unused (was SPAWN_LILYCOVE in LBC)
+	engine_flag wVisitedSpawns, 38 ; unused (was SPAWN_MOSSDEEP in LBC)
+	engine_flag wVisitedSpawns, 39 ; unused (was SPAWN_SOOTOPOLIS in LBC)
+	engine_flag wVisitedSpawns, 40 ; unused (was SPAWN_PACIFIDLOG in LBC)
+	engine_flag wVisitedSpawns, 41 ; unused (was SPAWN_EVERGRANDE in LBC)
+	engine_flag wVisitedSpawns, 42 ; unused (was SPAWN_SILVER_CAVE in LBC)
+	engine_flag wVisitedSpawns, 43 ; unused (was SPAWN_BATTLE_RESORT in LBC)
 	engine_flag wVisitedSpawns, NUM_SPAWNS ; unused
 
 	engine_flag wLuckyNumberShowFlag, LUCKYNUMBERSHOW_GAME_OVER_F

@@ -157,8 +157,10 @@ Landmarks:
 	landmark  84,  22, Route48Name
 	landmark  76,  20, SilverTownName
 	landmark 148, 124, BattleResortName
+	landmark 148, 124, TrialIslandName
 	assert_table_length NUM_LANDMARKS
 
+TrialIslandName:     db "Trial<BSP>Island@"
 NewBarkTownName:     db "New Bark<BSP>Town@"
 CherrygroveCityName: db "Cherrygrove<BSP>City@"
 VioletCityName:      db "Violet City@"

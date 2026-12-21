@@ -64,7 +64,7 @@ def table():
 TABLE = table()
 
 
-def game(R, party=PARTY, hard=False, wild=30, where='ROUTE_29, 10, 10', bag=(('GREAT_BALL', 2),)):
+def game(R, party=PARTY, hard=False, wild=30, where='TESTROOM, 17, 14', bag=(('GREAT_BALL', 2),)):
     g = bt.Game(*R)
     g.rom_path = R[0]
     g.seed()
