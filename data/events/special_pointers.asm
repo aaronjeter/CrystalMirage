@@ -199,3 +199,7 @@ SpecialsPointers::
 	add_special DialogChoice
 	add_special StandingCommand
 	add_special CountPartyNoEggs
+	add_special MirageStartRun
+	add_special MirageNodeDone
+	add_special MirageEndRun
+	add_special MirageCheckpoint

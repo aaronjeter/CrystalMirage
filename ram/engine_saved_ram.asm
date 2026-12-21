@@ -169,6 +169,7 @@
 	engine_ram wMapNameSignFlags
 	engine_ram wMapNumber
 	engine_ram wMapObjects
+	engine_ram wMilestones
 	engine_ram wMomItemTriggerBalance
 	engine_ram wMomSavingMoney
 	engine_ram wMomsMoney
@@ -232,6 +233,11 @@
 	engine_ram wRoamMons_CurMapNumber
 	engine_ram wRoamMons_LastMapGroup
 	engine_ram wRoamMons_LastMapNumber
+	engine_ram wRunFlags
+	engine_ram wRunNode
+	engine_ram wRunSeed
+	engine_ram wRunStage
+	engine_ram wRunStageDone
 	engine_ram wSaveExtension
 	engine_ram wSavedAtLeastOnce
 	engine_ram wScreenSave

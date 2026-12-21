@@ -107,6 +107,6 @@ ENDM
 
 
 	map_attributes TestRoom, TESTROOM, $00, 0
-	map_attributes HubShore, HUB_SHORE, $00, 0
+	map_attributes HubShore, HUB_SHORE, $0f, 0
 	map_attributes NodeMap, NODE_MAP, $00, 0
 	map_attributes StopPlaceholder, STOP_PLACEHOLDER, $00, 0

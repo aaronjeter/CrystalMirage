@@ -5,4 +5,6 @@ MACRO scene_var
 ENDM
 
 MapScenes::
+	scene_var NODE_MAP,         wNodeMapSceneID
+	scene_var STOP_PLACEHOLDER, wStopPlaceholderSceneID
 	db -1 ; end

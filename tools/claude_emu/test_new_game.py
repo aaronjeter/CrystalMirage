@@ -1,8 +1,8 @@
 """The new game's setup pages (engine/menus/new_game_setup.asm), from the title screen's
-New Game through Oak's speech to "<PLAYER>, are you ready?".
+New Game through Celebi's intro to "<PLAYER>, is it? Nice to meet you!".
 
-Page 1 "Your Trainer": Name, Style, Color, Starters, Next. Page 2 "Your Adventure": Start in,
-Difficulty, Level Caps, Nuzlocke, Back / Start!. Nothing is applied before Start!.
+Page 1 "Your Trainer": Name, Style, Color, Next. Page 2 "Your Adventure": Difficulty,
+Nuzlocke, Back / Start!. Nothing is applied before Start!. Level caps are off (cap 100).
 
 usage: test_new_game.py ROM SYM [case ...]
 """
@@ -18,8 +18,6 @@ ONLY = sys.argv[3:]
 RESULTS = []
 SAVE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'start_save.bin')
 
-STARTERS = ['KANTO', 'JOHTO', 'HOENN', 'ALOLA', 'REDDIT', 'BETA']
-STARTS = ['JOHTO', 'HOENN', 'KANTO']
 NUZLOCKE_ON = 4  # constants/ram_constants.asm
 
 
@@ -67,10 +65,10 @@ def row(g, y):
 
 
 def finish(g):
-    """After Start!: on to "are you ready?" (Oak's last line)."""
+    """After Start!: on to "Nice to meet you!" (Celebi's last line)."""
     for _ in range(300):
         g.frames(10)
-        if 'are you' in text(g) and 'ready' in text(g):
+        if 'Nice to meet' in text(g):
             return True
     return False
 
@@ -87,62 +85,57 @@ def name(g):
 
 def settings(g):
     return dict(
-        starters=[s for s in STARTERS if flag(g, f'EVENT_ORIGIN_{s}')],
-        start=[s for s in STARTS if flag(g, f'EVENT_START_{s}')],
         hard_flag=flag(g, 'EVENT_HARDMODE_ENABLED'), hard=g.rd('wHardMode'),
-        caps_flag=flag(g, 'EVENT_LEVELCAPS_ENABLED'), cap=g.rd('wLevelCap'),
+        cap=g.rd('wLevelCap'),
         nuzlocke=bool(g.rd('wOptions2') & 1 << NUZLOCKE_ON),
         char=g.rd('wPlayerCharacter'), gender=g.rd('wPlayerGender'), name=name(g))
 
 
 def case_defaults():
     g = to_page1()
-    check('page 1 opens on Name with the defaults', row(g, 9) == 'Name Chris' and row(g, 12) == 'Starters Johto'
-          and 'choose' in text(g), repr(row(g, 9)))
+    check('page 1 opens on Name with the defaults', row(g, 9) == 'Name Chris' and 'choose' in text(g), repr(row(g, 9)))
     p(g, 'START', after=80)
     check('Start on page 1 goes to page 2', 'Your Adventure' in text(g))
-    check('page 2 defaults: Johto, Normal, Off, Off',
-          [row(g, y) for y in (3, 5, 7, 9)] == ['Start in Johto', 'Difficulty Normal', 'Level Caps Off', 'Nuzlocke Off'],
-          [row(g, y) for y in (3, 5, 7, 9)])
+    check('page 2 defaults: Normal, Off',
+          [row(g, y) for y in (3, 5)] == ['Difficulty Normal', 'Nuzlocke Off'], [row(g, y) for y in (3, 5)])
     p(g, 'START', after=40)
     ok = finish(g)
     s = settings(g)
-    check('defaults applied', ok and s['starters'] == ['JOHTO'] and s['start'] == ['JOHTO'] and not s['hard_flag']
-          and s['hard'] == 1 and not s['caps_flag'] and s['cap'] == 100 and not s['nuzlocke'], s)
+    check('defaults applied', ok and not s['hard_flag']
+          and s['hard'] == 1 and s['cap'] == 100 and not s['nuzlocke'], s)
     check('default trainer: Chris, named Chris', s['char'] == 1 and s['gender'] == 0 and s['name'] == 'Chris', s)
 
 
 def case_everything():
     g = to_page1()
-    # Style: 3 right; Color: 5 right; Starters: Hoenn
-    p(g, 'D R R R D R R R R R D R')
+    # Style: 3 right; Color: 5 right
+    p(g, 'D R R R D R R R R R')
     color = row(g, 11)
     p(g, 'START', after=80)
-    # Kanto (Left wraps from Johto), Hard, Caps On (A), Nuzlocke On
-    p(g, 'L D R D A D R')
+    # Hard, Nuzlocke On
+    p(g, 'R D R')
     shown = 'faints are final' in text(g)
     # Back with B: page 1 keeps its values
     p(g, 'B', after=80)
-    back_b = 'Your Trainer' in text(g) and row(g, 11) == color and 'Hoenn' in text(g)
+    back_b = 'Your Trainer' in text(g) and row(g, 11) == color
     check('B on page 2 returns to page 1, values kept', back_b, f'{row(g, 11)!r} vs {color!r}')
     check('page 1 cursor is back on Next', 'adventure' in text(g))
     p(g, 'A', after=80)
-    vals = [row(g, y) for y in (3, 5, 7, 9)]
-    check('page 2 keeps its values after going back',
-          vals == ['Start in Kanto', 'Difficulty Hard', 'Level Caps On', 'Nuzlocke On'], vals)
+    vals = [row(g, y) for y in (3, 5)]
+    check('page 2 keeps its values after going back', vals == ['Difficulty Hard', 'Nuzlocke On'], vals)
     # the Back button
-    p(g, 'D D D D')
+    p(g, 'D D')
     on_start = 'Begin your' in text(g)
     check('the buttons row starts on Start!', on_start)
     p(g, 'L A', after=80)
     check('Back button returns to page 1', 'Your Trainer' in text(g))
     p(g, 'START', after=80)
-    p(g, 'D D D D A', after=40)
+    p(g, 'D D A', after=40)
     ok = finish(g)
     s = settings(g)
     check('Nuzlocke help shown', shown)
-    check('every choice applied', ok and s['starters'] == ['HOENN'] and s['start'] == ['KANTO'] and s['hard_flag']
-          and s['hard'] == 0 and s['caps_flag'] and s['cap'] == 16 and s['nuzlocke'], s)
+    check('every choice applied', ok and s['hard_flag']
+          and s['hard'] == 0 and s['cap'] == 100 and s['nuzlocke'], s)
     check('trainer style applied (4th character)', s['char'] == 4, s)
 
 

@@ -948,3 +948,8 @@ INCLUDE "engine/battle/raid_break.asm"
 SECTION "Small Pic Hints", ROMX
 
 INCLUDE "data/pokemon/small_pic_hints.asm"
+
+
+SECTION "Mirage Run", ROMX
+
+INCLUDE "engine/events/mirage_run.asm"

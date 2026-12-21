@@ -1,24 +1,13 @@
 _OakText7::
-	text "<PLAYER>, are you"
-	line "ready?"
+	text "<PLAYER>, is it?"
+	line "Nice to meet you!"
 
 if !DEF(_DEBUG)
-	para "Your very own"
-	line "#mon story is"
-	cont "about to unfold."
-
-	para "You'll face fun"
-	line "times and tough"
-	cont "challenges."
-
-	para "A world of dreams"
-	line "and adventures"
-
-	para "with #mon"
-	line "awaits! Let's go!"
+	para "Come down to the"
+	line "shore. Mew and I"
+	cont "have a game for"
+	cont "you!"
 endc
-	para "I'll be seeing you"
-	line "later!"
 	done
 
 _ClockTimeMayBeWrongText::

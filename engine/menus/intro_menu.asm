@@ -56,7 +56,7 @@ NewGame:
 	call OakSpeech
 	call InitializeWorld
 
-	ld a, LANDMARK_NEW_BARK_TOWN
+	ld a, LANDMARK_TRIAL_ISLAND
 	ld [wPrevLandmark], a
 
 	ld a, SPAWN_HOME
@@ -562,63 +562,22 @@ OakSpeech:
 	ld c, 31
 	call FadeToWhite
 
-	xor a
-	ld [wCurPartySpecies], a
-	ld a, OAK
-	ld [wTrainerClass], a
-	call Intro_PrepTrainerPic
-
-	ld b, SCGB_TRAINER_OR_MON_FRONTPIC_PALS
-	call GetSGBLayout
-	call Intro_RotatePalettesLeftFrontpic
-
+	ld hl, CELEBI
+	call Intro_ShowMonPic
 	ld hl, OakText1
 	call PrintText
 if !DEF(_DEBUG)
 	ld c, 15
 	call FadeToWhite
-	call ClearTilemap
-
-	ld hl, DELIBIRD
-	call GetPokemonIDFromIndex
-	ld [wCurSpecies], a
-	ld [wCurPartySpecies], a
-	call GetBaseData
-
-	hlcoord 6, 4
-	call PrepMonFrontpic
-
-	xor a
-	ld [wTempMonAbilitySlot], a
-	ld [wTempMonMarks], a
-	ld [wTempMonColor], a
-	ld [wTempMonDVs], a
-	ld [wTempMonDVs + 1], a
-	ld [wTempMonDVs + 2], a
-
-	ld b, SCGB_TRAINER_OR_MON_FRONTPIC_PALS
-	call GetSGBLayout
-	call Intro_RotatePalettesLeftFrontpic
-
+	ld hl, MEW
+	call Intro_ShowMonPic
 	ld hl, OakText2
-	call PrintText
-	ld hl, OakText4
 	call PrintText
 	ld c, 15
 	call FadeToWhite
-	call ClearTilemap
-
-	xor a
-	ld [wCurPartySpecies], a
-	ld a, OAK
-	ld [wTrainerClass], a
-	call Intro_PrepTrainerPic
-
-	ld b, SCGB_TRAINER_OR_MON_FRONTPIC_PALS
-	call GetSGBLayout
-	call Intro_RotatePalettesLeftFrontpic
-
-	ld hl, OakText5
+	ld hl, CELEBI
+	call Intro_ShowMonPic
+	ld hl, OakText4
 	call PrintText
 endc
 	ld c, 15
@@ -644,7 +603,7 @@ OakText1:
 OakText2:
 	text_far _OakText2
 	text_asm
-	ld hl, WOOPER
+	ld hl, MEW
 	call GetPokemonIDFromIndex
 	call PlayMonCry
 	call WaitSFX
@@ -659,13 +618,29 @@ OakText4:
 	text_far _OakText4
 	text_end
 
-OakText5:
-	text_far _OakText5
-	text_end
-
 OakText7:
 	text_far _OakText7
 	text_end
+
+Intro_ShowMonPic:
+; Shows the front pic of species index hl, with normal colors.
+	call GetPokemonIDFromIndex
+	ld [wCurSpecies], a
+	ld [wCurPartySpecies], a
+	call ClearTilemap
+	call GetBaseData
+	xor a
+	ld [wTempMonAbilitySlot], a
+	ld [wTempMonMarks], a
+	ld [wTempMonColor], a
+	ld [wTempMonDVs], a
+	ld [wTempMonDVs + 1], a
+	ld [wTempMonDVs + 2], a
+	hlcoord 6, 4
+	call PrepMonFrontpic
+	ld b, SCGB_TRAINER_OR_MON_FRONTPIC_PALS
+	call GetSGBLayout
+	jmp Intro_RotatePalettesLeftFrontpic
 
 DEF NUM_COLOR_MENU_COLORS EQU 11
 

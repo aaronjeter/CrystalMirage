@@ -261,7 +261,9 @@ wFastShipB1FSceneID::                             db
 wMountMoonSquareSceneID::                         db
 wMobileTradeRoomSceneID::                         db
 wWCFinalsSceneID::                                db
-wSpareSceneIDs:: ds 24 ; for maps added later (rename one per map)
+wNodeMapSceneID:: db
+wStopPlaceholderSceneID:: db
+wSpareSceneIDs:: ds 22 ; for maps added later (rename one per map)
 
 ; fight counts
 wLastRepelSteps::    db ; the last Repel used (its REPEL_STEPS etc.), 0 if unknown; was wJackFightCount (unused)

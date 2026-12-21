@@ -394,6 +394,7 @@ DEF EVENT_ALPHA_HOENN_FIRST EQU const_value
 DEF EVENT_ALPHA_HOENN_END EQU const_value
 
 ; Crystal Mirage events
+	const EVENT_RUN_CHECKPOINT_PENDING ; the node map saves a checkpoint when the player arrives
 
 ; Scratch bits for engine flag names this game doesn't use (no_engine_flag
 ; after this line). Nothing sets them.

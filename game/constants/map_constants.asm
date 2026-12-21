@@ -37,7 +37,7 @@ ENDM
 
 	newgroup MIRAGE                                               ;  1
 	map_const TESTROOM,                                    10, 10 ;  1
-	map_const HUB_SHORE,                                   10, 10 ;  2
+	map_const HUB_SHORE,                                   10,  9 ;  2
 	map_const NODE_MAP,                                    10, 10 ;  3
 	map_const STOP_PLACEHOLDER,                            10, 10 ;  4
 	endgroup

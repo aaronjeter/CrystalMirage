@@ -1214,25 +1214,22 @@ _MayRegisterItemText::
 	done
 
 _OakText1::
-	text "Hello! Sorry to"
-	line "keep you waiting!"
+	text "Oh! You're awake!"
 
 if !DEF(_DEBUG)
-	para "Welcome to the"
-	line "world of #mon!"
+	para "Welcome to Trial"
+	line "Island. I'm"
+	cont "Celebi."
 
-	para "My name is Oak."
-
-	para "People call me the"
-	line "#mon Prof."
+	para "Here, time loops"
+	line "round and round."
 endc
 	prompt
 
 _OakText2::
-	text "This world is in-"
-	line "habited by crea-"
-	cont "tures that we call"
-	cont "#mon.@"
+	text "My friend Mew"
+	line "reshapes the isle"
+	cont "every time.@"
 	text_end
 
 _OakText3::
@@ -1240,26 +1237,11 @@ _OakText3::
 	text_end
 
 _OakText4::
-	text "People and #mon"
-	line "live together by"
+	text "If you fall, I'll"
+	line "turn back time,"
+	cont "and you'll try"
+	cont "again."
 
-	para "supporting each"
-	line "other."
-
-	para "Some people play"
-	line "with #mon, some"
-	cont "battle with them."
-	prompt
-
-_OakText5::
-	text "But we don't know"
-	line "everything about"
-	cont "#mon yet."
-
-	para "There are still"
-	line "many mysteries to"
-	cont "solve."
-
-	para "That's why I study"
-	line "#mon every day."
+	para "But first, tell"
+	line "me about yourself!"
 	prompt

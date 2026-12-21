@@ -73,7 +73,7 @@ SECTION "Map Blocks LZ 5", ROMX
 
 	HubShore_Blocks:
 	DEF HubShore_BLOCKS_LZ EQU 1
-	INCBIN "game/maps/hoenn/TestRoom.ablk.lz"
+	INCBIN "game/maps/mirage/HubShore.ablk.lz"
 
 	NodeMap_Blocks:
 	DEF NodeMap_BLOCKS_LZ EQU 1
