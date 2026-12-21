@@ -12,6 +12,8 @@ Script_Whiteout:
 	special FadeOutToWhite
 	pause 40
 	special HealParty
+	callasm MirageWhiteout
+	iftrue .run_lost
 	checkflag ENGINE_BUG_CONTEST_TIMER
 	iftrue .bug_contest
 	callasm HalveMoney
@@ -23,6 +25,9 @@ Script_Whiteout:
 
 .bug_contest
 	jumpstd BugContestResultsWarpScript
+
+.run_lost
+	farsjump MirageRunLostScript
 
 .WhitedOutText:
 	text_far _WhitedOutText

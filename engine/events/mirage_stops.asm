@@ -1,0 +1,566 @@
+; Crystal Mirage's stops (claude/roguelike-m4.md): the map a node leads to, what's on it,
+; the stage level, wild stops' Pokémon, one catch a stop, the theme's weather and the
+; end of a run that's lost.
+
+MirageEnterStop::
+; special: warps to the stop of the node just taken: the shared Center for a Center,
+; else one of the stage theme's two stop maps, picked from the seed (RUN_STREAM_NODE,
+; keyed by the stage and the node; extra 1), so a node always leads to the same map.
+	ld hl, wStopState
+	xor a
+	call Mirage_WriteStage
+	call Mirage_CurrentNode
+	swap a
+	and $f
+	ld hl, MirageCenterStop
+	cp NODE_CENTER
+	jr z, .warp
+	push de
+	call Mirage_StageTheme
+	add a
+	add a
+	add a ; * 2 maps * 4 bytes
+	ld hl, MirageStopMaps
+	call Gen_AddAToHL
+	pop de ; e = the node's index
+	push hl
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	ld c, a
+	ld d, e
+	ld e, 1
+	ld b, RUN_STREAM_NODE
+	call MirageSeedStream
+	ld c, 2
+	call MirageRandomRange
+	pop hl
+	add a
+	add a
+	call Gen_AddAToHL
+.warp
+	ld a, [hli]
+	ld [wMapGroup], a
+	ld a, [hli]
+	ld [wMapNumber], a
+	ld a, [hli]
+	ld [wXCoord], a
+	ld a, [hl]
+	ld [wYCoord], a
+	ld a, SPAWN_N_A
+	ld [wDefaultSpawnpoint], a
+	ld a, MAPSETUP_WARP
+	ldh [hMapEntryMethod], a
+	ld a, MAPSTATUS_ENTER
+	jmp LoadMapStatus
+
+MirageStopSetup::
+; special (a stop map's objects callback): shows the objects the node needs: a trainer
+; stop's trainers (two from STOP_TWO_TRAINERS_STAGE), an item, event or pact node's
+; stand-in; and sets their sprites.
+	ld de, EVENT_STOP_TRAINER_1_GONE
+	call .Hide
+	ld de, EVENT_STOP_TRAINER_2_GONE
+	call .Hide
+	ld de, EVENT_STOP_NPC_GONE
+	call .Hide
+	call Mirage_CurrentNode
+	swap a
+	and $f
+	cp NODE_TRAINER
+	jr z, .trainers
+	ld b, SPRITE_POKE_BALL
+	cp NODE_ITEM
+	jr z, .npc
+	ld b, SPRITE_SAGE
+	cp NODE_EVENT
+	jr z, .npc
+	ld b, SPRITE_ELDER
+	cp NODE_PACT
+	ret nz
+.npc
+	ld a, b
+	ld [wVariableSprites + SPRITE_STOP_NPC - SPRITE_VARS], a
+	ld de, EVENT_STOP_NPC_GONE
+	jr .Show
+
+.trainers
+	xor a
+	call Mirage_StopTrainerClass
+	ld [wVariableSprites + SPRITE_STOP_TRAINER_1 - SPRITE_VARS], a
+	ld de, EVENT_STOP_TRAINER_1_GONE
+	call .Show
+	call Mirage_StopTrainerCount
+	dec a
+	ret z
+	ld a, 1
+	call Mirage_StopTrainerClass
+	ld [wVariableSprites + SPRITE_STOP_TRAINER_2 - SPRITE_VARS], a
+	ld de, EVENT_STOP_TRAINER_2_GONE
+	jr .Show
+
+.Hide:
+	ld b, SET_FLAG
+	jmp EventFlagAction
+
+.Show:
+	ld b, RESET_FLAG
+	jmp EventFlagAction
+
+MirageStopPickTrainer::
+; special: the stop trainer [wScriptVar] (0 or 1) is talked to. wScriptVar = TRUE if
+; they're beaten already.
+	ld a, [wScriptVar]
+	ld hl, wStopTrainer
+	call Mirage_WriteStage
+	call Mirage_StopTrainerBit
+	ld hl, wStopState
+	call Mirage_ReadStage
+	and b
+	jr z, .no
+	ld a, TRUE
+.no
+	ld [wScriptVar], a
+	ret
+
+MirageStopLoadTrainer::
+; special: loads the talked-to stop trainer for startbattle (as loadtrainer does): the
+; theme's class, with STOP_TRAINER_TEAM_DROP Pokémon fewer than the stage's boss.
+	ld hl, wStopTrainer
+	call Mirage_ReadStage
+	call Mirage_StopTrainerClass
+	ld a, c
+	ld [wOtherTrainerClass], a
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_TEAM_SIZE
+	add hl, bc
+	ld a, [hl]
+	sub STOP_TRAINER_TEAM_DROP + 2 ; the first party has 2 Pokémon
+	add d
+	ld [wOtherTrainerID], a
+	ld a, (1 << 7) | 1
+	ld [wBattleScriptFlags], a
+	ld a, BATTLETYPE_NORMAL
+	ld [wBattleType], a
+	ret
+
+MirageStopTrainerWon::
+; special: the talked-to stop trainer is beaten (a loss ends the run instead).
+	ld hl, wStopTrainer
+	call Mirage_ReadStage
+	call Mirage_StopTrainerBit
+	ld hl, wStopState
+	call Mirage_ReadStage
+	or b
+	jmp Mirage_WriteStage
+
+MirageStopCanLeave::
+; special: wScriptVar = TRUE if the player can leave: every trainer is beaten.
+	ld a, TRUE
+	ld [wScriptVar], a
+	call Mirage_CurrentNode
+	swap a
+	and $f
+	cp NODE_TRAINER
+	ret nz
+	call Mirage_StopTrainerCount
+	ld b, 1 << STOP_TRAINER_1_BEATEN_F
+	dec a
+	jr z, .got_needed
+	ld b, 1 << STOP_TRAINER_1_BEATEN_F | 1 << STOP_TRAINER_2_BEATEN_F
+.got_needed
+	ld hl, wStopState
+	call Mirage_ReadStage
+	and b
+	cp b
+	ret z
+	xor a ; FALSE
+	ld [wScriptVar], a
+	ret
+
+MirageSetStageLevel::
+; special (the node map): the stage level for this stage (until M5's set levels):
+; the stop trainers' level (wBaseLevel, their parties' level offset being 0), and
+; every party Pokémon below it is raised to it (its Exp. and stats with it; its moves
+; are kept).
+	call Mirage_StageRow
+	ld a, [hl] ; RUN_STAGE_LEVEL
+	ld [wBaseLevel], a
+	ld [wCurPartyLevel], a
+	xor a
+	ld [wCurPartyMon], a
+.mon
+	ld a, [wCurPartyMon]
+	ld hl, wPartyCount
+	cp [hl]
+	ret nc
+	ld e, a
+	ld d, 0
+	ld hl, wPartySpecies
+	add hl, de
+	ld a, [hl]
+	cp EGG
+	jr z, .next
+	ld [wCurSpecies], a
+	ld a, MON_LEVEL
+	call GetPartyParamLocation
+	ld a, [wBaseLevel]
+	cp [hl]
+	jr c, .next
+	jr z, .next
+	ld [hl], a
+	call GetBaseData
+	ld a, [wBaseLevel]
+	ld d, a
+	farcall CalcExpAtLevel
+	ld a, MON_EXP
+	call GetPartyParamLocation
+	ldh a, [hMultiplicand + 0]
+	ld [hli], a
+	ldh a, [hMultiplicand + 1]
+	ld [hli], a
+	ldh a, [hMultiplicand + 2]
+	ld [hl], a
+; its stats, the HP it gains added to its HP
+	ld a, MON_MAXHP
+	call GetPartyParamLocation
+	ld a, [hli]
+	ld b, a
+	ld c, [hl]
+	push bc
+	ld a, MON_MAXHP
+	call GetPartyParamLocation
+	ld d, h
+	ld e, l
+	ld a, MON_EVS - 1
+	call GetPartyParamLocation
+	ld b, TRUE
+	predef CalcMonStats
+	pop bc
+	ld a, MON_MAXHP + 1
+	call GetPartyParamLocation
+	ld a, [hld]
+	sub c
+	ld c, a
+	ld a, [hl]
+	sbc b
+	ld b, a ; the HP gained
+	ld a, MON_HP + 1
+	call GetPartyParamLocation
+	ld a, [hl]
+	add c
+	ld [hld], a
+	ld a, [hl]
+	adc b
+	ld [hl], a
+.next
+	ld hl, wCurPartyMon
+	inc [hl]
+	jr .mon
+
+; ---- wild stops
+
+MirageWildSpawnMon::
+; ChooseWildSpawnMon in a run's stop map: carry, with wTempWildMonSpecies and
+; wCurPartyLevel: a family of the stage theme's pool (its rarity drawn by the stage's
+; band), evolved along its level evolutions to fit the stage level. No carry on any
+; other map.
+	call Mirage_InStop
+	ret nc
+	call Mirage_StageRow
+	ld a, [hl] ; RUN_STAGE_LEVEL
+	ld [wCurPartyLevel], a
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld a, [hl]
+	ld d, a ; the band
+	add a
+	ld hl, MirageWildRarity
+	call Gen_AddAToHL
+	call Random
+	ld e, 0 ; common
+	cp [hl]
+	jr c, .got_rarity
+	inc hl
+	inc e ; uncommon
+	cp [hl]
+	jr c, .got_rarity
+	inc e ; rare
+.got_rarity
+	push de
+	call Mirage_StageTheme
+	add a
+	add a
+	add a ; * 4 lists * 2 bytes
+	ld hl, MirageWildPools
+	call Gen_AddAToHL
+	pop de
+	ld a, e
+	add a
+	call Gen_AddAToHL
+	push hl
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld c, [hl] ; the list's size
+	pop hl
+	ld b, 0 ; the late rares' size
+	ld a, e
+	cp 2
+	jr nz, .draw
+	ld a, d
+	cp BAND_MID
+	jr c, .draw
+	push hl
+	inc hl
+	inc hl
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld b, [hl]
+	pop hl
+.draw
+	ld a, c
+	add b
+	call RandomRange
+	cp c
+	jr c, .got_list
+	sub c ; in the late rares
+	inc hl
+	inc hl
+.got_list
+	push af
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	inc hl ; past the size
+	pop af
+	add a
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld e, a
+	ld d, [hl]
+	ld a, [wCurPartyLevel]
+	ld c, a
+	farcall WonderTradeLevelEvolve
+	call GetPokemonIDFromIndex
+	ld [wTempWildMonSpecies], a
+	scf
+	ret
+
+MirageSpawnsAllowed::
+; CheckWildSpawnsAllowed: carry if this is a run's stop map without spawns: not a wild
+; stop, or its one catch is made.
+	call Mirage_InStop
+	ret nc
+	call Mirage_CurrentNode
+	swap a
+	and $f
+	cp NODE_WILD
+	scf
+	ret nz
+	; fallthrough
+
+MirageSpawnsFlee::
+; After a spawn's battle: carry if a run's stop has its one catch, so the rest go.
+	call Mirage_InStop
+	ret nc
+	ld hl, wStopState
+	call Mirage_ReadStage
+	and 1 << STOP_CAUGHT_F
+	ret z ; nc
+	scf
+	ret
+
+MirageCatchRefused::
+; A ball is thrown: carry if this run's stop has its one catch already.
+	jr MirageSpawnsFlee
+
+MirageNoteCatch::
+; A wild Pokémon is caught: a run's stop has its one catch.
+	call Mirage_InStop
+	ret nc
+	ld hl, wStopState
+	call Mirage_ReadStage
+	set STOP_CAUGHT_F, a
+	jmp Mirage_WriteStage
+
+MirageStopWeather::
+; GetMapWeather: carry, a = the stage theme's weather on a run's stop map.
+	call Mirage_InStop
+	ret nc
+	call Mirage_StageTheme
+	ld hl, MirageStopWeathers
+	call Gen_AddAToHL
+	ld a, [hl]
+	scf
+	ret
+
+MirageWhiteout::
+; The whiteout script, after healing: in a run, the run is lost: it ends, and the hub
+; saves a checkpoint when the player comes back. wScriptVar = TRUE in a run.
+	xor a ; FALSE
+	ld [wScriptVar], a
+	ld hl, wRunFlags
+	call Mirage_ReadRun
+	bit RUN_ACTIVE_F, a
+	ret z
+	call MirageEndRun
+	ld de, EVENT_RUN_CHECKPOINT_PENDING
+	ld b, SET_FLAG
+	call EventFlagAction
+	ld a, TRUE
+	ld [wScriptVar], a
+	ret
+
+; ---- the Trial Ball
+
+MirageGiveTrialBall:
+; The run starts with the Trial Ball (it isn't used up).
+	ld hl, TRIAL_BALL
+	call GetItemIDFromIndex
+	ld [wCurItem], a
+	ld a, 1
+	ld [wItemQuantityChange], a
+	ld hl, wNumItems
+	jmp ReceiveItem
+
+MirageTakeTrialBall:
+; The run is over: the Trial Ball goes.
+	ld hl, TRIAL_BALL
+	call GetItemIDFromIndex
+	ld [wCurItem], a
+	ld a, 1
+	ld [wItemQuantityChange], a
+	ld hl, wNumItems
+	jmp TossItem
+
+; ---- helpers
+
+MirageRunActive::
+; carry if a run is on. Keeps bc and de.
+	ld hl, wRunFlags
+	call Mirage_ReadRun
+	and 1 << RUN_ACTIVE_F
+	ret z ; nc
+	scf
+	ret
+
+Mirage_InStop:
+; carry if the player is on one of a run's 16 stop maps (not the Center).
+	ld a, [wMapGroup]
+	cp GROUP_STOP_FOREST_A
+	jr nz, .no
+	ld a, [wMapNumber]
+	cp MAP_STOP_FOREST_A
+	jr c, .no
+	cp MAP_STOP_PEAK_B + 1
+	jr c, MirageRunActive
+
+.no
+	and a
+	ret
+
+Mirage_CurrentNode:
+; a = the node byte the player is at, e = its index in wStageNodes. Keeps bc.
+	ld hl, wRunNode
+	call Mirage_ReadRun
+	ld e, a
+	and RUN_NODE_COLUMN_MASK
+	add a
+	add a
+	ld d, a
+	ld a, e
+	rrca
+	rrca
+	rrca
+	and %11
+	add d
+	ld e, a
+	ld hl, wStageNodes
+	call Gen_AddAToHL
+	jmp Mirage_ReadStage
+
+Mirage_StageTheme:
+; a = the stage theme (STAGE_THEME_*) of stage [wStageNumber]; the Champion's stage
+; counts as a meadow. Keeps de.
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	cp CHAMPION_STAGE
+	ld a, STAGE_THEME_MEADOW
+	ret nc
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	dec a
+	ld hl, wRunBossTypes
+	call Gen_AddAToHL
+	call Mirage_ReadStage
+	jmp MirageStageTheme
+
+Mirage_StageRow:
+; hl = the RunShape row of stage [wStageNumber]. Keeps de.
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	dec a
+	ld hl, RunShape
+	ld bc, RUN_STAGE_LENGTH
+	rst AddNTimes
+	ret
+
+Mirage_StopTrainerClass:
+; Stop trainer a (0 or 1) of the stage theme: c = its class, d = its first party's ID,
+; a = its sprite.
+	push af
+	call Mirage_StageTheme
+	ld c, a
+	add a
+	add c
+	add a ; * 2 trainers * 3 bytes
+	ld hl, MirageStopTrainers
+	call Gen_AddAToHL
+	pop af
+	ld c, a
+	add a
+	add c
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld c, a
+	ld a, [hli]
+	ld d, a
+	ld a, [hl]
+	ret
+
+Mirage_StopTrainerCount:
+; a = how many trainers a trainer stop has (1, or 2 from STOP_TWO_TRAINERS_STAGE).
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	cp STOP_TWO_TRAINERS_STAGE
+	ld a, 1
+	ret c
+	inc a
+	ret
+
+Mirage_StopTrainerBit:
+; b = the STOP_TRAINER_*_BEATEN_F bit of stop trainer a (0 or 1).
+	ld b, 1 << STOP_TRAINER_1_BEATEN_F
+	and a
+	ret z
+	ld b, 1 << STOP_TRAINER_2_BEATEN_F
+	ret
+
+Mirage_WriteStage:
+; [hl] = a in WRAMX bank 2. Keeps a, bc, de and hl.
+	push bc
+	ld b, a
+	ldh a, [rSVBK]
+	ld c, a
+	ld a, BANK(wStageNodes)
+	ldh [rSVBK], a
+	ld [hl], b
+	ld a, c
+	ldh [rSVBK], a
+	ld a, b
+	pop bc
+	ret
+
+INCLUDE "game/data/run/stop_maps.asm"
+INCLUDE "game/data/run/stop_pools.asm"

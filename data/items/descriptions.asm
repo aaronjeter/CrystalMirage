@@ -283,6 +283,7 @@ ItemDescriptionsBalls:
 	dw MoonBallDesc   ; 0209
 	dw LoveBallDesc   ; 020A
 	dw ParkBallDesc   ; 020B
+	dw TrialBallDesc  ; 020C
 .IndirectEnd:
 
 MasterBallDesc:
@@ -902,6 +903,10 @@ SquirtBottleDesc:
 ParkBallDesc:
 	desc "The Bug-Catching"
 	next "Contest Ball.@"
+
+TrialBallDesc:
+	desc "Never used up."
+	next "Always catches.@"
 
 RainbowWingDesc:
 	desc "A mystical feather"

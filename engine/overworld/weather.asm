@@ -157,7 +157,10 @@ SetCurrentWeather::
 	farjp CheckForUsedObjPals ; reserve and load the weather palette
 
 GetMapWeather:
-; a = weather for the current map (OW_WEATHER_NONE if not listed)
+; a = weather for the current map (OW_WEATHER_NONE if not listed); a run's stop map
+; has its stage theme's
+	farcall MirageStopWeather
+	ret c
 	ld a, [wMapGroup]
 	ld d, a
 	ld a, [wMapNumber]

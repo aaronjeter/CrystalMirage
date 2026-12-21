@@ -15,6 +15,14 @@ RandomPartyLists::
 	dw RandomList_STANDARD_CUP
 	dw RandomList_SINGLETON_CUP
 	dw RandomList_ELITE_TOWER
+	dw RandomList_STOP_FOREST
+	dw RandomList_STOP_MEADOW
+	dw RandomList_STOP_COAST
+	dw RandomList_STOP_CAVE
+	dw RandomList_STOP_VOLCANO
+	dw RandomList_STOP_SNOWFIELD
+	dw RandomList_STOP_RUINS
+	dw RandomList_STOP_PEAK
 	assert_table_length NUM_RANDOM_PARTY_LISTS
 
 	random_list PSYCHIC_EASY
@@ -842,4 +850,233 @@ RandomPartyLists::
 		item FOCUS_SASH
 		ability TECHNICIAN
 		moves MACH_PUNCH, BULLET_SEED, SPORE, PROTECT
+	end_random_list
+
+; Crystal Mirage stop trainers: each theme's common and uncommon wild families
+; (claude/roguelike-wild-pools.md); the level is the stage's (wBaseLevel), and
+; the SCALED parties evolve them to fit it.
+
+	random_list STOP_FOREST
+	mon 0, CATERPIE
+	mon 0, WEEDLE
+	mon 0, ODDISH
+	mon 0, BELLSPROUT
+	mon 0, PARAS
+	mon 0, VENONAT
+	mon 0, LEDYBA
+	mon 0, SPINARAK
+	mon 0, HOPPIP
+	mon 0, SUNKERN
+	mon 0, WURMPLE
+	mon 0, SEEDOT
+	mon 0, SHROOMISH
+	mon 0, PINECO
+	mon 0, HOOTHOOT
+	mon 0, EXEGGCUTE
+	mon 0, TANGELA
+	mon 0, ROSELIA
+	mon 0, SCYTHER
+	mon 0, PINSIR
+	mon 0, HERACROSS
+	mon 0, YANMA
+	mon 0, VOLBEAT
+	mon 0, ILLUMISE
+	mon 0, LOTAD
+	mon 0, TEDDIURSA
+	mon 0, EKANS
+	mon 0, HVOLTORB
+	end_random_list
+
+	random_list STOP_MEADOW
+	mon 0, PIDGEY
+	mon 0, RATTATA
+	mon 0, SPEAROW
+	mon 0, SENTRET
+	mon 0, ZIGZAGOON
+	mon 0, TAILLOW
+	mon 0, DODUO
+	mon 0, AIPOM
+	mon 0, SKITTY
+	mon 0, IGGLYBUFF
+	mon 0, CLEFFA
+	mon 0, NATU
+	mon 0, MAREEP
+	mon 0, PICHU
+	mon 0, PONYTA
+	mon 0, GPONYTA
+	mon 0, TAUROS
+	mon 0, MILTANK
+	mon 0, STANTLER
+	mon 0, GIRAFARIG
+	mon 0, SNUBBULL
+	mon 0, TOGEPI
+	mon 0, EEVEE
+	mon 0, FARFETCH_D
+	mon 0, SWABLU
+	mon 0, SPINDA
+	mon 0, ZANGOOSE
+	mon 0, LICKITUNG
+	mon 0, MUNCHLAX
+	mon 0, PLUSLE
+	mon 0, MINUN
+	mon 0, AZURILL
+	end_random_list
+
+	random_list STOP_COAST
+	mon 0, TENTACOOL
+	mon 0, WINGULL
+	mon 0, PSYDUCK
+	mon 0, POLIWAG
+	mon 0, GOLDEEN
+	mon 0, MAGIKARP
+	mon 0, KRABBY
+	mon 0, SHELLDER
+	mon 0, STARYU
+	mon 0, HORSEA
+	mon 0, WOOPER
+	mon 0, CORPHISH
+	mon 0, BARBOACH
+	mon 0, SURSKIT
+	mon 0, REMORAID
+	mon 0, CHINCHOU
+	mon 0, SLOWPOKE
+	mon 0, SEEL
+	mon 0, SPHEAL
+	mon 0, WAILMER
+	mon 0, CARVANHA
+	mon 0, QWILFISH
+	mon 0, CORSOLA
+	mon 0, MANTINE
+	mon 0, CLAMPERL
+	mon 0, LUVDISC
+	mon 0, AZURILL
+	mon 0, TENTACOOL2
+	mon 0, SUNBOU
+	end_random_list
+
+	random_list STOP_CAVE
+	mon 0, ZUBAT
+	mon 0, GEODUDE
+	mon 0, DIGLETT
+	mon 0, SANDSHREW
+	mon 0, ONIX
+	mon 0, MACHOP
+	mon 0, MAKUHITA
+	mon 0, MANKEY
+	mon 0, NOSEPASS
+	mon 0, ARON
+	mon 0, PHANPY
+	mon 0, CUBONE
+	mon 0, TYROGUE
+	mon 0, RHYHORN
+	mon 0, GLIGAR
+	mon 0, SUDOWOODO
+	mon 0, SHUCKLE
+	mon 0, MEDITITE
+	mon 0, SABLEYE
+	mon 0, MAWILE
+	mon 0, TRAPINCH
+	mon 0, BALTOY
+	mon 0, LUNATONE
+	mon 0, SOLROCK
+	mon 0, ADIGLETT
+	mon 0, AGEODUDE
+	end_random_list
+
+	random_list STOP_VOLCANO
+	mon 0, SLUGMA
+	mon 0, NUMEL
+	mon 0, MAGBY
+	mon 0, PONYTA
+	mon 0, GROWLITHE
+	mon 0, VULPIX
+	mon 0, HOUNDOUR
+	mon 0, KOFFING
+	mon 0, GRIMER
+	mon 0, SANDSHREW
+	mon 0, SPINDA
+	mon 0, TORKOAL
+	mon 0, HGROWLITHE
+	mon 0, TRAPINCH
+	mon 0, CACNEA
+	mon 0, SKARMORY
+	mon 0, GEODUDE
+	mon 0, CUBONE
+	mon 0, GULPIN
+	mon 0, AGRIMER
+	end_random_list
+
+	random_list STOP_SNOWFIELD
+	mon 0, SWINUB
+	mon 0, SNORUNT
+	mon 0, SNEASEL
+	mon 0, DELIBIRD
+	mon 0, SMOOCHUM
+	mon 0, SEEL
+	mon 0, SPHEAL
+	mon 0, SHELLDER
+	mon 0, ASANDSHREW
+	mon 0, AVULPIX
+	mon 0, STANTLER
+	mon 0, TEDDIURSA
+	mon 0, CLAMPERL
+	mon 0, ABSOL
+	mon 0, MAREEP
+	mon 0, WOOPER
+	mon 0, MURKROW
+	end_random_list
+
+	random_list STOP_RUINS
+	mon 0, GASTLY
+	mon 0, MISDREAVUS
+	mon 0, SHUPPET
+	mon 0, DUSKULL
+	mon 0, ABRA
+	mon 0, DROWZEE
+	mon 0, NATU
+	mon 0, SPOINK
+	mon 0, UNOWN
+	mon 0, MURKROW
+	mon 0, POOCHYENA
+	mon 0, HOUNDOUR
+	mon 0, BALTOY
+	mon 0, RALTS
+	mon 0, GIRAFARIG
+	mon 0, WYNAUT
+	mon 0, CHIMECHO
+	mon 0, SABLEYE
+	mon 0, ABSOL
+	mon 0, MR__MIME
+	mon 0, LUNATONE
+	mon 0, SOLROCK
+	mon 0, CUBONE
+	mon 0, GPONYTA
+	mon 0, AGRIMER
+	mon 0, SNEASEL
+	mon 0, EKANS
+	end_random_list
+
+	random_list STOP_PEAK
+	mon 0, MAREEP
+	mon 0, ELECTRIKE
+	mon 0, MAGNEMITE
+	mon 0, VOLTORB
+	mon 0, ELEKID
+	mon 0, ARON
+	mon 0, SPEAROW
+	mon 0, SWABLU
+	mon 0, NOSEPASS
+	mon 0, AGEODUDE
+	mon 0, HVOLTORB
+	mon 0, VOLTORB2
+	mon 0, SKARMORY
+	mon 0, GLIGAR
+	mon 0, PLUSLE
+	mon 0, MINUN
+	mon 0, PORYGON
+	mon 0, MAWILE
+	mon 0, ASANDSHREW
+	mon 0, ADIGLETT
+	mon 0, MURKROW
+	mon 0, TRAPINCH
 	end_random_list

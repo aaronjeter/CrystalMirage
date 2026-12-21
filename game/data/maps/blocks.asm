@@ -83,6 +83,74 @@ SECTION "Map Blocks LZ 5", ROMX
 	DEF StopPlaceholder_BLOCKS_LZ EQU 1
 	INCBIN "game/maps/hoenn/TestRoom.ablk.lz"
 
+	StopForestA_Blocks:
+	DEF StopForestA_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopForestA.ablk.lz"
+
+	StopForestB_Blocks:
+	DEF StopForestB_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopForestB.ablk.lz"
+
+	StopMeadowA_Blocks:
+	DEF StopMeadowA_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopMeadowA.ablk.lz"
+
+	StopMeadowB_Blocks:
+	DEF StopMeadowB_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopMeadowB.ablk.lz"
+
+	StopCoastA_Blocks:
+	DEF StopCoastA_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopCoastA.ablk.lz"
+
+	StopCoastB_Blocks:
+	DEF StopCoastB_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopCoastB.ablk.lz"
+
+	StopCaveA_Blocks:
+	DEF StopCaveA_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopCaveA.ablk.lz"
+
+	StopCaveB_Blocks:
+	DEF StopCaveB_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopCaveB.ablk.lz"
+
+	StopVolcanoA_Blocks:
+	DEF StopVolcanoA_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopVolcanoA.ablk.lz"
+
+	StopVolcanoB_Blocks:
+	DEF StopVolcanoB_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopVolcanoB.ablk.lz"
+
+	StopSnowfieldA_Blocks:
+	DEF StopSnowfieldA_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopSnowfieldA.ablk.lz"
+
+	StopSnowfieldB_Blocks:
+	DEF StopSnowfieldB_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopSnowfieldB.ablk.lz"
+
+	StopRuinsA_Blocks:
+	DEF StopRuinsA_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopRuinsA.ablk.lz"
+
+	StopRuinsB_Blocks:
+	DEF StopRuinsB_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopRuinsB.ablk.lz"
+
+	StopPeakA_Blocks:
+	DEF StopPeakA_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopPeakA.ablk.lz"
+
+	StopPeakB_Blocks:
+	DEF StopPeakB_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopPeakB.ablk.lz"
+
+	StopCenter_Blocks:
+	DEF StopCenter_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopCenter.ablk.lz"
+
 SECTION "Map Blocks LZ 6", ROMX
 ; maps with LZ-compressed blocks (see MAP_BLOCKS_LZ): each label needs its DEF <Map>_BLOCKS_LZ line
 

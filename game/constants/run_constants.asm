@@ -139,3 +139,17 @@ DEF RUNMENU_INFO EQU $10
 ; wMetaCounters (the rest is laid out at M8)
 DEF META_WINS_CASUAL EQU 0 ; Champion wins, up to 255
 DEF META_WINS_CLASSIC EQU 1
+
+; a stop (engine/events/mirage_stops.asm): wStopState bits
+	const_def
+	const STOP_TRAINER_1_BEATEN_F ; the stop's first trainer is beaten
+	const STOP_TRAINER_2_BEATEN_F ; its second trainer is beaten
+	const STOP_CAUGHT_F           ; a Pokémon was caught here (one catch a stop)
+
+DEF STOP_TWO_TRAINERS_STAGE EQU 3 ; a trainer stop has two trainers from this stage on
+DEF STOP_TRAINER_TEAM_DROP EQU 2 ; a stop trainer has 2 Pokémon fewer than the boss (2-4)
+
+; a stop map's objects whose sprites MirageStopSetup sets (wVariableSprites)
+DEF SPRITE_STOP_TRAINER_1 EQU SPRITE_FUCHSIA_GYM_1
+DEF SPRITE_STOP_TRAINER_2 EQU SPRITE_FUCHSIA_GYM_2
+DEF SPRITE_STOP_NPC EQU SPRITE_FUCHSIA_GYM_3

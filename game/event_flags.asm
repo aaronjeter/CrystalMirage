@@ -395,6 +395,9 @@ DEF EVENT_ALPHA_HOENN_END EQU const_value
 
 ; Crystal Mirage events
 	const EVENT_RUN_CHECKPOINT_PENDING ; the node map saves a checkpoint when the player arrives
+	const EVENT_STOP_TRAINER_1_GONE ; a stop map's first trainer isn't there (MirageStopSetup)
+	const EVENT_STOP_TRAINER_2_GONE ; its second trainer isn't there
+	const EVENT_STOP_NPC_GONE ; its item, event or pact stand-in isn't there
 
 ; Scratch bits for engine flag names this game doesn't use (no_engine_flag
 ; after this line). Nothing sets them.

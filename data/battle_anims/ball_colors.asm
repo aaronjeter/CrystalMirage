@@ -25,5 +25,7 @@ BallColors:
 	RGB 31,31,31, 30,11,22
 	dw PARK_BALL
 	RGB 31,31,31, 18,18,05
+	dw TRIAL_BALL
+	RGB 31,31,31, 10,26,10
 	dw -1 ; end
 	RGB 31,31,31, 16,16,16

@@ -837,7 +837,10 @@ ChooseSharedSpawnMon:
 	ret
 
 CheckWildSpawnsAllowed::
-; carry if this map can't have spawns now
+; carry if this map can't have spawns now (a run's stop map: only a wild stop's, until
+; its one catch)
+	farcall MirageSpawnsAllowed
+	ret c
 	ld hl, wStatusFlags
 	bit STATUSFLAGS_NO_WILD_ENCOUNTERS_F, [hl]
 	jr nz, .no
@@ -2439,7 +2442,10 @@ WildSpawnLoadBattle:
 	farjp SetWildDoublePartner
 
 WildSpawnRemoveLastTalked:
-; (and its partner, if it battled too)
+; (and its partner, if it battled too). In a run's stop with its one catch made,
+; every spawn goes.
+	farcall MirageSpawnsFlee
+	jmp c, ClearWildSpawns
 	xor a
 	ld [wWildSpawnBattle], a
 	ldh a, [hLastTalked]

@@ -3451,4 +3451,6 @@ wGenWeights:: ds NUM_ITEM_THEMES
 wGenMask:: db
 wGenNextMask:: db
 wRunChoices:: ds 4 ; the node list menu's nodes (indexes into wStageNodes; -1 for none)
+wStopState:: db ; the stop the player is in: STOP_*_F bits (MirageEnterStop clears them)
+wStopTrainer:: db ; the stop trainer being talked to (0 or 1)
 	assert HIGH(wRunChoices) == HIGH(wRunChoices + 4), "wRunChoices crosses a page"

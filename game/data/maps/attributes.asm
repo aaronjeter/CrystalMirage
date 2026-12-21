@@ -110,3 +110,20 @@ ENDM
 	map_attributes HubShore, HUB_SHORE, $0f, 0
 	map_attributes NodeMap, NODE_MAP, $00, 0
 	map_attributes StopPlaceholder, STOP_PLACEHOLDER, $00, 0
+	map_attributes StopForestA, STOP_FOREST_A, $05, 0
+	map_attributes StopForestB, STOP_FOREST_B, $05, 0
+	map_attributes StopMeadowA, STOP_MEADOW_A, $05, 0
+	map_attributes StopMeadowB, STOP_MEADOW_B, $05, 0
+	map_attributes StopCoastA, STOP_COAST_A, $05, 0
+	map_attributes StopCoastB, STOP_COAST_B, $05, 0
+	map_attributes StopCaveA, STOP_CAVE_A, $09, 0
+	map_attributes StopCaveB, STOP_CAVE_B, $00, 0
+	map_attributes StopVolcanoA, STOP_VOLCANO_A, $05, 0
+	map_attributes StopVolcanoB, STOP_VOLCANO_B, $00, 0
+	map_attributes StopSnowfieldA, STOP_SNOWFIELD_A, $19, 0
+	map_attributes StopSnowfieldB, STOP_SNOWFIELD_B, $19, 0
+	map_attributes StopRuinsA, STOP_RUINS_A, $00, 0
+	map_attributes StopRuinsB, STOP_RUINS_B, $05, 0
+	map_attributes StopPeakA, STOP_PEAK_A, $16, 0
+	map_attributes StopPeakB, STOP_PEAK_B, $16, 0
+	map_attributes StopCenter, STOP_CENTER, $00, 0

@@ -209,3 +209,10 @@ SpecialsPointers::
 	add_special MirageRunInfo
 	add_special MirageStageCleared
 	add_special MirageRunWon
+	add_special MirageEnterStop
+	add_special MirageStopSetup
+	add_special MirageStopPickTrainer
+	add_special MirageStopLoadTrainer
+	add_special MirageStopTrainerWon
+	add_special MirageStopCanLeave
+	add_special MirageSetStageLevel

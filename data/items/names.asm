@@ -269,4 +269,5 @@ BallNames::
 	li "Moon Ball"   ; 0209
 	li "Love Ball"   ; 020A
 	li "Park Ball"   ; 020B
+	li "Trial Ball"  ; 020C
 	assert_list_length NUM_BALL_ITEM_POCKET

@@ -38,7 +38,13 @@ ReadTrainerParty:
 
 GetTrainerBadgeTier:
 ; a = the badge tier (1-3) that scaled parties and `tier` Pokemon go by: 2 from
-; TIER2_BADGES, 3 from TIER3_BADGES (GetLevelScalingProgress). Preserves bc, de, hl.
+; TIER2_BADGES, 3 from TIER3_BADGES (GetLevelScalingProgress); 1 in a Crystal Mirage
+; run, whose stop trainers' teams are sized by stage. Preserves bc, de, hl.
+	push hl
+	farcall MirageRunActive
+	pop hl
+	ld a, 1
+	ret c
 	push bc
 	farcall GetLevelScalingProgress
 	ld b, 3

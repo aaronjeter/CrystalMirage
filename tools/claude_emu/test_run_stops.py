@@ -1,0 +1,491 @@
+"""Crystal Mirage's stops (M4, claude/roguelike-m4.md).
+
+A classic run is started on the hub, then nodes of each type are taken from the node
+menu (the menu's first node is rewritten to the type under test), checking that:
+  - the run starts with the Trial Ball, and the node map sets the stage level (the
+    party is raised to it, wBaseLevel is it);
+  - a node leads to one of its stage theme's two stop maps, the same one every time,
+    with the theme's weather; a Center to the shared Center;
+  - a wild stop has spawns; their Pokemon come from the theme's pool by rarity, evolved
+    to fit the stage level (the pseudo-legendaries only from the mid band);
+  - the Trial Ball always catches (even at full HP) and isn't used up; a stop allows one
+    catch (a second ball is refused, and the stop has no more spawns);
+  - an item node's stop shows its stand-in and no trainers or spawns; Mew lets the
+    player leave, back to the node menu;
+  - a trainer stop shows one trainer early, two from stage 3; the way out is shut until
+    they're beaten; the trainer is the theme's class, at the stage level, with 2-4
+    Pokemon by stage;
+  - the Center heals and its door leads back;
+  - losing a battle ends the run: back on the hub, the Trial Ball gone, saved;
+  - each of the 16 stop maps has its theme's weather.
+
+usage: test_run_stops.py ROM SYM STATE   (STATE: an overworld state, as boot.py makes)
+"""
+import os
+import re
+import sys
+import zlib
+
+from harness import H, Driver, at_menu as battle_menu
+import test_run_loop as loop
+
+ROM, SYM, STATE = sys.argv[1:4]
+RESULTS = []
+CSE = __file__.rsplit('/tools/', 1)[0]
+
+NODE_WILD, NODE_TRAINER, NODE_ITEM, NODE_CENTER = 1, 2, 3, 5
+NODE_MAP, HUB = 3, 2
+MAP_FIRST_STOP, MAP_STOP_CENTER = 5, 21
+TRIAL_BALL_LOW = 0x0C  # TRIAL_BALL - FIRST_BALL_ITEM
+STOP_TRAINER_1_BEATEN, STOP_CAUGHT = 1, 4
+MAPOBJECT_LENGTH, MAPOBJECT_SPRITE, MAPOBJECT_TYPE, OBJECTTYPE_WILDSPAWN = 16, 1, 8, 3
+BAND_MID = 1
+
+
+def check(name, ok, info=''):
+    RESULTS.append((name, ok))
+    print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if info else ''), flush=True)
+
+
+# ---- the ROM's tables
+
+RAW = open(ROM, 'rb').read()
+
+
+def rom_at(g, label, n, off=0):
+    b, a = g.sym[label]
+    a += off
+    o = b * 0x4000 + a - 0x4000 if a >= 0x4000 else a
+    return RAW[o:o + n]
+
+
+def rom_word(g, label, off=0):
+    d = rom_at(g, label, 2, off)
+    return d[0] | d[1] << 8
+
+
+def word_at(g, bank, addr):
+    o = bank * 0x4000 + addr - 0x4000
+    return RAW[o] | RAW[o + 1] << 8
+
+
+def species_names():
+    names, n = {}, 0
+    for line in open(f'{CSE}/constants/pokemon_constants.asm'):
+        if re.match(r'\s*const_def 1', line):
+            n = 1
+            continue
+        m = re.match(r'\s*const (\w+)', line)
+        if n and m:
+            names[n] = m.group(1)
+            n += 1
+        if 'NUM_POKEMON' in line:
+            break
+    return names
+
+
+NAMES = species_names()
+
+
+def theme_of_stage(g, stage):
+    btype = g.rd('wRunBossTypes', 8)[stage - 1]
+    pairs = rom_at(g, 'BossTypeThemes', 64)
+    for i in range(0, 64, 2):
+        if pairs[i] == 0xff:
+            return 1
+        if pairs[i] == btype:
+            return pairs[i + 1]
+
+
+def stop_maps(g, theme):
+    d = rom_at(g, 'MirageStopMaps', 8, theme * 8)
+    return [d[1], d[5]]
+
+
+def stage_row(g, stage):
+    return rom_at(g, 'RunShape', 13, (stage - 1) * 13)  # level, lanes x2, weights x5, band, tier, team, sides x2
+
+
+def pool(g, theme, band, level):
+    """The species indexes a wild stop can show: the pool's families and their level
+    evolutions up to level."""
+    b = g.sym['MirageWildPools'][0]
+    fams = set()
+    for r in range(4):
+        if r == 3 and band < BAND_MID:
+            continue
+        p = rom_word(g, 'MirageWildPools', theme * 8 + r * 2)
+        n = RAW[b * 0x4000 + p - 0x4000]
+        fams |= {word_at(g, b, p + 1 + 2 * i) for i in range(n)}
+    evos = []
+    off = 0
+    while True:
+        sp = rom_word(g, 'WonderTradeLevelEvos', off)
+        if not sp:
+            break
+        lv = rom_at(g, 'WonderTradeLevelEvos', 1, off + 2)[0]
+        evos.append((sp, lv, rom_word(g, 'WonderTradeLevelEvos', off + 3)))
+        off += 5
+    ok = set(fams)
+    grew = True
+    while grew:
+        grew = False
+        for sp, lv, ev in evos:
+            if sp in ok and lv <= level and ev not in ok:
+                ok.add(ev)
+                grew = True
+    return fams, ok
+
+
+# ---- driving the game
+
+def asm(g, code, farcalls=(), calls=(), labels=()):
+    for lab in farcalls:
+        b, a = g.sym[lab]
+        code = code.replace(f'\tfarcall {lab}\n', f'\trst $08\n\tdb {b}\n\tdw {a}\n')
+    for lab in calls:
+        code = code.replace(f'\tcall {lab}\n', f'\tcall {g.sym[lab][1]}\n')
+    for lab in labels:
+        code = re.sub(rf'\b{lab}\b', str(g.sym[lab][1]), code)
+    g.run_script(f'TestScript:\n\tcallasm .code\n\tend\n.code\n{code}\tret\n')
+    g.frames(8)
+    for _ in range(200):
+        if not g.rd('wScriptRunning'):
+            break
+        g.frames(4)
+
+
+def farsjump(g, label):
+    b, a = g.sym[label]
+    g.run_script(f'\tdb $04, {b}\n\tdw {a}\n')
+    g.frames(30)
+
+
+def take(g, kind, param=0):
+    """Takes the menu's first node, rewritten to node type kind."""
+    i = g.rd('wRunChoices')
+    g.wr(f'wStageNodes+{i}', kind << 4 | param)
+    g.press('A', after=300)
+    g.frames(120)
+    return i
+
+
+def spawns(g):
+    objs = g.rd('wMapObjects', 20 * MAPOBJECT_LENGTH)
+    return sum(1 for k in range(1, 20)
+               if objs[k * MAPOBJECT_LENGTH + MAPOBJECT_TYPE] == OBJECTTYPE_WILDSPAWN
+               and objs[k * MAPOBJECT_LENGTH + MAPOBJECT_SPRITE])
+
+
+def shown(g, obj):
+    return not g.rd(f'wObjectMasks+{obj}')
+
+
+def stop_state(g):
+    return g.rd('wStopState')
+
+
+def texts(g, presses=4):
+    t = ''
+    for _ in range(presses):
+        t += ' ' + ' '.join(g.screen_text().split())
+        g.press('A', after=60)
+    return t
+
+
+def can_leave(g):
+    asm(g, '\tfarcall MirageStopCanLeave\n', farcalls=('MirageStopCanLeave',))
+    return g.rd('wScriptVar')
+
+
+def fight(g, win):
+    """Fights the battle that's starting to its end: the foe at 1 HP each turn (win),
+    or the player's Pokemon (lose)."""
+    for _ in range(80):
+        if battle_menu(g) or not g.in_battle():
+            break
+        g.frames(10)
+
+    def pre(gg):
+        if win:
+            gg.wr('wEnemyMonHP', [0, 1])
+            gg.wr('wBattleMonHP', gg.rd('wBattleMonMaxHP', 2))
+        else:
+            gg.wr('wBattleMonHP', [0, 1])
+            gg.wr('wEnemyMonHP', gg.rd('wEnemyMonMaxHP', 2))
+    d = Driver(g)
+    for _ in range(30):
+        if not g.in_battle():
+            break
+        for _ in range(60):
+            if battle_menu(g) or not g.in_battle():
+                break
+            g.press('B', hold=3, after=10)
+        if not g.in_battle():
+            break
+        if d.turn(0, pre) == 'ended':
+            break
+    for _ in range(40):
+        if not g.in_battle() and not g.rd('wScriptRunning'):
+            break
+        g.press('A', after=40)
+    g.frames(120)
+
+
+def throw_trial_ball(g):
+    for _ in range(80):
+        if battle_menu(g):
+            break
+        g.frames(10)
+    g.press('D', after=10)
+    g.press('A', after=60)
+    for _ in range(8):
+        if 'Trial' in g.screen_text():
+            break
+        g.press('R', after=40)
+    g.press('A', after=40)
+    g.press('A', after=60)
+    t = ''
+    for _ in range(40):
+        g.frames(30)
+        t += ' ' + ' '.join(g.screen_text().split())
+        if 'nickname' in g.screen_text().lower():
+            g.press('B', after=60)
+            continue
+        if not g.in_battle() or battle_menu(g):
+            break
+        g.press('A', after=20)
+    return t
+
+
+def wild_battle(g):
+    g.run_script('\tloadwildmon CATERPIE, 0\n\tstartbattle\n\treloadmapafterbattle\n\tend\n')
+
+
+def balls(g):
+    n = g.rd('wNumBalls')
+    d = g.rd('wNumBalls', 1 + 2 * n)
+    return {d[1 + 2 * i]: d[2 + 2 * i] for i in range(n)}
+
+
+def draws(g, n):
+    """n wild stop picks (MirageWildSpawnMon): (species index, level)."""
+    out = []
+    while len(out) < n:
+        asm(g, '\tld hl, wStringBuffer1\n\tld b, 30\n.loop\n\tpush hl\n\tpush bc\n'
+               '\tfarcall MirageWildSpawnMon\n\tld a, [wTempWildMonSpecies]\n'
+               '\tcall GetPokemonIndexFromID\n\tld d, h\n\tld e, l\n\tpop bc\n\tpop hl\n'
+               '\tld a, e\n\tld [hli], a\n\tld a, d\n\tld [hli], a\n\tld a, [wCurPartyLevel]\n\tld [hli], a\n'
+               '\tdec b\n\tjr nz, .loop\n',
+            farcalls=('MirageWildSpawnMon',), calls=('GetPokemonIndexFromID',),
+            labels=('wStringBuffer1', 'wTempWildMonSpecies', 'wCurPartyLevel'))
+        d = g.rd('wStringBuffer1', 90)
+        out += [(d[i] | d[i + 1] << 8, d[i + 2]) for i in range(0, 90, 3)]
+    return out
+
+
+def main():
+    g = H(ROM, None, SYM)
+    g.load(STATE)
+    loop.start_run(g, classic=True)
+    loop.to_menu(g)
+    menu = 'stops_menu.state'
+    g.save(menu)
+
+    # the run's start: the Trial Ball, the stage level
+    check('the run starts with the Trial Ball', balls(g).get(TRIAL_BALL_LOW) == 1, balls(g))
+    lv = stage_row(g, 1)[0]
+    hp, mx = g.rd('wPartyMon1HP', 2), g.rd('wPartyMon1MaxHP', 2)
+    check('the node map sets the stage level: the party raised to it, wBaseLevel',
+          g.rd('wPartyMon1Level') == lv and g.rd('wBaseLevel') == lv and hp == mx and mx[1] > 20,
+          (g.rd('wPartyMon1Level'), g.rd('wBaseLevel'), hp, mx))
+
+    # a wild stop
+    theme = theme_of_stage(g, 1)
+    i = take(g, NODE_WILD)
+    first = g.rd('wMapNumber')
+    check('a wild node leads to one of its theme\'s two stop maps',
+          first in stop_maps(g, theme), (first, stop_maps(g, theme), theme))
+    w = rom_at(g, 'MirageStopWeathers', 8)[theme]
+    check('the stop has its theme\'s weather', g.rd('wCurWeather') == w, (g.rd('wCurWeather'), w))
+    n = 0
+    for _ in range(10):
+        g.frames(60)
+        n = max(n, spawns(g))
+    check('a wild stop has spawns', n > 0, n)
+    wild = 'stops_wild.state'
+    g.save(wild)
+    g.load(menu)
+    take(g, NODE_WILD)
+    check('the same node leads to the same map', g.rd('wMapNumber') == first, (g.rd('wMapNumber'), first))
+    g.load(wild)
+
+    picks = draws(g, 240)
+    band = stage_row(g, 1)[8]
+    fams, ok = pool(g, theme, band, lv)
+    bad = [(NAMES.get(s, s), l) for s, l in picks if s not in ok or l != lv]
+    check('stage 1 wild picks: the theme\'s pool, evolved to fit, at the stage level',
+          not bad, bad[:5])
+    check('the picks vary', len({s for s, _ in picks}) >= 8, len({s for s, _ in picks}))
+    g.wr('wStageNumber', 7)
+    theme7, lv7 = theme_of_stage(g, 7), stage_row(g, 7)[0]
+    picks = draws(g, 240)
+    fams, ok = pool(g, theme7, stage_row(g, 7)[8], lv7)
+    bad = [(NAMES.get(s, s), l) for s, l in picks if s not in ok or l != lv7]
+    check('stage 7 wild picks: the stage 7 theme\'s pool at level 56, evolved', not bad, bad[:5])
+    evolved = sum(1 for s, _ in picks if s not in fams)
+    check('stage 7 picks are mostly evolved', evolved > len(picks) // 2, evolved)
+    g.wr('wStageNumber', 1)
+
+    # the Trial Ball
+    wild_battle(g)
+    for _ in range(80):
+        if battle_menu(g):
+            break
+        g.frames(10)
+    throw_trial_ball(g)
+    g.frames(200)
+    check('the Trial Ball catches at full HP and isn\'t used up',
+          g.rd('wPartyCount') == 2 and balls(g).get(TRIAL_BALL_LOW) == 1 and stop_state(g) & STOP_CAUGHT,
+          (g.rd('wPartyCount'), balls(g), stop_state(g)))
+    asm(g, '\tfarcall MirageSpawnsAllowed\n\tld a, 0\n\tjr nc, .no\n\tinc a\n.no\n\tld [wStringBuffer1], a\n',
+        farcalls=('MirageSpawnsAllowed',), labels=('wStringBuffer1',))
+    check('after the catch the stop has no spawns', g.rd('wStringBuffer1') == 1)
+    wild_battle(g)
+    t = throw_trial_ball(g)
+    check('a second catch at the stop is refused', 'one' in t and g.rd('wPartyCount') == 2, t[-80:])
+
+    # an item node: its stand-in, no trainers, no spawns; Mew lets the player leave
+    g.load(menu)
+    take(g, NODE_ITEM)
+    n = 0
+    for _ in range(6):
+        g.frames(60)
+        n = max(n, spawns(g))
+    check('an item stop: its stand-in only, no spawns',
+          shown(g, 3) and not shown(g, 1) and not shown(g, 2) and n == 0,
+          (shown(g, 1), shown(g, 2), shown(g, 3), n))
+    farsjump(g, 'MirageStopNpcScript')
+    t = texts(g, 3)
+    check('the stand-in says what the item node will be', 'item' in t, t[:60])
+    farsjump(g, 'MirageStopExitScript')
+    for _ in range(30):
+        if 'Yes' in g.screen_text():
+            break
+        g.frames(20)
+    t = ' '.join(g.screen_text().split())
+    g.press('A', after=300)  # Yes
+    loop.to_menu(g)
+    check('Mew asks to leave; Yes goes back to the node menu at the next column',
+          'Leave' in t and g.rd('wMapNumber') == NODE_MAP and loop.at_menu(g)
+          and loop.choices(g)[0] == loop.expected_choices(g), (t, g.rd('wMapNumber')))
+
+    # a trainer stop, stage 1: one trainer, shut until beaten
+    g.load(menu)
+    take(g, NODE_TRAINER)
+    check('a stage 1 trainer stop shows one trainer',
+          shown(g, 1) and not shown(g, 2) and not shown(g, 3), (shown(g, 1), shown(g, 2), shown(g, 3)))
+    check('the way out is shut until the trainer is beaten', can_leave(g) == 0)
+    g.wr('hLastTalked', 1)
+    farsjump(g, 'MirageStopTrainer1Script')
+    for _ in range(6):
+        if g.in_battle():
+            break
+        g.press('A', after=60)
+    for _ in range(40):
+        if g.rd('wOTPartyCount') and g.in_battle():
+            break
+        g.frames(10)
+    cls = rom_at(g, 'MirageStopTrainers', 6, theme * 6)
+    ot = g.rd('wOTPartyCount')
+    lvs = [g.rd(f'wOTPartyMon{k + 1}Level') for k in range(ot)]
+    check('the trainer: the theme\'s first class, 2 Pokemon at the stage level',
+          g.rd('wOtherTrainerClass') == cls[0] and g.rd('wOtherTrainerID') == cls[1] and ot == 2
+          and lvs == [lv] * 2, (g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID'), list(cls), ot, lvs))
+    fight(g, win=True)
+    check('beating the trainer opens the way out',
+          stop_state(g) & STOP_TRAINER_1_BEATEN and can_leave(g) == 1, stop_state(g))
+
+    # a trainer stop, stage 4: two trainers, 3 Pokemon each
+    g.load(menu)
+    g.wr('wRunStage', 4)
+    g.press('B', after=60)  # give up? No: the node map's scene runs again, building stage 4
+    g.press('B', after=60)
+    g.frames(120)
+    loop.to_menu(g)
+    theme4 = theme_of_stage(g, 4)
+    take(g, NODE_TRAINER)
+    check('a stage 4 trainer stop shows two trainers', shown(g, 1) and shown(g, 2), (shown(g, 1), shown(g, 2)))
+    g.wr('wStopTrainer', 1)
+    asm(g, '\tfarcall MirageStopLoadTrainer\n', farcalls=('MirageStopLoadTrainer',))
+    cls = rom_at(g, 'MirageStopTrainers', 6, theme4 * 6)
+    check('the second trainer: the theme\'s second class, the 3-Pokemon party',
+          g.rd('wOtherTrainerClass') == cls[3] and g.rd('wOtherTrainerID') == cls[4] + 1,
+          (g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID'), list(cls)))
+    lv4 = stage_row(g, 4)[0]
+    check('stage 4: the party and wBaseLevel at its level', g.rd('wPartyMon1Level') == lv4
+          and g.rd('wBaseLevel') == lv4, (g.rd('wPartyMon1Level'), lv4))
+
+    # the Center
+    g.load(menu)
+    g.wr('wPartyMon1HP', [0, 1])
+    take(g, NODE_CENTER)
+    at_center = g.rd('wMapNumber') == MAP_STOP_CENTER
+    g.wr('hLastTalked', 1)
+    farsjump(g, 'StopCenterNurseScript')
+    for _ in range(12):
+        g.press('A', after=90)
+    healed = g.rd('wPartyMon1HP', 2) == g.rd('wPartyMon1MaxHP', 2)
+    g.press('D', hold=20, after=300)
+    loop.to_menu(g)
+    check('a Center node: the Center, the nurse heals, the door leads back',
+          at_center and healed and g.rd('wMapNumber') == NODE_MAP, (at_center, healed, g.rd('wMapNumber')))
+
+    # losing ends the run
+    g.load(menu)
+    take(g, NODE_TRAINER)
+    before = zlib.crc32(bytes(g.cart_ram()))
+    g.wr('hLastTalked', 1)
+    farsjump(g, 'MirageStopTrainer1Script')
+    for _ in range(6):
+        if g.in_battle():
+            break
+        g.press('A', after=60)
+    fight(g, win=False)
+    for _ in range(20):
+        if g.rd('wMapNumber') == HUB and not g.rd('wScriptRunning'):
+            break
+        g.press('A', after=90)
+    g.frames(300)
+    check('losing ends the run: on the hub, the Trial Ball gone, saved',
+          g.rd('wMapNumber') == HUB and not g.rd('wRunFlags') & 1 and TRIAL_BALL_LOW not in balls(g)
+          and zlib.crc32(bytes(g.cart_ram())) != before,
+          (g.rd('wMapNumber'), g.rd('wRunFlags'), balls(g)))
+
+    # every stop map's weather
+    g.load(menu)
+    take(g, NODE_ITEM)
+    weathers = rom_at(g, 'MirageStopWeathers', 8)
+    pairs = rom_at(g, 'BossTypeThemes', 64)
+    themes = ('FOREST', 'MEADOW', 'COAST', 'CAVE', 'VOLCANO', 'SNOWFIELD', 'RUINS', 'PEAK')
+    bad = []
+    for m in range(16):
+        btype = next(pairs[k] for k in range(0, 64, 2) if pairs[k + 1] == m // 2)
+        g.wr('wRunBossTypes', [btype] * 8)
+        x, y = rom_at(g, 'MirageStopMaps', 4, m * 4)[2:4]
+        g.run_script(f'\twarp STOP_{themes[m // 2]}_{"AB"[m % 2]}, {x}, {y}\n\tend\n')
+        g.frames(200)
+        if g.rd('wMapNumber') != MAP_FIRST_STOP + m or g.rd('wCurWeather') != weathers[m // 2]:
+            bad.append((m, g.rd('wMapNumber'), g.rd('wCurWeather')))
+    check('each of the 16 stop maps has its theme\'s weather', not bad, bad[:4])
+
+    for f in (menu, wild):
+        if os.path.exists(f):
+            os.remove(f)
+    bad = [n for n, ok in RESULTS if not ok]
+    print(f'{len(RESULTS) - len(bad)}/{len(RESULTS)} passed')
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

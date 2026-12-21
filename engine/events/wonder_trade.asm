@@ -265,6 +265,12 @@ WonderTradeDrawSpecies:
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
+	; fallthrough
+
+WonderTradeLevelEvolve::
+; hl = species de evolved along its level evolutions (WonderTradeLevelEvos) as far as
+; level c allows (a random one where there are several). Also Crystal Mirage's wild
+; stops' evolve-to-fit (MirageWildSpawnMon).
 .evolve
 ; de = the species so far: b = how many level evolutions it has at level c or below
 	ld b, 0

@@ -456,6 +456,13 @@ ChooseWildEncounter:
 ChooseWildSpawnMon::
 ; A land wild Pokmon of this map for a wandering spawn (no roamers):
 ; wTempWildMonSpecies and wCurPartyLevel. Returns z if there's one.
+; A run's stop map draws from its theme's pool instead (MirageWildSpawnMon).
+	farcall MirageWildSpawnMon
+	jr nc, .map_table
+	xor a
+	ret
+
+.map_table
 	call _GrassWildmonLookup
 	jr nc, ChooseWildEncounter.nowildbattle
 	inc hl

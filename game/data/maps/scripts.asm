@@ -112,6 +112,29 @@ INCLUDE "game/maps/mirage/NoEngineMap.asm"
 
 ENDSECTION
 
+SECTION "Mirage Stop Maps", ROMX
+
+INCLUDE "game/maps/mirage/stops/StopCommon.asm"
+INCLUDE "game/maps/mirage/stops/StopForestA.asm"
+INCLUDE "game/maps/mirage/stops/StopForestB.asm"
+INCLUDE "game/maps/mirage/stops/StopMeadowA.asm"
+INCLUDE "game/maps/mirage/stops/StopMeadowB.asm"
+INCLUDE "game/maps/mirage/stops/StopCoastA.asm"
+INCLUDE "game/maps/mirage/stops/StopCoastB.asm"
+INCLUDE "game/maps/mirage/stops/StopCaveA.asm"
+INCLUDE "game/maps/mirage/stops/StopCaveB.asm"
+INCLUDE "game/maps/mirage/stops/StopVolcanoA.asm"
+INCLUDE "game/maps/mirage/stops/StopVolcanoB.asm"
+INCLUDE "game/maps/mirage/stops/StopSnowfieldA.asm"
+INCLUDE "game/maps/mirage/stops/StopSnowfieldB.asm"
+INCLUDE "game/maps/mirage/stops/StopRuinsA.asm"
+INCLUDE "game/maps/mirage/stops/StopRuinsB.asm"
+INCLUDE "game/maps/mirage/stops/StopPeakA.asm"
+INCLUDE "game/maps/mirage/stops/StopPeakB.asm"
+INCLUDE "game/maps/mirage/stops/StopCenter.asm"
+
+ENDSECTION
+
 SECTION "Map Scripts 29", ROMX
 
 ENDSECTION

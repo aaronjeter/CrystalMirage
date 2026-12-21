@@ -2795,6 +2795,16 @@ BirdKeeperGroup:
 	mon 7, XATU
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_BIRD_KEEPER_2, "Wren", SCALED
+	random_mons 2, STOP_MEADOW
+	end_party
+	party STOP_BIRD_KEEPER_3, "Robin", SCALED
+	random_mons 3, STOP_MEADOW
+	end_party
+	party STOP_BIRD_KEEPER_4, "Finch", SCALED
+	random_mons 4, STOP_MEADOW
+	end_party
 	end_list_items
 
 LassGroup:
@@ -4666,6 +4676,16 @@ CooltrainerFGroup:
 		moves MOONBLAST, PSYCHIC_M, SHADOW_BALL, CALM_MIND
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_COOLTRAINERF_2, "Volta", SCALED
+	random_mons 2, STOP_PEAK
+	end_party
+	party STOP_COOLTRAINERF_3, "Ferra", SCALED
+	random_mons 3, STOP_PEAK
+	end_party
+	party STOP_COOLTRAINERF_4, "Dana", SCALED
+	random_mons 4, STOP_PEAK
+	end_party
 	end_list_items
 
 BeautyGroup:
@@ -5488,6 +5508,16 @@ SkierGroup:
 	mon 7, GLALIE
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_SKIER_2, "Neve", SCALED
+	random_mons 2, STOP_SNOWFIELD
+	end_party
+	party STOP_SKIER_3, "Holly", SCALED
+	random_mons 3, STOP_SNOWFIELD
+	end_party
+	party STOP_SKIER_4, "Frost", SCALED
+	random_mons 4, STOP_SNOWFIELD
+	end_party
 	end_list_items
 
 TeacherGroup:
@@ -6117,6 +6147,16 @@ BugCatcherGroup:
 	mon 7, HERACROSS
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_BUG_CATCHER_2, "Rowan", SCALED
+	random_mons 2, STOP_FOREST
+	end_party
+	party STOP_BUG_CATCHER_3, "Ash", SCALED
+	random_mons 3, STOP_FOREST
+	end_party
+	party STOP_BUG_CATCHER_4, "Bram", SCALED
+	random_mons 4, STOP_FOREST
+	end_party
 	end_list_items
 
 FisherGroup:
@@ -6326,6 +6366,16 @@ FisherGroup:
 	mon 8, GYARADOS
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_FISHER_2, "Gil", SCALED
+	random_mons 2, STOP_COAST
+	end_party
+	party STOP_FISHER_3, "Reed", SCALED
+	random_mons 3, STOP_COAST
+	end_party
+	party STOP_FISHER_4, "Hal", SCALED
+	random_mons 4, STOP_COAST
+	end_party
 	end_list_items
 
 SwimmerMGroup:
@@ -6571,6 +6621,16 @@ SwimmerFGroup:
 	mon 7, GOLDUCK
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_SWIMMERF_2, "Marina", SCALED
+	random_mons 2, STOP_COAST
+	end_party
+	party STOP_SWIMMERF_3, "Coral", SCALED
+	random_mons 3, STOP_COAST
+	end_party
+	party STOP_SWIMMERF_4, "Pearl", SCALED
+	random_mons 4, STOP_COAST
+	end_party
 	end_list_items
 
 SailorGroup:
@@ -6925,6 +6985,16 @@ SuperNerdGroup:
 	mon 0, NOCTOWL
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_SUPER_NERD_2, "Ohm", SCALED
+	random_mons 2, STOP_PEAK
+	end_party
+	party STOP_SUPER_NERD_3, "Watt", SCALED
+	random_mons 3, STOP_PEAK
+	end_party
+	party STOP_SUPER_NERD_4, "Coil", SCALED
+	random_mons 4, STOP_PEAK
+	end_party
 	end_list_items
 
 SECTION "Enemy Trainer Parties 3", ROMX
@@ -7400,6 +7470,16 @@ HikerGroup:
 	mon 8, TYRANITAR
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_HIKER_2, "Clay", SCALED
+	random_mons 2, STOP_CAVE
+	end_party
+	party STOP_HIKER_3, "Flint", SCALED
+	random_mons 3, STOP_CAVE
+	end_party
+	party STOP_HIKER_4, "Boulder", SCALED
+	random_mons 4, STOP_CAVE
+	end_party
 	end_list_items
 
 BikerGroup:
@@ -7464,6 +7544,16 @@ BikerGroup:
 		ability LEVITATE
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_BIKER_2, "Rusty", SCALED
+	random_mons 2, STOP_VOLCANO
+	end_party
+	party STOP_BIKER_3, "Dash", SCALED
+	random_mons 3, STOP_VOLCANO
+	end_party
+	party STOP_BIKER_4, "Moto", SCALED
+	random_mons 4, STOP_VOLCANO
+	end_party
 	end_list_items
 
 BlaineGroup: ;Gym Leader
@@ -7813,6 +7903,16 @@ FirebreatherGroup:
 	mon 7, SEAKING
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_FIREBREATHER_2, "Cinder", SCALED
+	random_mons 2, STOP_VOLCANO
+	end_party
+	party STOP_FIREBREATHER_3, "Blaze", SCALED
+	random_mons 3, STOP_VOLCANO
+	end_party
+	party STOP_FIREBREATHER_4, "Ember", SCALED
+	random_mons 4, STOP_VOLCANO
+	end_party
 	end_list_items
 
 JugglerGroup:
@@ -8013,6 +8113,16 @@ BlackbeltGroup:
 	mon 8, ANNIHILAPE
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_BLACKBELT_T_2, "Ken", SCALED
+	random_mons 2, STOP_CAVE
+	end_party
+	party STOP_BLACKBELT_T_3, "Jiro", SCALED
+	random_mons 3, STOP_CAVE
+	end_party
+	party STOP_BLACKBELT_T_4, "Taro", SCALED
+	random_mons 4, STOP_CAVE
+	end_party
 	end_list_items
 
 ExecutiveMGroup:
@@ -8542,6 +8652,16 @@ PsychicGroup:
 		moves PSYCHIC_M, SHADOW_BALL, MOONBLAST, CALM_MIND
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_PSYCHIC_T_2, "Orin", SCALED
+	random_mons 2, STOP_RUINS
+	end_party
+	party STOP_PSYCHIC_T_3, "Rune", SCALED
+	random_mons 3, STOP_RUINS
+	end_party
+	party STOP_PSYCHIC_T_4, "Sage", SCALED
+	random_mons 4, STOP_RUINS
+	end_party
 	end_list_items
 
 PicnickerGroup:
@@ -8724,6 +8844,16 @@ PicnickerGroup:
 	mon 0, SHROOMISH
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_PICNICKER_2, "Daisy", SCALED
+	random_mons 2, STOP_MEADOW
+	end_party
+	party STOP_PICNICKER_3, "Poppy", SCALED
+	random_mons 3, STOP_MEADOW
+	end_party
+	party STOP_PICNICKER_4, "Clover", SCALED
+	random_mons 4, STOP_MEADOW
+	end_party
 	end_list_items
 
 CamperGroup:
@@ -9421,6 +9551,16 @@ MediumGroup:
 	random_mons 3, PSYCHIC_MEDIUM
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_MEDIUM_2, "Sybil", SCALED
+	random_mons 2, STOP_RUINS
+	end_party
+	party STOP_MEDIUM_3, "Iris", SCALED
+	random_mons 3, STOP_RUINS
+	end_party
+	party STOP_MEDIUM_4, "Vesper", SCALED
+	random_mons 4, STOP_RUINS
+	end_party
 	end_list_items
 
 BoarderGroup:
@@ -9591,6 +9731,16 @@ BoarderGroup:
 		moves THUNDERBOLT, PSYCHIC_M, GRASS_KNOT, VOLT_SWITCH
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_BOARDER_2, "Drift", SCALED
+	random_mons 2, STOP_SNOWFIELD
+	end_party
+	party STOP_BOARDER_3, "Hail", SCALED
+	random_mons 3, STOP_SNOWFIELD
+	end_party
+	party STOP_BOARDER_4, "Brisk", SCALED
+	random_mons 4, STOP_SNOWFIELD
+	end_party
 	end_list_items
 
 PokefanMGroup:
@@ -12278,6 +12428,16 @@ RangerMGroup:
 		boss_mon BOSS_TOWER_HEAD
 	end_party
 
+; Crystal Mirage stop trainers: the theme's Pokémon at the stage level
+	party STOP_RANGERM_2, "Cedar", SCALED
+	random_mons 2, STOP_FOREST
+	end_party
+	party STOP_RANGERM_3, "Fern", SCALED
+	random_mons 3, STOP_FOREST
+	end_party
+	party STOP_RANGERM_4, "Birk", SCALED
+	random_mons 4, STOP_FOREST
+	end_party
 	end_list_items
 
 RangerFGroup:

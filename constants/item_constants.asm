@@ -281,6 +281,7 @@ DEF FIRST_BALL_ITEM EQU const_value
 	const MOON_BALL    ; 0209
 	const LOVE_BALL    ; 020A
 	const PARK_BALL    ; 020B
+	const TRIAL_BALL   ; 020C (Crystal Mirage: a run's own ball)
 DEF NUM_BALL_ITEM_POCKET EQU const_value - FIRST_BALL_ITEM
 assert NUM_BALL_ITEM_POCKET <= $ff
 DEF NUM_ITEMS EQU const_value - 1

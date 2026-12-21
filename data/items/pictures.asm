@@ -285,6 +285,7 @@ ItemPicturesBalls:
 	item_picture MOON_BALL,    30, 24, 08,  00, 21, 23 ; MOON_BALL
 	item_picture LOVE_BALL,    31, 25, 26,  31, 16, 19 ; LOVE_BALL
 	item_picture PARK_BALL,    00, 10, 10,  14, 20, 05 ; PARK_BALL
+	item_picture POKE_BALL,    10, 26, 10,  31, 16, 24 ; TRIAL_BALL
 .IndirectEnd::
 
 ItemPictureTypeColors:

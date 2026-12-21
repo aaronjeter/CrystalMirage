@@ -3,7 +3,7 @@
 MirageStartRun::
 ; special: starts a run. [wScriptVar] = 0 casual, 1 classic.
 ; Clears the run state, the party, box 1, the Pack (but its key items) and the TMs,
-; rolls the run seed, then the run's own rolls (MirageRollRun).
+; gives the Trial Ball, rolls the run seed, then the run's own rolls (MirageRollRun).
 	ld a, [wScriptVar]
 	and a
 	ld a, 1 << RUN_ACTIVE_F
@@ -75,6 +75,7 @@ MirageStartRun::
 	ld bc, (NUM_TMHM_BITS + 7) / 8
 	xor a
 	rst ByteFill
+	call MirageGiveTrialBall
 	jmp MirageRollRun
 
 .Pockets:
@@ -88,7 +89,8 @@ MirageStartRun::
 	dw 0
 
 MirageEndRun::
-; special: the run is over.
+; special: the run is over (the Trial Ball goes).
+	call MirageTakeTrialBall
 	ldh a, [rSVBK]
 	push af
 	ld a, BANK(wRunFlags)

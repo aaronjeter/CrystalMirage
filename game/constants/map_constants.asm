@@ -40,6 +40,23 @@ ENDM
 	map_const HUB_SHORE,                                   10,  9 ;  2
 	map_const NODE_MAP,                                    10, 10 ;  3
 	map_const STOP_PLACEHOLDER,                            10, 10 ;  4
+	map_const STOP_FOREST_A,                                 10,  9 ;  5
+	map_const STOP_FOREST_B,                                 10,  9 ;  6
+	map_const STOP_MEADOW_A,                                 10,  9 ;  7
+	map_const STOP_MEADOW_B,                                 10,  9 ;  8
+	map_const STOP_COAST_A,                                  10,  9 ;  9
+	map_const STOP_COAST_B,                                  10,  9 ; 10
+	map_const STOP_CAVE_A,                                   10,  9 ; 11
+	map_const STOP_CAVE_B,                                   10,  9 ; 12
+	map_const STOP_VOLCANO_A,                                10,  9 ; 13
+	map_const STOP_VOLCANO_B,                                10,  9 ; 14
+	map_const STOP_SNOWFIELD_A,                              10,  9 ; 15
+	map_const STOP_SNOWFIELD_B,                              10,  9 ; 16
+	map_const STOP_RUINS_A,                                  10,  9 ; 17
+	map_const STOP_RUINS_B,                                  10,  9 ; 18
+	map_const STOP_PEAK_A,                                   10,  9 ; 19
+	map_const STOP_PEAK_B,                                   10,  9 ; 20
+	map_const STOP_CENTER,                                    5,  4 ; 21
 	endgroup
 
 DEF NUM_MAP_GROUPS EQU const_value ; 1

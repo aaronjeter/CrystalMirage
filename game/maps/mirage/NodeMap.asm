@@ -7,9 +7,11 @@ NodeMap_MapScripts:
 	def_callbacks
 
 NodeMapScreenScene:
-; The node map (a list menu until M3). The map is a saved place, so Continue after a
+; The node map (a list menu until M3). A node leads to its stop (MirageEnterStop); a
+; wild boss to the placeholder stop until M6. The map is a saved place, so Continue after a
 ; checkpoint comes back here; the stage's map is rebuilt from the seed.
 	special MirageBuildStage
+	special MirageSetStageLevel
 	checkevent EVENT_RUN_CHECKPOINT_PENDING
 	iffalse .Menu
 	clearevent EVENT_RUN_CHECKPOINT_PENDING
@@ -26,6 +28,11 @@ NodeMapScreenScene:
 	ifequal RUNMENU_INFO, .Info
 	ifequal NODE_BOSS, .Boss
 	closetext
+	ifequal NODE_WILD_BOSS, .WildBoss
+	special MirageEnterStop
+	end
+
+.WildBoss:
 	warp STOP_PLACEHOLDER, 9, 9
 	end
 

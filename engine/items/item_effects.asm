@@ -306,6 +306,7 @@ ItemEffectsBalls:
 	dw PokeBallEffect ; MOON_BALL
 	dw PokeBallEffect ; LOVE_BALL
 	dw PokeBallEffect ; PARK_BALL
+	dw PokeBallEffect ; TRIAL_BALL
 .IndirectEnd:
 
 PokeBallEffect:
@@ -321,7 +322,13 @@ PokeBallEffect:
 	jmp Ball_NotUsed
 
 .not_recruit
+	farcall MirageCatchRefused ; a run's stop has one catch
+	jr nc, .catch_allowed
+	ld hl, MirageOneCatchText
+	call PrintText
+	jmp Ball_NotUsed
 
+.catch_allowed
 	ld a, [wDoubleBattle]
 	and a
 	jr nz, .no_bounce ; a wild double battle: the target's Nuzlocke rule is checked once it's chosen
@@ -394,6 +401,11 @@ PokeBallEffect:
 .not_alpha
 	ld a, [wBattleType]
 	cp BATTLETYPE_TUTORIAL
+	jmp z, .catch_without_fail
+; the Trial Ball always catches
+	ld a, [wCurItem]
+	call GetItemIndexFromID
+	cphl16 TRIAL_BALL
 	jmp z, .catch_without_fail
 	ld a, [wCurItem]
 	call GetItemIndexFromID
@@ -871,19 +883,35 @@ PokeBallEffect:
 	and a
 	jr z, .toss
 
+	farcall MirageNoteCatch
 	call ClearBGPalettes
 	call ClearTilemap
 
 .toss
+	push af
+	ld a, [wCurItem]
+	call GetItemIndexFromID
+	cphl16 TRIAL_BALL
+	jr z, .keep_ball ; the Trial Ball isn't used up
+	pop af
 	ld hl, wNumItems
 	inc a
 	ld [wItemQuantityChange], a
 	jmp TossItem
 
+.keep_ball
+	pop af
+	ret
+
 .used_park_ball
 	ld hl, wParkBallsRemaining
 	dec [hl]
 	ret
+
+MirageOneCatchText:
+	text "Celebi: Only one"
+	line "catch a stop!"
+	prompt
 
 BallMultiplierFunctionTable:
 ; table of routines that increase or decrease the catch rate based on

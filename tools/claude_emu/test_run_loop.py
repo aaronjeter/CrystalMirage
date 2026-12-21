@@ -2,11 +2,12 @@
 
 Celebi on the hub starts a classic run (run flags, the starter, the run rolls, the node
 map with a checkpoint). Then every node is taken from the list menu's first option,
-through all 8 stages and the Champion, checking that:
+through all 8 stages and the Champion (each stop is left at once: test_run_stops.py
+checks what's in them), checking that:
   - the menu lists the nodes the stage map links to (the first column at a stage's start);
   - the game saves only at hard nodes (a stage's start and after a wild boss), not after
     other stops;
-  - a Center heals; Run info shows the stage and mode; B asks to give up (No stays);
+  - a Center's nurse heals; Run info shows the stage and mode; B asks to give up (No stays);
   - Continue (from the save made at stage 2's start) comes back to stage 2's start with
     the same stage map;
   - beating the Champion wins the run: back on the hub, saved, a classic win counted.
@@ -26,6 +27,7 @@ RUN_ACTIVE, RUN_CLASSIC = 1, 2  # game/constants/run_constants.asm
 NODE_CENTER, NODE_WILD_BOSS, NODE_BOSS = 5, 6, 7
 META_WINS_CLASSIC = 1
 HUB, NODE_MAP = 2, 3
+FIRST_STOP, STOP_CENTER = 5, 21  # the stop maps (M4), then the Center
 SAV = 'run_loop.sav'
 
 
@@ -88,6 +90,36 @@ def start_run(g, classic):
         else:
             g.press('A', after=90)
     g.frames(200)
+
+
+def farsjump(g, label):
+    b, a = g.sym[label]
+    g.run_script(f'\tdb $04, {b}\n\tdw {a}\n')
+    g.frames(30)
+
+
+def leave_stop(g):
+    """At a stop (M4): the Center's nurse heals and its door leads out; any other stop
+    is left through Mew, its trainers marked beaten."""
+    for _ in range(30):
+        if where(g) != NODE_MAP:
+            break
+        g.frames(10)
+    m = where(g)
+    if m == STOP_CENTER:
+        g.wr('hLastTalked', 1)
+        farsjump(g, 'StopCenterNurseScript')
+        for _ in range(12):
+            g.press('A', after=90)
+        g.press('D', hold=20, after=300)
+    elif FIRST_STOP <= m < STOP_CENTER:
+        g.wr('wStopState', 3)  # both trainers beaten
+        farsjump(g, 'MirageStopExitScript')
+        for _ in range(30):
+            if 'Yes' in g.screen_text():
+                break
+            g.frames(20)
+        g.press('A', after=300)
 
 
 def boot_continue(path):
@@ -156,6 +188,7 @@ def main():
             g.wr('wPartyMon1HP', [0, 1])
         before = sram(g)
         g.press('A', after=150)
+        leave_stop(g)
         to_menu(g)
         if not g.rd('wRunFlags') & RUN_ACTIVE:
             break
