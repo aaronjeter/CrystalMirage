@@ -90,5 +90,6 @@ INCLUDE "constants/recruit_constants.asm"
 INCLUDE "constants/field_guide_constants.asm"
 INCLUDE "constants/dialog_constants.asm"
 INCLUDE "game/constants/standing_constants.asm"
+INCLUDE "game/constants/run_constants.asm"
 INCLUDE "constants/16_bit_translation_constants.asm"
 INCLUDE "constants/16_bit_locking_constants.asm" ; MUST come after the translation constants file!

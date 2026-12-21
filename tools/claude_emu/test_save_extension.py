@@ -45,8 +45,8 @@ def main():
     g.wr('wSaveExtension', [0] * n)
     call(g, 'LoadSaveExtension', 60)
     check('load: the extension comes back', same(data))
-    g.wr('wBattlePoints', [0x12, 0x34])
-    check('BP: wBattlePoints is the extension\'s first word', g.rd('wSaveExtension', 2) == [0x12, 0x34])
+    g.wr('wRunFlags', [0x12])
+    check('wRunFlags is the extension\'s first byte', g.rd('wSaveExtension') == 0x12)
     # a bad checksum loads as zeros
     c = g.rd('sSaveExtensionChecksum', 2)
     g.wr('sSaveExtensionChecksum', [c[0] ^ 1, c[1]])
@@ -58,7 +58,7 @@ def main():
     g.wr('sSaveExtensionMagic', [0, 0])
     call(g, 'LoadSaveExtension', 60)
     check('load: no magic bytes (an older save) gives zeros', same([0] * n))
-    # BP: added, capped at 9999
+    # BP (not saved in this game): added, capped at 9999
     g.wr('wBattlePoints', [0, 0])
     g.script('\tsetval 25\n' + g.call('GiveBattlePoints'), 30)
     g.script('\tsetval 200\n' + g.call('GiveBattlePoints'), 30)
