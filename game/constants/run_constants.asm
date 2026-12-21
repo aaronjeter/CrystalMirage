@@ -34,3 +34,108 @@ DEF MILESTONE_BYTES EQU 8 ; wMilestones: a bit per milestone
 DEF META_COUNTER_BYTES EQU 12 ; wMetaCounters: run counters (runs, wins, best stage...), laid out at M8
 DEF CHAMPION_STARTER_BYTES EQU 4 ; wChampionStarters
 DEF FAVOURITE_BYTES EQU 4 ; wFavourites
+
+; the run's stages (game/data/run/run_shape.asm): 8 bosses, then the Champion
+DEF NUM_BOSS_STAGES EQU 8
+DEF CHAMPION_STAGE EQU NUM_BOSS_STAGES + 1
+DEF NUM_RUN_STAGES EQU CHAMPION_STAGE
+
+; seeded RNG streams (engine/events/mirage_rng.asm, MirageSeedStream's b)
+	const_def 1
+	const RUN_STREAM_RUN    ; the run's rolls: boss types, the pact's stage, the Champion
+	const RUN_STREAM_MAP    ; a stage's map
+	const RUN_STREAM_NODE   ; a node's own rolls (offers, trainers, wild species)
+	const RUN_STREAM_REROLL ; a rerolled offer
+	const RUN_STREAM_BOSS   ; a boss's team and gimmick
+
+; node types (a node byte's high nibble)
+	const_def
+	const NODE_NONE
+	const NODE_WILD
+	const NODE_TRAINER
+	const NODE_ITEM
+	const NODE_EVENT
+	const NODE_CENTER
+	const NODE_WILD_BOSS
+	const NODE_BOSS
+	const NODE_PACT
+DEF NUM_NODE_TYPES EQU const_value
+
+; item themes (an item node's param)
+	const_def
+	const ITEM_THEME_RECOVERY
+	const ITEM_THEME_EVOLUTION
+	const ITEM_THEME_POWER
+	const ITEM_THEME_UTILITY
+	const ITEM_THEME_MOVES
+	const ITEM_THEME_CHARM
+	const ITEM_THEME_ABILITY
+	const ITEM_THEME_TRICKSTER
+DEF NUM_ITEM_THEMES EQU const_value
+
+; event kinds (an event node's param)
+	const_def
+	const EVENTKIND_TUTOR
+	const EVENTKIND_EGG
+	const EVENTKIND_GAMBLE
+	const EVENTKIND_TRIAL
+	const EVENTKIND_REST
+DEF NUM_EVENTKINDS EQU const_value
+
+; stage themes (from the stage's boss type)
+	const_def
+	const STAGE_THEME_FOREST
+	const STAGE_THEME_MEADOW
+	const STAGE_THEME_COAST
+	const STAGE_THEME_CAVE
+	const STAGE_THEME_VOLCANO
+	const STAGE_THEME_SNOWFIELD
+	const STAGE_THEME_RUINS
+	const STAGE_THEME_PEAK
+DEF NUM_STAGE_THEMES EQU const_value
+
+; item theme weight bands (run_shape.asm's item_band rows)
+	const_def
+	const BAND_EARLY
+	const BAND_MID
+	const BAND_LATE
+DEF NUM_ITEM_BANDS EQU const_value
+
+; boss type tiers (game/data/run/boss_types.asm)
+	const_def
+	const TIER_EARLY
+	const TIER_MID
+	const TIER_LATE
+	const TIER_CHAMP
+DEF NUM_BOSS_TIERS EQU const_value
+
+DEF NUM_CHAMPIONS EQU 6 ; Lance, Agatha, Steven, Red, Green, Wally
+DEF PACT_FIRST_STAGE EQU 2
+DEF PACT_LAST_STAGE EQU 5
+
+; run_shape.asm's rows
+DEF NUM_NODE_WEIGHTS EQU 5 ; wild, trainer, item, event, Center
+	rsreset
+DEF RUN_STAGE_LEVEL      rb
+DEF RUN_STAGE_LANES_MIN  rb
+DEF RUN_STAGE_LANES_MAX  rb
+DEF RUN_STAGE_WEIGHTS    rb NUM_NODE_WEIGHTS
+DEF RUN_STAGE_ITEM_BAND  rb
+DEF RUN_STAGE_BOSS_TIER  rb
+DEF RUN_STAGE_TEAM_SIZE  rb
+DEF RUN_STAGE_SIDES_MIN  rb
+DEF RUN_STAGE_SIDES_MAX  rb
+DEF RUN_STAGE_LENGTH EQU _RS
+
+; wRunNode: where the player is on the stage map (engine/events/mirage_nodes.asm)
+DEF RUN_NODE_COLUMN_MASK EQU %00000111
+DEF RUN_NODE_SLOT_SHIFT EQU 3 ; the slot in bits 3-4
+DEF RUN_NODE_AT_F EQU 7 ; at a node (else at the stage's start)
+; wRunStageDone: the stage's trail, the slot taken in each column (2 bits a column)
+
+; MirageNodeMenu's wScriptVar besides a node type
+DEF RUNMENU_INFO EQU $10
+
+; wMetaCounters (the rest is laid out at M8)
+DEF META_WINS_CASUAL EQU 0 ; Champion wins, up to 255
+DEF META_WINS_CLASSIC EQU 1

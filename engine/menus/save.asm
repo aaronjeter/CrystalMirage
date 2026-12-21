@@ -1,4 +1,27 @@
 SaveMenu:
+; In a Crystal Mirage run, only checkpoints save.
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wRunFlags)
+	ldh [rSVBK], a
+	ld a, [wRunFlags]
+	ld b, a
+	pop af
+	ldh [rSVBK], a
+	bit RUN_ACTIVE_F, b
+	jr z, .save
+	ld hl, .CheckpointsOnlyText
+	call MenuTextboxBackup
+	scf
+	ret
+
+.CheckpointsOnlyText:
+	text "Celebi only"
+	line "remembers the"
+	cont "checkpoints!"
+	prompt
+
+.save
 	call LoadStandardMenuHeader
 	farcall DisplaySaveInfoOnSave
 	call SpeechTextbox

@@ -1,21 +1,32 @@
-"""Crystal Mirage's M1 run loop (engine/events/mirage_run.asm and the MIRAGE maps).
+"""Crystal Mirage's run loop (M2): a whole run stepped through with the node list menu.
 
-Celebi on the hub starts a classic run: run flags set, party cleared then given the
-starter, and the node map is reached with a checkpoint save. Next stop goes to the
-placeholder stop and back, marking node 0 done. Continue from the checkpoint save
-comes back to the node map with the progress kept. Give up ends the run and goes to
-the hub.
+Celebi on the hub starts a classic run (run flags, the starter, the run rolls, the node
+map with a checkpoint). Then every node is taken from the list menu's first option,
+through all 8 stages and the Champion, checking that:
+  - the menu lists the nodes the stage map links to (the first column at a stage's start);
+  - the game saves only at hard nodes (a stage's start and after a wild boss), not after
+    other stops;
+  - a Center heals; Run info shows the stage and mode; B asks to give up (No stays);
+  - Continue (from the save made at stage 2's start) comes back to stage 2's start with
+    the same stage map;
+  - beating the Champion wins the run: back on the hub, saved, a classic win counted.
+A casual run then checks Give up, and the Save option with a run on saves nothing.
 
 usage: test_run_loop.py ROM SYM STATE   (STATE: an overworld state, as boot.py makes)
 """
 import os
 import sys
+import zlib
 
 from harness import H
 
 ROM, SYM, STATE = sys.argv[1:4]
 RESULTS = []
 RUN_ACTIVE, RUN_CLASSIC = 1, 2  # game/constants/run_constants.asm
+NODE_CENTER, NODE_WILD_BOSS, NODE_BOSS = 5, 6, 7
+META_WINS_CLASSIC = 1
+HUB, NODE_MAP = 2, 3
+SAV = 'run_loop.sav'
 
 
 def check(name, ok, info=''):
@@ -24,80 +35,200 @@ def check(name, ok, info=''):
 
 
 def where(g):
-    return g.rd('wMapGroup'), g.rd('wMapNumber')
+    return g.rd('wMapNumber')
 
 
-def state(g):
-    return dict(map=where(g), party=g.rd('wPartyCount'), run=g.rd('wRunFlags'), node=g.rd('wRunNode'),
-                done=g.rd('wRunStageDone'))
+def sram(g):
+    return zlib.crc32(bytes(g.cart_ram()))
 
 
-def to_node_menu(g):
-    for _ in range(8):
-        if 'Where to' in g.screen_text():
+def at_menu(g):
+    return 'Run info' in g.screen_text()
+
+
+def to_menu(g, limit=40):
+    """Presses A through texts until the node list menu shows (or the hub is reached)."""
+    for _ in range(limit):
+        if at_menu(g) or (where(g) == HUB and not g.rd('wScriptRunning')):
             return True
-        g.press('A', after=120)
-    return 'Where to' in g.screen_text()
+        g.press('A', after=90)
+    return at_menu(g)
+
+
+def choices(g):
+    idx = [i for i in g.rd('wRunChoices', 4) if i != 0xff]
+    nodes = g.rd('wStageNodes', 20)
+    return idx, [nodes[i] >> 4 for i in idx]
+
+
+def expected_choices(g):
+    pos = g.rd('wRunNode')
+    nodes, edges = g.rd('wStageNodes', 20), g.rd('wStageEdges', 20)
+    if not pos & 0x80:
+        first = min(i for i in range(20) if nodes[i]) // 4
+        return [first * 4 + s for s in range(4) if nodes[first * 4 + s]]
+    i = (pos & 7) * 4 + (pos >> 3 & 3)
+    return [((pos & 7) + 1) * 4 + t for t in range(4) if edges[i] >> t & 1]
+
+
+def start_run(g, classic):
+    g.run_script('TestScript:\n\twarp HUB_SHORE, 10, 7\n\tend\n')
+    g.frames(200)
+    g.press('U', hold=3, after=30)
+    g.press('A', after=120)
+    g.press('A', after=150)  # Start a run
+    if classic:
+        g.press('D', after=20)
+    g.press('A', after=150)
+    for _ in range(25):
+        if where(g) == NODE_MAP:
+            break
+        if 'nickname' in g.screen_text().lower():
+            g.press('B', after=60)
+        else:
+            g.press('A', after=90)
+    g.frames(200)
+
+
+def boot_continue(path):
+    g = H(ROM, path, SYM)
+    g.frames(600)
+    for _ in range(3):
+        g.press('START', after=120)
+    for _ in range(10):
+        g.press('A', after=150)
+        if g.rd('wMapGroup') and (at_menu(g) or where(g) == HUB):
+            break
+    g.frames(100)
+    return g
 
 
 def main():
     g = H(ROM, None, SYM)
     g.load(STATE)
-    hub = where(g)
-    g.run_script('TestScript:\n\twarp HUB_SHORE, 10, 7\n\tend\n'); g.frames(200)
-    g.press('U', hold=3, after=30); g.press('A', after=120)
-    check('Celebi offers a run', 'Start a run' in g.screen_text() or 'run' in g.screen_text().lower())
-    g.press('A', after=150)
-    check('mode menu shows Casual and Classic', 'Casual' in g.screen_text() and 'Classic' in g.screen_text())
-    g.press('D', after=20); g.press('A', after=150)
-    s = state(g)
-    check('classic run started', s['run'] == RUN_ACTIVE | RUN_CLASSIC and s['party'] == 0, s)
-    for _ in range(25):
-        g.press('A', after=90)
-        if where(g)[1] == 3:
-            break
-        if 'nickname' in g.screen_text().lower():
-            g.press('B', after=60)
-    g.frames(200)
-    s = state(g)
-    check('node map reached with the starter', s['map'][1] == 3 and s['party'] == 1, s)
-    check('checkpoint text shown', 'remember' in g.screen_text(), g.screen_text()[-60:])
-    check('node menu shown', to_node_menu(g))
+    start_run(g, classic=True)
+    check('classic run started on the node map with the starter',
+          where(g) == NODE_MAP and g.rd('wRunFlags') == RUN_ACTIVE | RUN_CLASSIC and g.rd('wPartyCount') == 1,
+          (where(g), g.rd('wRunFlags'), g.rd('wPartyCount')))
+    types = g.rd('wRunBossTypes', 8)
+    check('the run rolls are made (8 different boss types)', len(set(types)) == 8 and 0xff not in types, types)
+    check('the start checkpoint text shows', 'remember' in g.screen_text())
+    to_menu(g)
+    check('the node menu shows stage 1\'s first column', at_menu(g) and choices(g)[0] == expected_choices(g),
+          (choices(g), expected_choices(g)))
 
-    g.press('A', after=200)
-    for _ in range(6):
-        g.press('A', after=120)
-        if where(g)[1] == 3 and 'Where to' in g.screen_text():
+    # Run info
+    for _ in range(len(choices(g)[0])):
+        g.press('D', after=20)
+    g.press('A', after=150)
+    t = ' '.join(g.screen_text().split())
+    g.press('A', after=120)
+    t += ' ' + ' '.join(g.screen_text().split())
+    check('Run info shows the stage and mode', 'Stage 1 of 8' in t and 'Classic' in t, t[-80:])
+    to_menu(g)
+
+    # B: give up? No stays
+    g.press('B', after=90)
+    asked = 'Give up' in g.screen_text()
+    g.press('B', after=90)
+    to_menu(g)
+    check('B on the menu asks to give up; No stays', asked and at_menu(g) and g.rd('wRunFlags') & RUN_ACTIVE)
+
+    # step through the run
+    bad_menu, bad_save, bad_heal, stages_seen = [], [], [], set()
+    stage2_map = None
+    steps = 0
+    while g.rd('wRunFlags') & RUN_ACTIVE and steps < 120:
+        steps += 1
+        if not to_menu(g):
             break
-    s = state(g)
-    check('a stop marks node 0 done and comes back', s['map'][1] == 3 and s['node'] == 1 and s['done'] == 1, s)
-    with open('run_loop.sav', 'wb') as f:
+        stage = g.rd('wRunStage')
+        stages_seen.add(stage)
+        idx, kinds = choices(g)
+        if idx != expected_choices(g):
+            bad_menu.append((stage, idx, expected_choices(g)))
+        if stage == 2 and g.rd('wRunNode') == 0 and stage2_map is None:
+            stage2_map = (list(g.rd('wStageNodes', 20)), list(g.rd('wStageEdges', 20)))
+            with open(SAV, 'wb') as f:
+                f.write(bytes(g.cart_ram()))
+        kind = kinds[0]
+        if kind == NODE_CENTER:
+            g.wr('wPartyMon1HP', [0, 1])
+        before = sram(g)
+        g.press('A', after=150)
+        to_menu(g)
+        if not g.rd('wRunFlags') & RUN_ACTIVE:
+            break
+        saved = sram(g) != before
+        if saved != (kind in (NODE_BOSS, NODE_WILD_BOSS)):
+            bad_save.append((stage, kind, saved))
+        if kind == NODE_CENTER and g.rd('wPartyMon1HP', 2) != g.rd('wPartyMon1MaxHP', 2):
+            bad_heal.append((stage, g.rd('wPartyMon1HP', 2)))
+    check('every menu listed the linked nodes', not bad_menu, bad_menu[:3])
+    check('saves only at hard nodes (bosses, wild bosses)', not bad_save, bad_save[:5])
+    check('Centers heal', not bad_heal, bad_heal[:3])
+    check('all 8 stages and the Champion were played', stages_seen == set(range(1, 10)), sorted(stages_seen))
+    g.frames(300)
+    to_menu(g)
+    check('the Champion won the run: back on the hub, run over, a classic win counted',
+          where(g) == HUB and not g.rd('wRunFlags') & RUN_ACTIVE
+          and g.rd(f'wMetaCounters+{META_WINS_CLASSIC}') == 1,
+          (where(g), g.rd('wRunFlags'), g.rd('wMetaCounters', 2), steps))
+    with open('won.sav', 'wb') as f:
         f.write(bytes(g.cart_ram()))
+    h = boot_continue('won.sav')
+    check('the win was saved: Continue is on the hub', where(h) == HUB and h.rd('wMetaCounters+1') == 1,
+          (where(h), h.rd('wMetaCounters', 2)))
 
-    g = H(ROM, 'run_loop.sav', SYM)
-    g.frames(600)
-    for _ in range(3):
-        g.press('START', after=120)
-    for _ in range(8):
-        g.press('A', after=150)
-        if g.rd('wMapGroup') and 'Where to' in g.screen_text():
+    if stage2_map:
+        h = boot_continue(SAV)
+        h.frames(200)
+        to_menu(h)
+        got = (list(h.rd('wStageNodes', 20)), list(h.rd('wStageEdges', 20)))
+        check('Continue: back at stage 2\'s start (the last checkpoint) with the same map',
+              h.rd('wRunStage') == 2 and h.rd('wRunNode') == 0 and got == stage2_map and at_menu(h),
+              (h.rd('wRunStage'), h.rd('wRunNode'), got == stage2_map))
+    else:
+        check('Continue: stage 2 was reached', False)
+
+    # a casual run, given up
+    g = H(ROM, None, SYM)
+    g.load(STATE)
+    start_run(g, classic=False)
+    to_menu(g)
+    check('casual run started', g.rd('wRunFlags') == RUN_ACTIVE, g.rd('wRunFlags'))
+    g.press('B', after=120)
+    g.press('A', after=150)  # Yes
+    to_menu(g)
+    g.frames(300)
+    check('Give up ends the run on the hub', where(g) == HUB and not g.rd('wRunFlags') & RUN_ACTIVE,
+          (where(g), g.rd('wRunFlags')))
+    with open('gaveup.sav', 'wb') as f:
+        f.write(bytes(g.cart_ram()))
+    h = boot_continue('gaveup.sav')
+    check('after giving up, the hub was saved (Continue is there)', where(h) == HUB, where(h))
+
+    # the Save option with a run on (stops are walkable from M4): saves nothing
+    g.wr('wRunFlags', RUN_ACTIVE)
+    before = sram(g)
+    g.press('START', after=60)
+    for _ in range(9):
+        if 'Save your' in g.screen_text():
             break
-    s = state(g)
-    check('Continue lands on the node map with the progress', s['map'][1] == 3 and 'Where to' in g.screen_text()
-          and s['node'] == 1 and s['run'] & RUN_ACTIVE, s)
+        g.press('D', after=12)
+    g.press('A', after=90)
+    t = ' '.join(g.screen_text().split())
+    g.press('A', after=90)
+    t += ' ' + ' '.join(g.screen_text().split())
+    for _ in range(4):
+        g.press('A', after=60)
+    g.press('B', after=60)
+    check('the Save option in a run says only checkpoints save, and saves nothing',
+          'checkpoints' in t and sram(g) == before, t[-60:])
 
-    g.press('D', after=20); g.press('A', after=150)
-    check('Give up asks first', 'Give up' in g.screen_text())
-    g.press('A', after=150)
-    for _ in range(6):
-        g.press('A', after=150)
-        if where(g)[1] == 2:
-            break
-    g.frames(200)
-    s = state(g)
-    check('Give up ends the run on the hub', s['map'] == hub and not s['run'] & RUN_ACTIVE, s)
-
-    os.remove('run_loop.sav')
+    for f in (SAV, 'won.sav', 'gaveup.sav'):
+        if os.path.exists(f):
+            os.remove(f)
     bad = [n for n, ok in RESULTS if not ok]
     print(f'{len(RESULTS) - len(bad)}/{len(RESULTS)} passed')
     sys.exit(1 if bad else 0)

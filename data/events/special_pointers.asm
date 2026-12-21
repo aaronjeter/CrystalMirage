@@ -200,6 +200,12 @@ SpecialsPointers::
 	add_special StandingCommand
 	add_special CountPartyNoEggs
 	add_special MirageStartRun
-	add_special MirageNodeDone
 	add_special MirageEndRun
 	add_special MirageCheckpoint
+	add_special MirageRollRun
+	add_special MirageBuildStage
+	add_special MirageNodeMenu
+	add_special MirageNodeName
+	add_special MirageRunInfo
+	add_special MirageStageCleared
+	add_special MirageRunWon

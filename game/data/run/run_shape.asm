@@ -1,0 +1,41 @@
+; Crystal Mirage's run shape: one row per stage, then the item theme weights per band.
+; Tuned at the proof of concept (claude/roguelike-m2.md §2).
+
+MACRO run_stage
+; level, lanes min, lanes max, node weights (wild, trainer, item, event, Center),
+; item band, boss tier, boss team size, wild boss side nodes min, max
+	db \1, \2, \3
+	db \4, \5, \6, \7, \8
+	assert \4 + \5 + \6 + \7 + \8 == 100 || \4 + \5 + \6 + \7 + \8 == 0, "node weights must add to 100"
+	shift 8
+	db \1, \2, \3, \4, \5
+	assert \4 <= \5, "side nodes: min > max"
+ENDM
+
+RunShape::
+	table_width RUN_STAGE_LENGTH
+	;         lvl lanes  wild trn item evt ctr  items       boss        team sides
+	run_stage 10, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   0, 0 ; 1
+	run_stage 18, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   0, 0 ; 2
+	run_stage 26, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   1, 2 ; 3
+	run_stage 34, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2 ; 4
+	run_stage 42, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2 ; 5
+	run_stage 50, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2 ; 6
+	run_stage 56, 2, 3,  30, 30, 20, 10, 10,  BAND_LATE,  TIER_LATE,  6,   1, 2 ; 7
+	run_stage 62, 2, 3,  30, 30, 20, 10, 10,  BAND_LATE,  TIER_LATE,  6,   1, 2 ; 8
+	run_stage 68, 0, 0,   0,  0,  0,  0,  0,  BAND_LATE,  TIER_CHAMP, 6,   0, 0 ; the Champion
+	assert_table_length NUM_RUN_STAGES
+
+MACRO item_band
+; weights: Recovery, Evolution, Power, Utility, Moves, Charm, Ability, Trickster's cache
+	db \1, \2, \3, \4, \5, \6, \7, \8
+	assert \1 + \2 + \3 + \4 + \5 + \6 + \7 + \8 == 100, "item theme weights must add to 100"
+ENDM
+
+ItemThemeWeights::
+	table_width NUM_ITEM_THEMES
+	;         rec evo pow utl mov chm abl trk
+	item_band  25, 15,  5, 20, 15, 12,  5,  3 ; BAND_EARLY (no Ability in stage 1: the generator skips it)
+	item_band  20, 15, 15, 15, 15, 12,  5,  3 ; BAND_MID
+	item_band  20, 10, 20, 10, 15, 12,  8,  5 ; BAND_LATE
+	assert_table_length NUM_ITEM_BANDS

@@ -7,8 +7,9 @@ NodeMap_MapScripts:
 	def_callbacks
 
 NodeMapScreenScene:
-; The node-map screen (M1 stub: a menu). The map is a saved place, so Continue
-; after a checkpoint comes back here.
+; The node map (a list menu until M3). The map is a saved place, so Continue after a
+; checkpoint comes back here; the stage's map is rebuilt from the seed.
+	special MirageBuildStage
 	checkevent EVENT_RUN_CHECKPOINT_PENDING
 	iffalse .Menu
 	clearevent EVENT_RUN_CHECKPOINT_PENDING
@@ -20,17 +21,40 @@ NodeMapScreenScene:
 .Menu:
 	opentext
 	writetext NodeMapWhereText
-	loadmenu .MenuHeader
-	verticalmenu
-	closewindow
-	ifequal 1, .NextStop
-	ifequal 2, .GiveUp
+	special MirageNodeMenu
+	ifequal 0, .GiveUp
+	ifequal RUNMENU_INFO, .Info
+	ifequal NODE_BOSS, .Boss
+	closetext
+	warp STOP_PLACEHOLDER, 9, 9
+	end
+
+.Info:
+	special MirageRunInfo
+	writetext NodeMapInfoText
+	waitbutton
 	closetext
 	end
 
-.NextStop:
+.Boss:
+	special MirageNodeName
+	writetext NodeMapBossText
+	waitbutton
+	special MirageStageCleared
+	iftrue .Won
+	writetext NodeMapStageClearedText
+	waitbutton
 	closetext
-	warp STOP_PLACEHOLDER, 9, 9
+	setevent EVENT_RUN_CHECKPOINT_PENDING
+	end
+
+.Won:
+	writetext NodeMapRunWonText
+	waitbutton
+	closetext
+	special MirageRunWon
+	setevent EVENT_RUN_CHECKPOINT_PENDING
+	warp HUB_SHORE, 10, 9
 	end
 
 .GiveUp:
@@ -41,24 +65,13 @@ NodeMapScreenScene:
 	waitbutton
 	closetext
 	special MirageEndRun
+	setevent EVENT_RUN_CHECKPOINT_PENDING
 	warp HUB_SHORE, 10, 9
 	end
 
 .Stay:
 	closetext
 	end
-
-.MenuHeader:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 0, 6, 11, TEXTBOX_Y - 1
-	dw .MenuData
-	db 1 ; default option
-
-.MenuData:
-	db STATICMENU_CURSOR ; flags
-	db 2 ; items
-	db "Next stop@"
-	db "Give up@"
 
 NodeMapCheckpointText:
 	text "Celebi will"
@@ -69,6 +82,42 @@ NodeMapCheckpointText:
 NodeMapWhereText:
 	text "The island waits."
 	line "Where to?"
+	done
+
+NodeMapInfoText:
+	text_ram wStringBuffer3
+	text ""
+	line "@"
+	text_ram wStringBuffer4
+	text ""
+	cont "@"
+	text_ram wStringBuffer2
+	text ""
+	done
+
+NodeMapBossText:
+	text "The boss:"
+	line "@"
+	text_ram wStringBuffer3
+	text "!"
+
+	para "Mew's illusions"
+	line "aren't ready yet."
+	cont "You win for now!"
+	done
+
+NodeMapStageClearedText:
+	text "Stage cleared!"
+	line "The island shifts…"
+	done
+
+NodeMapRunWonText:
+	text "You beat the"
+	line "Champion!"
+
+	para "The run is won!"
+	line "Celebi brings you"
+	cont "back to the shore."
 	done
 
 NodeMapGiveUpText:

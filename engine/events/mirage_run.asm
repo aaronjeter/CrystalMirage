@@ -3,7 +3,7 @@
 MirageStartRun::
 ; special: starts a run. [wScriptVar] = 0 casual, 1 classic.
 ; Clears the run state, the party, box 1, the Pack (but its key items) and the TMs,
-; and rolls the run seed.
+; rolls the run seed, then the run's own rolls (MirageRollRun).
 	ld a, [wScriptVar]
 	and a
 	ld a, 1 << RUN_ACTIVE_F
@@ -75,7 +75,7 @@ MirageStartRun::
 	ld bc, (NUM_TMHM_BITS + 7) / 8
 	xor a
 	rst ByteFill
-	ret
+	jmp MirageRollRun
 
 .Pockets:
 	dw wNumItems
@@ -86,24 +86,6 @@ MirageStartRun::
 	dw wNumTreasures
 	dw wNumBalls
 	dw 0
-
-MirageNodeDone::
-; special: the current node is done; the player moves on to the next one.
-	ldh a, [rSVBK]
-	push af
-	ld a, BANK(wRunNode)
-	ldh [rSVBK], a
-	ld a, [wRunNode]
-	ld c, a
-	ld hl, wRunStageDone
-	ld b, SET_FLAG
-	ld d, 0
-	predef SmallFarFlagAction
-	ld hl, wRunNode
-	inc [hl]
-	pop af
-	ldh [rSVBK], a
-	ret
 
 MirageEndRun::
 ; special: the run is over.
@@ -126,3 +108,130 @@ MirageCheckpoint::
 	ld [wGameLogicPaused], a
 	ld de, SFX_SAVE
 	jmp WaitPlaySFX
+
+MirageRollRun::
+; special: rolls the run's own choices from the seed (RUN_STREAM_RUN), into unsaved
+; WRAM: each stage's boss type (all different, each from its stage's tier in
+; RunShape, its theme never the stage before's), the pact's stage and the Champion. The same seed always gives the same.
+; New rolls go after these, so they don't change the old ones.
+	ld b, RUN_STREAM_RUN
+	ld c, 0
+	ld de, 0
+	call MirageSeedStream
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wRunBossTypes)
+	ldh [rSVBK], a
+	ld hl, wRunBossTypes
+	ld bc, NUM_BOSS_STAGES
+	ld a, -1
+	rst ByteFill
+	ld e, 0 ; the stage - 1
+.stage
+	; hl = the stage's tier list
+	push de
+	ld hl, RunShape + RUN_STAGE_BOSS_TIER
+	ld bc, RUN_STAGE_LENGTH
+	ld a, e
+	rst AddNTimes
+	ld a, [hl]
+	ld hl, BossTierTypes
+	add a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld c, [hl] ; the tier's count
+	inc hl
+.roll
+	call MirageRandomRange
+	push hl
+	ld e, a
+	ld d, 0
+	add hl, de
+	ld d, [hl] ; the type
+	ld hl, wRunBossTypes
+	ld e, NUM_BOSS_STAGES
+.used
+	ld a, [hli]
+	cp d
+	jr z, .again
+	dec e
+	jr nz, .used
+	; not the theme of the stage before
+	ld b, d ; the type
+	pop hl ; the tier list
+	pop de ; e = the stage - 1
+	push de
+	push hl
+	ld a, e
+	and a
+	jr z, .take
+	push bc
+	ld hl, wRunBossTypes - 1
+	ld d, 0
+	add hl, de
+	ld a, [hl]
+	call MirageStageTheme
+	ld e, a ; the stage before's theme
+	pop bc
+	push bc
+	push de
+	ld a, b
+	call MirageStageTheme
+	pop de
+	pop bc
+	cp e
+	jr z, .again
+.take
+	pop hl
+	pop de
+	ld a, b
+	ld hl, wRunBossTypes
+	ld d, 0
+	add hl, de
+	ld [hl], a
+	inc e
+	ld a, e
+	cp NUM_BOSS_STAGES
+	jr nz, .stage
+	jr .pact
+
+.again
+	pop hl
+	jr .roll
+
+.pact
+	ld c, PACT_LAST_STAGE - PACT_FIRST_STAGE + 1
+	call MirageRandomRange
+	add PACT_FIRST_STAGE
+	ld [wRunPactStage], a
+	ld c, NUM_CHAMPIONS
+	call MirageRandomRange
+	ld [wRunChampion], a
+	pop af
+	ldh [rSVBK], a
+	ret
+
+MirageStageTheme::
+; Returns a = the stage theme (STAGE_THEME_*) of boss type a (STAGE_THEME_MEADOW if
+; the type isn't listed).
+	ld hl, BossTypeThemes
+	ld b, a
+.loop
+	ld a, [hli]
+	cp -1
+	jr z, .none
+	cp b
+	ld a, [hli]
+	ret z
+	jr .loop
+
+.none
+	ld a, STAGE_THEME_MEADOW
+	ret
+
+INCLUDE "game/data/run/run_shape.asm"
+INCLUDE "game/data/run/boss_types.asm"

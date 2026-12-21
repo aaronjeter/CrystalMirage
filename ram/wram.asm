@@ -3432,3 +3432,23 @@ wWildDoublePartnerObject:: db ; the partner's map object, if it's a spawn (0: no
 wSpawnPartners:: ds NUM_OBJECTS ; each spawn's partner map object (0: none)
 	assert HIGH(wWildDoublePartner) != HIGH(wLYOverridesBackup) && HIGH(wSpawnPartners + NUM_OBJECTS - 1) != HIGH(wLYOverridesBackup), \
 		"battle animations clear the page of wLYOverridesBackup"
+
+
+SECTION "Mirage Run RAM", WRAMX, BANK[2]
+; Crystal Mirage's run data rebuilt from the run seed (engine/events/mirage_rng.asm); not saved.
+wMirageRNG:: ds 4 ; the seeded RNG's state (xorshift32, low byte first)
+wRunBossTypes:: ds NUM_BOSS_STAGES ; each stage's boss type
+wRunPactStage:: db ; the stage with Celebi's pact (PACT_FIRST_STAGE-PACT_LAST_STAGE)
+wRunChampion:: db ; the Champion (0 to NUM_CHAMPIONS - 1)
+; the current stage's map (engine/events/mirage_gen.asm)
+wStageNumber:: db ; the stage it's for
+wStageNodes:: ds 5 * 4 ; column * 4 + slot: a node type << 4 | param (0: none)
+wStageEdges:: ds 5 * 4 ; the same: a bit per slot of the next column it links to
+; the generator's scratch
+wGenFree:: ds 4 * 4
+wGenBad:: ds 4 * 4
+wGenWeights:: ds NUM_ITEM_THEMES
+wGenMask:: db
+wGenNextMask:: db
+wRunChoices:: ds 4 ; the node list menu's nodes (indexes into wStageNodes; -1 for none)
+	assert HIGH(wRunChoices) == HIGH(wRunChoices + 4), "wRunChoices crosses a page"

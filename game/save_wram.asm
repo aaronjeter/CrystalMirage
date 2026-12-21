@@ -263,7 +263,8 @@ wMobileTradeRoomSceneID::                         db
 wWCFinalsSceneID::                                db
 wNodeMapSceneID:: db
 wStopPlaceholderSceneID:: db
-wSpareSceneIDs:: ds 22 ; for maps added later (rename one per map)
+wHubShoreSceneID:: db
+wSpareSceneIDs:: ds 21 ; for maps added later (rename one per map)
 
 ; fight counts
 wLastRepelSteps::    db ; the last Repel used (its REPEL_STEPS etc.), 0 if unknown; was wJackFightCount (unused)

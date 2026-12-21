@@ -169,6 +169,7 @@
 	engine_ram wMapNameSignFlags
 	engine_ram wMapNumber
 	engine_ram wMapObjects
+	engine_ram wMetaCounters
 	engine_ram wMilestones
 	engine_ram wMomItemTriggerBalance
 	engine_ram wMomSavingMoney

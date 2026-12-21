@@ -7,19 +7,40 @@ StopPlaceholder_MapScripts:
 	def_callbacks
 
 StopPlaceholderScene:
-; A stop (M1 stub): it's done as soon as the player arrives.
+; A stop (M2 stub): it names the node, then it's done. A Center heals; a wild boss is
+; a hard node (a checkpoint back on the node map).
+	special MirageNodeName
 	opentext
 	writetext StopPlaceholderText
 	waitbutton
-	closetext
-	special MirageNodeDone
+	ifequal NODE_CENTER, .Center
+	ifequal NODE_WILD_BOSS, .WildBoss
+	sjump .Leave
+
+.Center:
+	special HealParty
+	writetext StopPlaceholderHealText
+	waitbutton
+	sjump .Leave
+
+.WildBoss:
 	setevent EVENT_RUN_CHECKPOINT_PENDING
+.Leave:
+	closetext
 	warp NODE_MAP, 9, 9
 	end
 
 StopPlaceholderText:
-	text "A stop! Mew has"
-	line "nothing here yet."
+	text "A stop: @"
+	text_ram wStringBuffer3
+	text "!"
+	line "Mew has nothing"
+	cont "here yet."
+	done
+
+StopPlaceholderHealText:
+	text "Your team is"
+	line "fully healed!"
 	done
 
 StopPlaceholder_MapEvents:

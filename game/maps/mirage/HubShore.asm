@@ -3,9 +3,19 @@
 
 HubShore_MapScripts:
 	def_scene_scripts
+	scene_script HubShoreScene, SCENE_HUBSHORE_DEFAULT
 
 	def_callbacks
 	callback MAPCALLBACK_SPRITES, HubShoreSpritesCallback
+
+HubShoreScene:
+; Back from a run (won or given up): the game is saved here.
+	checkevent EVENT_RUN_CHECKPOINT_PENDING
+	iffalse .done
+	clearevent EVENT_RUN_CHECKPOINT_PENDING
+	special MirageCheckpoint
+.done
+	end
 
 HubShoreSpritesCallback:
 	setmonsprite SPRITE_MON_1, CELEBI

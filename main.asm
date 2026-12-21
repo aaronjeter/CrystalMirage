@@ -953,3 +953,6 @@ INCLUDE "data/pokemon/small_pic_hints.asm"
 SECTION "Mirage Run", ROMX
 
 INCLUDE "engine/events/mirage_run.asm"
+INCLUDE "engine/events/mirage_rng.asm"
+INCLUDE "engine/events/mirage_gen.asm"
+INCLUDE "engine/events/mirage_nodes.asm"
