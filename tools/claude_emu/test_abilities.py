@@ -164,7 +164,8 @@ def enemy_uses(slot):
 def enemy_hits(slot):
     # Machamp asleep: the enemy's move can't add a status (a burn's damage would skew the numbers)
     return lambda g: (enemy_uses(slot)(g), g.wr('wBattleMonStatus', 3))
-x, y = pair(M, 0, 'enemy', 'ABILITY_THICK_FAT'); check(0.4 <= y[0] / x[0] <= 0.6, f'Thick Fat (target): {x[0]} -> {y[0]}')
+FIXED[0] = True  # no rolls or crits: the two turns are compared
+x, y = pair(M, 0, 'enemy', 'ABILITY_THICK_FAT'); FIXED[0] = False; check(0.4 <= y[0] / x[0] <= 0.6, f'Thick Fat (target): {x[0]} -> {y[0]}')
 FIXED[0] = True
 x, y = pair(M, 1, 'enemy', 'ABILITY_DURABLE'); check(0.7 <= y[0] / x[0] <= 0.8, f'Durable: {x[0]} -> {y[0]}')  # 3/4
 FIXED[0] = False

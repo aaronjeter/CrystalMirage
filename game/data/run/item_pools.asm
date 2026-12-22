@@ -1,7 +1,8 @@
 ; Item pick pools (claude/roguelike-items.md): per theme and stage band, a list in which
 ; each item appears by its odds: common 3 times, uncommon 2, rare once. A pick draws
 ; evenly from the list. Mega stones, Light Ball and Thick Club (party-only) come later.
-; Generated from the tables in roguelike-items.md; edit the lists here.
+; Generated from the tables in roguelike-items.md; edit the lists here. No vitamins, Power
+; items or Macho Brace: stats don't read EVs (STATS_AT_MAX_EVS).
 
 MACRO pool_items
 ; odds, items...
@@ -97,30 +98,25 @@ UtilityPoolEarly:
 	pool_items 3, ZOOM_LENS
 
 UtilityPoolMid:
-	db 143
+	db 111
 	pool_items 3, CHARCOAL, MYSTIC_WATER, MIRACLE_SEED, MAGNET, NEVERMELTICE, BLACKBELT_I
 	pool_items 3, POISON_BARB, SOFT_SAND, SHARP_BEAK, TWISTEDSPOON, SILVERPOWDER, HARD_STONE
 	pool_items 3, SPELL_TAG, DRAGON_FANG, BLACKGLASSES, METAL_COAT, PINK_BOW, LUM_BERRY
 	pool_items 3, SITRUS_BERRY, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY, PETAYA_BERRY, APICOT_BERRY
 	pool_items 3, WHITE_HERB, MENTAL_HERB, POWER_HERB, AIR_BALLOON, LIGHT_CLAY, SAFETY_GOGGLES
 	pool_items 3, BIG_ROOT, BINDING_BAND, METRONOME_ITEM, ABSORB_BULB, CELL_BATTERY, SNOWBALL
-	pool_items 3, LUMINOUS_MOSS, HP_UP, PROTEIN, IRON, CARBOS, CALCIUM
-	pool_items 3, ZINC
-	pool_items 2, POWER_WEIGHT, POWER_BRACER, POWER_BELT, POWER_LENS, POWER_BAND, POWER_ANKLET
-	pool_items 2, MACHO_BRACE
+	pool_items 3, LUMINOUS_MOSS
 
 UtilityPoolLate:
-	db 147
+	db 115
 	pool_items 3, CHARCOAL, MYSTIC_WATER, MIRACLE_SEED, MAGNET, NEVERMELTICE, BLACKBELT_I
 	pool_items 3, POISON_BARB, SOFT_SAND, SHARP_BEAK, TWISTEDSPOON, SILVERPOWDER, HARD_STONE
 	pool_items 3, SPELL_TAG, DRAGON_FANG, BLACKGLASSES, METAL_COAT, PINK_BOW, LUM_BERRY
 	pool_items 3, SITRUS_BERRY, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY, PETAYA_BERRY, APICOT_BERRY
 	pool_items 3, WHITE_HERB, MENTAL_HERB, POWER_HERB, AIR_BALLOON, LIGHT_CLAY, SAFETY_GOGGLES
 	pool_items 3, BIG_ROOT, BINDING_BAND, METRONOME_ITEM, ABSORB_BULB, CELL_BATTERY, SNOWBALL
-	pool_items 3, LUMINOUS_MOSS, HP_UP, PROTEIN, IRON, CARBOS, CALCIUM
-	pool_items 3, ZINC
-	pool_items 2, POWER_WEIGHT, POWER_BRACER, POWER_BELT, POWER_LENS, POWER_BAND, POWER_ANKLET
-	pool_items 2, MACHO_BRACE, ABILITY_CAPSULE
+	pool_items 3, LUMINOUS_MOSS
+	pool_items 2, ABILITY_CAPSULE
 	pool_items 1, ABILITY_PATCH, PP_UP
 
 MirageMovePools:

@@ -142,6 +142,10 @@ DEF RUN_STAGE_SIDES_MAX  rb
 DEF RUN_STAGE_LENGTH EQU _RS
 
 ; wRunNode: where the player is on the stage map (engine/events/mirage_nodes.asm)
+; every Pokémon's stats are worked out as with MAX_EV in each stat (CalcMonStatC): there's
+; no EV training in a run
+DEF STATS_AT_MAX_EVS EQU TRUE
+
 DEF STAGE_COLUMNS EQU 5 ; wStageNodes: the columns of a stage's map, the boss in the last
 DEF STAGE_SLOTS EQU 4   ; the node slots of a column
 

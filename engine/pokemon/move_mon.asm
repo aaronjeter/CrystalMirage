@@ -1101,7 +1101,8 @@ ComputeNPCTrademonStats:
 
 CalcMonStats:
 ; Calculates all 6 Stats of a mon
-; b: Take into account EVs if TRUE
+; b: Take into account EVs if TRUE (with STATS_AT_MAX_EVS, every stat is that of MAX_EV
+; whatever b and the EVs are)
 ; 'c' counts from 1-6 and points with 'wBaseStats' to the base value
 ; hl is the path to the EVs
 ; de points to where the final stats will be saved
@@ -1141,6 +1142,9 @@ CalcMonStatC:
 	ld a, [hl]
 	ld e, a
 	pop hl
+if STATS_AT_MAX_EVS
+	ld b, MAX_EV
+else
 	push hl
 	ld a, d
 	and a
@@ -1151,6 +1155,7 @@ CalcMonStatC:
 
 .no_stat_exp
 	pop hl
+endc
 	push bc
 	ld bc, MON_DVS - MON_HP_EV + 1
 	add hl, bc
