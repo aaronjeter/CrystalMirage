@@ -19,6 +19,7 @@ DEF RUN_EXTRA_ABILITY_1 rb ; an ability ID
 DEF RUN_EXTRA_ABILITY_2 rb ; an ability ID
 DEF RUN_EXTRA_CHARM     rb ; a charm index (the first charm is in the party struct)
 DEF RUN_EXTRA_LENGTH EQU _RS
+DEF RUN_EXTRA_USED_F EQU 7 ; in RUN_EXTRA_CHARM: the entry is a Pokémon's
 
 ; wCharmsOwned: charm indexes, then their 2-bit levels (4 a byte)
 DEF MAX_CHARMS_OWNED EQU 16
@@ -83,6 +84,8 @@ DEF NUM_ITEM_THEMES EQU const_value
 DEF MIRAGE_MEGA_SLOT EQU $ffff ; a pool entry: a Mega stone someone can use, from MEGA_PICK_STAGE
 DEF MEGA_PICK_STAGE EQU 5
 DEF MIRAGE_PICK_TAUGHT EQU $fe ; MirageItemPick's wScriptVar: a Moves pick's move was taught
+DEF MIRAGE_PICK_CHARM   EQU $fd ; a charm was picked (wGivePick), now owned
+DEF MIRAGE_PICK_ABILITY EQU $fc ; an ability was picked (wGivePick), not given yet
 
 ; event kinds (an event node's param)
 	const_def

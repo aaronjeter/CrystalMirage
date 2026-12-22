@@ -59,9 +59,12 @@ MirageStopNpcScript:
 
 MiragePickGotScript:
 ; wScriptVar = the item picked and given (FALSE: the Pack had no room; MIRAGE_PICK_TAUGHT:
-; a move was taught, which said so itself)
+; a move was taught, which said so itself; MIRAGE_PICK_CHARM or MIRAGE_PICK_ABILITY: one to
+; give to a party Pokémon)
 	iffalse .NoRoom
 	ifequal MIRAGE_PICK_TAUGHT, .Taught
+	ifequal MIRAGE_PICK_CHARM, .Charm
+	ifequal MIRAGE_PICK_ABILITY, .Ability
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
 	opentext
 	writetext MiragePickGotText
@@ -75,6 +78,35 @@ MiragePickGotScript:
 	jumptext MiragePickNoRoomText
 
 .Taught:
+	end
+
+.Charm:
+	special MirageGivePickName
+	opentext
+	writetext MiragePickGotText
+	playsound SFX_ITEM
+	waitsfx
+	waitbutton
+	writetext MiragePickGiveNowText
+	yesorno
+	iffalse .Later
+	closetext
+	special MirageGiveCharm
+	end
+
+.Later:
+	writetext MiragePickLaterText
+	waitbutton
+	closetext
+	end
+
+.Ability:
+	special MirageGivePickName
+	opentext
+	writetext MiragePickAbilityText
+	waitbutton
+	closetext
+	special MirageGiveAbility
 	end
 
 MirageStopExitScript:
@@ -120,6 +152,24 @@ MiragePickGotText:
 	line "@"
 	text_ram wStringBuffer3
 	text "!"
+	done
+
+MiragePickGiveNowText:
+	text "Give it to someone"
+	line "now?"
+	done
+
+MiragePickLaterText:
+	text "It's with the"
+	line "charms, in the"
+	cont "Start menu."
+	done
+
+MiragePickAbilityText:
+	text "Who gets"
+	line "@"
+	text_ram wStringBuffer3
+	text "?"
 	done
 
 MiragePickNoRoomText:

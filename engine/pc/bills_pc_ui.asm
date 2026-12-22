@@ -46,6 +46,7 @@ _BillsPC:
 	ldh [rLYC], a
 	call LoadStandardMenuHeader
 	call UseBillsPC
+	farcall DropBoxedCharms
 
 	; Disable hblank before restoring blockdata, since blockdata and hblank pals
 	; overlap.
@@ -2639,6 +2640,7 @@ BillsPC_ReleaseAll:
 	jr nz, .failed_release
 	inc d
 	push de
+	farcall FreeBufferMonExtras
 	call RemoveStorageBoxMon
 	lb de, -1, -1
 	push bc
@@ -2738,6 +2740,7 @@ BillsPC_Release:
 	rst CopyBytes
 
 	; Then release the mon.
+	farcall FreeBufferMonExtras
 	call BillsPC_GetCursorSlot
 	push bc
 	call RemoveStorageBoxMon

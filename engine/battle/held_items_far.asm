@@ -198,7 +198,8 @@ PoisonHealResidual:
 HeldItemDamageBoost:
 ; BattleCommand_DamageCalc (so the AI's estimate too): Life Orb x1.3; Choice Band x1.5 and
 ; Muscle Band x1.1 for physical moves, Choice Specs x1.5 and Wise Glasses x1.1 for special
-; moves; Metronome +20% per consecutive use of the same move.
+; moves; Metronome +20% per consecutive use of the same move. The battlers' charms first.
+	farcall CharmDamageBoost
 	ld a, HELD_METRONOME
 	farcall UserHasHeldEffect
 	jr z, .metronome
@@ -253,6 +254,7 @@ ExpertBeltBoost:
 	ld a, [wTypeMatchup]
 	cp EFFECTIVE + 1
 	ret c
+	farcall CharmSuperEffective
 	ld a, HELD_EXPERT_BELT
 	farcall UserHasHeldEffect
 	ret nz
@@ -539,6 +541,8 @@ MachoBraceSpeed:
 ; GetTurnOrderSpeed (turn order, Gyro Ball, Electro Ball): bc = the Speed of the battler
 ; whose turn it is: halved (at least 1) if it holds a Macho Brace or a Power item,
 ; x1.5 with a Choice Scarf; then doubled if its side has a tailwind. Preserves de, hl.
+; A Speed charm's x1.15 comes first.
+	farcall CharmSpeed
 	call .Item
 	call GetUserSide
 	call TailwindTurns

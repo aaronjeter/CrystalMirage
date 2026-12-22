@@ -118,9 +118,10 @@ BattleVarLocations:
 	assert_table_length NUM_BATTLE_VAR_LOCATION_PAIRS
 
 ; Ability checks in battle. A battler has its ability (wBattleMonAbility or
-; wEnemyMonAbility; SlotHasAbility for a double battle's slots) and its charm's ability, if
-; its charm is an ability charm: every battle check of a battler's abilities goes through
-; these.
+; wEnemyMonAbility; SlotHasAbility for a double battle's slots), its charm's ability, if
+; its charm is an ability charm, and its extras (engine/battle/extras.asm: a second
+; charm's ability and two extra abilities): every battle check of a battler's abilities
+; goes through these.
 
 UserHasAbility::
 ; z if hBattleTurn's battler has ability a. Preserves a, bc, de and hl.
@@ -143,14 +144,13 @@ _BattleVarHasAbility:
 
 HasAbilityAt::
 ; z if the battler whose ability variable (wBattleMonAbility or wEnemyMonAbility) is at hl
-; has ability a, its own or its charm's. Preserves a, bc, de and hl.
+; has ability a: its own, a charm's or an extra one (VarHasExtraAbility). Preserves a, bc,
+; de and hl.
 	cp [hl]
 	ret z
 	push bc
 	ld b, a
-	call AbilityVarCharm
-	call CharmAbility
-	cp b
+	farcall VarHasExtraAbility
 	ld a, b
 	pop bc
 	ret
@@ -171,8 +171,8 @@ OppHasBreakableAbility::
 	ret
 
 ForEachUserAbility::
-; Call hl with a = each of hBattleTurn's battler's abilities (its own, then its charm's)
-; until it returns carry, and return that (no carry if none did). bc and de go to hl as
+; Call hl with a = each of hBattleTurn's battler's abilities (its own, then its charms'
+; and its extra ones) until it returns carry, and return that (no carry if none did). bc and de go to hl as
 ; they are.
 	ld a, BATTLE_VARS_ABILITY
 	jr _ForEachBattleVarAbility
@@ -182,19 +182,8 @@ ForEachOppAbility::
 	ld a, BATTLE_VARS_ABILITY_OPP
 _ForEachBattleVarAbility:
 	push hl
-	call GetBattleVarAddr ; a = its ability
-	push af
-	call AbilityVarCharm
-	call CharmAbility
-	pop hl ; h = its ability
-	push af
-	push hl
-	ld hl, sp+4
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	pop af
-	jr ForEachAbilityThenCharm
+	call GetBattleVarAddr
+	jr _ForEachAbilityAtHL
 
 ForEachAbilityAtDE::
 ; Call hl with a = each ability of the battler whose ability variable is at de until it
@@ -202,13 +191,50 @@ ForEachAbilityAtDE::
 	push hl
 	ld h, d
 	ld l, e
-	call AbilityVarCharm
-	call CharmAbility
-	pop hl
+_ForEachAbilityAtHL:
+; the ability variable in hl, the function pushed: abilities 0 to NUM_BATTLER_ABILITIES - 1
+; (NthAbility), skipping the ones it lacks
+	xor a
+.loop
 	push hl
 	push af
-	ld a, [de]
-	; fallthrough
+	call NthAbility
+	jr z, .next
+	ld hl, sp+4
+	push af
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	pop af
+	call _hl_
+	jr c, .found
+.next
+	pop af
+	pop hl
+	inc a
+	cp NUM_BATTLER_ABILITIES
+	jr c, .loop
+	pop hl
+	ret
+
+.found
+rept 6
+	inc sp
+endr
+	ret
+
+NthAbility:
+; a = ability a (0: its own; then its charm's, its second charm's and its two extra ones)
+; of the battler whose ability variable is at hl; z if it has none there. Preserves bc
+; and de.
+	and a
+	jr nz, .extra
+	ld a, [hl]
+	and a
+	ret
+
+.extra
+	farjp NthExtraAbility
 
 ForEachAbilityThenCharm::
 ; Call hl with a, then (unless it returned carry) with the charm's ability pushed last,
@@ -236,28 +262,6 @@ ForEachBreakableOppAbility::
 	call UserHasAbility
 	jr nz, ForEachOppAbility
 	and a
-	ret
-
-AbilityVarCharm:
-; a = the charm (MON_CHARM byte) of the battler whose ability variable is at hl; 0 for any
-; other address. Preserves bc, de and hl.
-	ld a, l
-	cp LOW(wBattleMonAbility)
-	jr nz, .not_player
-	ld a, h
-	cp HIGH(wBattleMonAbility)
-	ld a, [wBattleMonCharm]
-	ret z
-.not_player
-	ld a, l
-	cp LOW(wEnemyMonAbility)
-	jr nz, .none
-	ld a, h
-	cp HIGH(wEnemyMonAbility)
-	ld a, [wEnemyMonCharm]
-	ret z
-.none
-	xor a
 	ret
 
 CharmAbility::

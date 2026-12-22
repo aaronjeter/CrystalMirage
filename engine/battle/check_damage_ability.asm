@@ -40,31 +40,7 @@ _GetMoveAttributesByte:
 	pop de
 	ret
 
-CheckStabAbility:
-; Return carry if the attacker's ability boosts the current move like STAB:
-; Elemental Fist (punching moves), Elemental Fang (biting moves) or
-; Elemental Blade (slicing moves).
-; Preserves hl.
-	push hl
-	ld hl, .Ability
-	call ForEachUserAbility
-	pop hl
-	ret
-
-.Ability:
-	ld h, MOVEFLAG_PUNCH
-	cp ABILITY_ELEMENTAL_FIST
-	jr z, .check_move
-	ld h, MOVEFLAG_BITE
-	cp ABILITY_ELEMENTAL_FANG
-	jr z, .check_move
-	ld h, MOVEFLAG_SLICING
-	cp ABILITY_ELEMENTAL_BLADE
-	jr z, .check_move
-	and a
-	ret
-
-.check_move
+CheckAbilityMoveFlag:
 ; h = the MOVEFLAG_* mask; carry if the current move has it
 	call GetAbilityMove
 	call GetMoveFlags
@@ -89,13 +65,13 @@ CheckMoveGroupBoost:
 	jp z, CheckContactMove
 	ld h, MOVEFLAG_PUNCH
 	cp ABILITY_IRON_FIST
-	jr z, CheckStabAbility.check_move
+	jr z, CheckAbilityMoveFlag
 	ld h, MOVEFLAG_BITE
 	cp ABILITY_STRONG_JAW
-	jr z, CheckStabAbility.check_move
+	jr z, CheckAbilityMoveFlag
 	ld h, MOVEFLAG_SLICING
 	cp ABILITY_SHARPNESS
-	jr z, CheckStabAbility.check_move
+	jr z, CheckAbilityMoveFlag
 	and a
 	ret
 

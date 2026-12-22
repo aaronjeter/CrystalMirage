@@ -1356,7 +1356,7 @@ BattleCommand_Stab:
 
 	push de
 	push bc
-	call CheckStabAbility
+	farcall StabBonusApplies
 	pop bc
 	pop de
 	jr c, .stab ;If we used a stab move+ability, skip to stab

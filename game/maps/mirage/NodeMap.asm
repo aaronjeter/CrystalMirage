@@ -7,6 +7,12 @@ NodeMap_MapScripts:
 	def_callbacks
 
 NodeMapScreenScene:
+; The menu runs as a deferred script: a scene's own script would go on after a battle
+; before the map is reloaded.
+	sdefer NodeMapScreenScript
+	end
+
+NodeMapScreenScript:
 ; The node map (a list menu until M3). A node leads to its stop (MirageEnterStop); a
 ; wild boss to the placeholder stop until M6. The map is a saved place, so Continue after a
 ; checkpoint comes back here; the stage's map is rebuilt from the seed.
@@ -84,6 +90,11 @@ NodeMapScreenScene:
 	iftrue .Won
 	writetext NodeMapStageClearedText
 	waitbutton
+	special MirageSlotOpened
+	iffalse .NoSlot
+	writetext NodeMapSlotText
+	waitbutton
+.NoSlot:
 	closetext
 	setevent EVENT_RUN_CHECKPOINT_PENDING
 	end
@@ -168,6 +179,14 @@ NodeMapPCText:
 NodeMapStageClearedText:
 	text "Stage cleared!"
 	line "The island shifts…"
+	done
+
+NodeMapSlotText:
+	text "Your #mon can"
+	line "now have a"
+	cont "@"
+	text_ram wStringBuffer3
+	text "!"
 	done
 
 NodeMapRunWonText:

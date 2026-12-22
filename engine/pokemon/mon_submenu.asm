@@ -144,6 +144,9 @@ GetMonSubmenuItems:
 	jr nz, .skip2
 	ld a, MONMENUITEM_ITEM
 	call AddMonMenuItem
+	farcall MirageRunActive
+	ld a, MONMENUITEM_CHARM
+	call c, AddMonMenuItem
 	ld a, MONMENUITEM_NICKNAME
 	call AddMonMenuItem
 
@@ -173,7 +176,7 @@ GetMonSubmenuItems:
 	call AddMonMenuItem
 	jr TerminateMonSubmenu
 
-DEF NUM_FIXED_MONMENU_ITEMS EQU 6 ; Stats, Item, Nickname, Move, Follow, Cancel
+DEF NUM_FIXED_MONMENU_ITEMS EQU 7 ; Stats, Item, Charm, Nickname, Move, Follow, Cancel
 
 AddFieldMoves:
 ; Add wCurPartyMon's field moves to the submenu.

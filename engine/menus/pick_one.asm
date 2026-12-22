@@ -146,6 +146,8 @@ Pick_SetOption::
 	assert wPickParams == wPickIDs + MAX_PICK_OPTIONS
 	ld [hl], e
 	ld a, [wPickMode]
+	cp PICK_CHARMS
+	jr nc, .no_lock ; not IDs of an index table
 	cp PICK_MOVES
 	ld a, c
 	jr z, .move
@@ -172,6 +174,7 @@ Pick_SetOption::
 	ld l, a
 	ld a, d
 	call LockMoveID
+.no_lock
 	pop hl
 	ret
 	assert LOCKED_MOVE_ID_PICK_6 - LOCKED_MOVE_ID_PICK_1 + 1 == MAX_PICK_OPTIONS
@@ -734,6 +737,7 @@ PickItems_DrawStatic:
 	cp PICK_MOVES
 	jr z, .move_picture
 	pop af
+	farcall PickPictureItem
 	farcall StatsScreenItemPicture
 	jr .got_picture
 .move_picture
@@ -843,6 +847,7 @@ PickItems_Update:
 	ld a, [wPickMode]
 	cp PICK_MOVES
 	jr z, .move_description
+	jr nc, .far_description
 	decoord 1, 14
 	farjp PrintItemDescription
 
@@ -850,11 +855,17 @@ PickItems_Update:
 	hlcoord 1, 14
 	predef_jump PrintMoveDescription
 
+.far_description
+	farjp PickDescription
+
 .RerollString: db "SELECT: Reroll@"
 
 Pick_GetName:
-; de = the name of option ID [wNamedObjectIndex]: an item, or a move with PICK_MOVES
+; de = the name of option ID [wNamedObjectIndex]: an item, or what wPickMode says
 	ld a, [wPickMode]
 	cp PICK_MOVES
-	jmp nz, GetItemName
-	jmp GetMoveName
+	jmp c, GetItemName
+	jmp z, GetMoveName
+	farcall PickName
+	ld de, wStringBuffer2
+	ret

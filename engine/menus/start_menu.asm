@@ -19,6 +19,7 @@ DEF START_MENU_CONTEST_ROWS EQU 7 ; the contest box starts lower
 	const STARTMENUITEM_PASSPORT ; 9
 	const STARTMENUITEM_JOURNAL  ; 10
 	const STARTMENUITEM_BOONS    ; 11
+	const STARTMENUITEM_CHARMS   ; 12: in the Boons slot during a run
 
 StartMenu::
 	farcall ClearWeatherSprites ; don't draw frozen particles over the menu
@@ -481,6 +482,7 @@ StartMenu::
 	dw StartMenu_Passport, .PassportString, .PassportDesc
 	dw StartMenu_Journal,  .JournalString,  .JournalDesc
 	dw StartMenu_Boons,    .BoonsString,    .BoonsDesc
+	dw StartMenu_Charms,   .CharmsString,   .CharmsDesc
 
 .PokedexString:  db "#dex@"
 .PartyString:    db "#mon@"
@@ -494,6 +496,7 @@ StartMenu::
 .PassportString: db "Passport@"
 .JournalString:  db "Journal@"
 .BoonsString:    db "Boons@"
+.CharmsString:   db "Charms@"
 
 .PokedexDesc:
 	db   "#mon"
@@ -538,6 +541,10 @@ StartMenu::
 .BoonsDesc:
 	db   "Perks you"
 	next "carry@"
+
+.CharmsDesc:
+	db   "Give and"
+	next "take them@"
 
 .PassportDesc:
 	db   "Leagues &"
@@ -739,6 +746,9 @@ endr
 	ret
 
 .SlotBoons:
+	farcall MirageRunActive
+	ld a, STARTMENUITEM_CHARMS
+	ret c
 	farcall AnyBoonOwned
 	jr z, .locked
 	ld a, STARTMENUITEM_BOONS
@@ -995,6 +1005,13 @@ StartMenu_Journal:
 StartMenu_Boons:
 	call FadeToMenu
 	farcall BoonsMenu
+	call CloseSubmenu
+	xor a
+	ret
+
+StartMenu_Charms:
+	call FadeToMenu
+	farcall CharmsMenu
 	call CloseSubmenu
 	xor a
 	ret

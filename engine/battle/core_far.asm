@@ -30,6 +30,7 @@ SetBattleMonAbilityAndItem:
 	ld [wBattleMonItem], a
 .done
 	pop hl
+	farcall LoadBattleExtras
 	farjp SetBattleMonAbility
 
 _LoadEnemyMon:
@@ -40,6 +41,7 @@ _LoadEnemyMon:
 ;   BattleRandom is used to ensure sync between Game Boys
 
 ; Clear the whole enemy mon struct (wEnemyMon)
+	farcall ClearEnemyExtras
 	xor a
 	ld hl, wEnemyMonSpecies
 	ld bc, wEnemyMonEnd - wEnemyMon
@@ -849,6 +851,11 @@ GiveExperiencePoints:
 	ld b, a
 	jr .ev_loop
 .evs_done
+; in a run, levels come from the stages alone (MirageSetStageLevel): no EXP
+	farcall MirageRunActive
+	pop bc
+	jmp c, .next_mon
+	push bc
 	xor a
 	ldh [hMultiplicand + 0], a
 	ldh [hMultiplicand + 1], a

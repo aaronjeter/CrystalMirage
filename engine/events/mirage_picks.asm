@@ -113,6 +113,7 @@ DEF wMiragePickKind   EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 1" ; 0 item 
 DEF wMiragePickTries  EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 2"
 DEF wMiragePickBandUp EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 3" ; TRUE: pools one band on
 	assert 2 * MAX_PICK_OPTIONS + 4 <= STRING_BUFFER_LENGTH
+DEF MIRAGE_CHARM_TRIES EQU 128 ; the same for charms and abilities (many may be owned)
 DEF MIRAGE_PICK_TRIES EQU 32 ; draws before a pool gives up (a usable item may not exist)
 
 MirageItemPick::
@@ -124,7 +125,8 @@ MirageItemPick::
 ; Recovery item, the boss type's booster item (a Utility item if the type has none) and
 ; a Utility item. No cancel; Select rerolls once if the player has a Reroll Token.
 ; out: wScriptVar = the chosen 8-bit item ID, given (a Reroll Token or Skip Ticket is
-; counted, not put in the Pack); MIRAGE_PICK_TAUGHT for a move; FALSE if the Pack had no room
+; counted, not put in the Pack); MIRAGE_PICK_TAUGHT for a move, MIRAGE_PICK_CHARM or
+; MIRAGE_PICK_ABILITY (wGivePick); FALSE if the Pack had no room
 	ld a, [wScriptVar]
 	ld [wMiragePickKind], a
 	xor a
@@ -145,17 +147,25 @@ MirageItemPick::
 	; an item node: its theme
 	call Mirage_CurrentNode
 	and $f
+	ld hl, Mirage_MoveOffers
 	cp ITEM_THEME_MOVES
-	jr nz, .not_moves
-	call Mirage_MoveOffers
+	jr z, .not_items
+	ld hl, Mirage_CharmOffers
+	cp ITEM_THEME_CHARM
+	jr z, .not_items
+	ld hl, Mirage_AbilityOffers
+	cp ITEM_THEME_ABILITY
+	jr nz, .items
+.not_items
+	call _hl_
 	ld a, [wPickCount]
 	and a
-	jr nz, .show
-	ld a, PICK_ITEMS ; no move fits: Utility items
+	jmp nz, .show
+	ld a, PICK_ITEMS ; nothing to offer: Utility items
 	ld [wPickMode], a
 	ld a, MIRAGE_POOL_UTILITY
 	jr .fill
-.not_moves
+.items
 	ld c, MIRAGE_POOL_EVOLUTION
 	cp ITEM_THEME_EVOLUTION
 	jr z, .evolution
@@ -168,7 +178,7 @@ MirageItemPick::
 	ld c, MIRAGE_POOL_POWER
 	cp ITEM_THEME_POWER
 	jr z, .got_pool
-	ld c, MIRAGE_POOL_UTILITY ; Utility, and Charm and Ability until they're built
+	ld c, MIRAGE_POOL_UTILITY
 	jr .got_pool
 .evolution
 	ld a, TRUE
@@ -181,7 +191,7 @@ MirageItemPick::
 	ld a, MIRAGE_POOL_UTILITY ; Evolution: the rest from Utility
 .fill
 	call Mirage_FillFromPool
-	jr .show
+	jmp .show
 
 .boss
 	ld a, TRUE
@@ -190,7 +200,7 @@ MirageItemPick::
 	call Mirage_FillFromPool
 	xor a
 	ld [wMiragePickBandUp], a
-	jr .show
+	jmp .show
 
 .trainer
 	ld a, MIRAGE_POOL_RECOVERY
@@ -219,6 +229,12 @@ MirageItemPick::
 
 .chosen
 	ld a, [wPickMode]
+	ld b, MIRAGE_PICK_CHARM
+	cp PICK_CHARMS
+	jr z, .charm
+	ld b, MIRAGE_PICK_ABILITY
+	cp PICK_ABILITIES
+	jr z, .give_pick
 	cp PICK_MOVES
 	jr z, .teach
 	ld a, [wScriptVar]
@@ -239,6 +255,19 @@ MirageItemPick::
 	call ReceiveItem
 	ret c
 	xor a ; FALSE
+	ld [wScriptVar], a
+	ret
+
+.charm
+	push bc
+	ld a, [wScriptVar]
+	farcall AddOwnedCharm
+	pop bc
+.give_pick
+	ld a, [wScriptVar]
+	ld hl, wGivePick
+	call Mirage_WriteStage
+	ld a, b
 	ld [wScriptVar], a
 	ret
 
@@ -359,6 +388,10 @@ Mirage_SetOptions:
 	ld h, [hl]
 	ld l, a
 	push bc
+	ld a, [wPickMode]
+	cp PICK_CHARMS
+	ld a, l
+	jr nc, .got_id
 	ld a, [wPickMode]
 	cp PICK_MOVES
 	jr z, .move
@@ -768,22 +801,117 @@ Mirage_MoveOffers:
 	pop hl
 	jr .loop
 
-Mirage_PartyCanLearn:
-; carry if a party Pokémon can learn move [wPutativeTMHMMove].
-	ld hl, wPartySpecies
-.loop
+Mirage_CharmOffers:
+; The Charm theme: up to ITEM_PICK_OFFERS different charms the player doesn't own, by the
+; stage band's weights (MirageCharmOdds), as PICK_CHARMS options' indexes in
+; wStringBuffer1. None once the owned list is full.
+	ld a, PICK_CHARMS
+	ld [wPickMode], a
+	farcall CountOwnedCharms
+	cp MAX_CHARMS_OWNED
+	ret nc
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld a, [hl]
+	add a
+	ld hl, MirageCharmOdds
+	call Gen_AddAToHL
 	ld a, [hli]
-	cp -1
-	jr z, .no
+	ld h, [hl]
+	ld l, a
+	ld a, MIRAGE_CHARM_TRIES
+	ld [wMiragePickTries], a
+.loop
+	call Mirage_PickTry
+	ret nc
+	ld c, NUM_MIRAGE_CHARMS
+	call MirageRandomWeighted
+	add FIRST_MIRAGE_CHARM
 	push hl
-	ld [wCurPartySpecies], a
-	predef CanLearnTMHMMove
+	push af
+	farcall IsCharmOwned
+	pop bc
+	ld l, b
+	ld h, 0
+	call nc, Mirage_AddPickItem
 	pop hl
+	jr .loop
+
+Mirage_AbilityOffers:
+; The Ability theme: ITEM_PICK_OFFERS different abilities of MirageAbilityPicks, as
+; PICK_ABILITIES options' indexes in wStringBuffer1.
+	ld a, PICK_ABILITIES
+	ld [wPickMode], a
+	ld a, MIRAGE_CHARM_TRIES
+	ld [wMiragePickTries], a
+.loop
+	call Mirage_PickTry
+	ret nc
+	ld c, MirageAbilityPicksEnd - MirageAbilityPicks
+	call MirageRandomRange
+	ld hl, MirageAbilityPicks
+	call Gen_AddAToHL
+	ld l, [hl]
+	ld h, 0
+	call Mirage_AddPickItem
+	jr .loop
+
+Mirage_PickTry:
+; carry if another draw is due: fewer than ITEM_PICK_OFFERS options, and wMiragePickTries
+; (one less) not spent. Keeps bc, de and hl.
+	ld a, [wPickCount]
+	cp ITEM_PICK_OFFERS
+	ret nc
+	ld a, [wMiragePickTries]
+	sub 1
+	ccf
+	ret nc
+	ld [wMiragePickTries], a
+	ret
+
+Mirage_PartyCanLearn:
+; carry if a party Pokémon (not an Egg) can learn move [wPutativeTMHMMove] and doesn't
+; know it: the party menu can't be left until one learns the move chosen.
+	ld c, 0
+.loop
+	ld a, [wPartyCount]
+	cp c
+	jr z, .no
+	ld hl, wPartySpecies
 	ld a, c
+	call Gen_AddAToHL
+	ld a, [hl]
+	cp EGG
+	jr z, .next
+	ld [wCurPartySpecies], a
+	push bc
+	ld hl, wPartyMon1Moves
+	ld a, c
+	call GetPartyLocation
+	pop bc
+	ld a, [wPutativeTMHMMove]
+	ld b, NUM_MOVES
+.known
+	cp [hl]
+	jr z, .next
+	inc hl
+	dec b
+	jr nz, .known
+	push bc
+	predef CanLearnTMHMMove
+	ld a, c
+	pop bc
 	and a
-	jr z, .loop
+	jr nz, .yes
+.next
+	inc c
+	jr .loop
+
+.yes
 	scf
 	ret
+
 .no
 	and a
 	ret
@@ -933,3 +1061,4 @@ MirageOpenBox::
 
 INCLUDE "game/data/run/starters.asm"
 INCLUDE "game/data/run/item_pools.asm"
+INCLUDE "game/data/run/charm_rounds.asm"

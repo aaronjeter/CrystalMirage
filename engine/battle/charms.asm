@@ -53,5 +53,3 @@ SideHasChoiceEffect:
 	ret z
 	ld a, HELD_CHOICE_SCARF
 	jr SideHasHeldEffect
-
-INCLUDE "data/items/charms.asm"

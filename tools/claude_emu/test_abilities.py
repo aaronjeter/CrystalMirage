@@ -130,8 +130,13 @@ check(g.rd('wPlayerStatLevels') == 6, 'Intimidate cuts Attack')
 guts = lambda g: patch(g, 'MACHAMP', 'ABILITY_GUTS', 'ABILITY_GUTS', 'ABILITY_GUTS')
 g, d = setup('MACHAMP', 55, ['FLAMETHROWER', 'EARTHQUAKE', 'SURF', 'GROWL'], 'ARBOK', 50, prep=guts)
 g.save('ab_test_machamp.state')
+FIXED = [False]  # no damage rolls or critical hits
 def turn(state, slot, enemy_ab=None, player_ab=None, extra=None):
     g = H(ROM, None, SYM); g.load(state); g.frames(60)
+    if FIXED[0]:
+        for name in ('BattleCommand_DamageVariation', 'BattleCommand_Critical'):
+            b, a = g.sym[name]
+            g.poke_rom(b * 0x4000 + a - 0x4000 if b else a, [0xC9])
     def pre(g):
         if state == M: # keep Machamp from fainting before it moves
             g.wr('wBattleMonHP', [3, 0xE7]); g.wr('wBattleMonMaxHP', [3, 0xE7])
@@ -160,7 +165,9 @@ def enemy_hits(slot):
     # Machamp asleep: the enemy's move can't add a status (a burn's damage would skew the numbers)
     return lambda g: (enemy_uses(slot)(g), g.wr('wBattleMonStatus', 3))
 x, y = pair(M, 0, 'enemy', 'ABILITY_THICK_FAT'); check(0.4 <= y[0] / x[0] <= 0.6, f'Thick Fat (target): {x[0]} -> {y[0]}')
-x, y = pair(M, 1, 'enemy', 'ABILITY_DURABLE'); check(0.6 <= y[0] / x[0] <= 0.9, f'Durable: {x[0]} -> {y[0]}')  # 3/4, and each hit has its own damage roll
+FIXED[0] = True
+x, y = pair(M, 1, 'enemy', 'ABILITY_DURABLE'); check(0.7 <= y[0] / x[0] <= 0.8, f'Durable: {x[0]} -> {y[0]}')  # 3/4
+FIXED[0] = False
 x, y = pair(M, 1, 'enemy', 'ABILITY_LEVITATE'); check(x[0] > 0 and y[0] == 0, f'Levitate: {x[0]} -> {y[0]}')
 x, y = pair(M, 2, 'enemy', 'ABILITY_WATERPROOF'); check(x[0] > 0 and y[0] == 0, f'Waterproof: {x[0]} -> {y[0]}')
 x, y = pair(M, 3, 'enemy', 'ABILITY_CLEAR_BODY'); check(x[2] < 7 and y[2] == 7, f'Clear Body: Attack level {x[2]} -> {y[2]}')

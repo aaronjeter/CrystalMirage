@@ -271,6 +271,19 @@ def session2(g, menu, band):
           mode == 2 and len(moves) >= 1 and mid in g.rd('wPartyMon1Moves', 4),
           (mode, moves, mid, g.rd('wPartyMon1Moves', 4)))
 
+    # a move the party already knows isn't offered (the party menu can't be left without teaching)
+    g.load(menu)
+    at_stop(g, NODE_ITEM, THEME_MOVES)
+    g.save('picks_moves.state')
+    talk_npc(g)
+    before = [to_index(g, 'move', i) for i in g.rd('wPickIDs', g.rd('wPickCount'))]
+    g.load('picks_moves.state')
+    asm(g, ''.join(f'\tld hl, {m}\n\tcall GetMoveIDFromIndex\n\tld [wPartyMon1Moves + {k}], a\n' for k, m in enumerate(before)),
+        calls=('GetMoveIDFromIndex',), labels=('wPartyMon1Moves',))
+    talk_npc(g)
+    after = [to_index(g, 'move', i) for i in g.rd('wPickIDs', g.rd('wPickCount'))] if g.rd('wPickMode') == 2 else []
+    check('moves the lone party Pokemon already knows aren\'t offered', before and not set(before) & set(after), (before, after))
+
     # the Trickster's cache: run-only items; a Reroll Token is counted
     g.load(menu)
     at_stop(g, NODE_ITEM, THEME_TRICKSTER)

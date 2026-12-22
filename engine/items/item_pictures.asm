@@ -150,7 +150,7 @@ PackUpdateKeyItemDescription::
 PackUpdateItemBallDescription::
 	farcall UpdateItemBallDescription
 	; fallthrough
-ShowPackItemPicture:
+ShowPackItemPicture::
 ; The Pack shows the picture of item [wCurSpecies], or none on Cancel.
 	ld a, [wMenuSelection]
 	inc a

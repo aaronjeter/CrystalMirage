@@ -147,19 +147,29 @@ def main():
     check('stage 1 boss: the boss type\'s stand-in, team of 4, level 11',
           (cls, tid) == s[t1] and g.rd('wOTPartyCount') == 4 and lv == 11,
           (t1, cls, tid, s.get(t1), g.rd('wOTPartyCount'), lv))
+    exp = g.rd('wPartyMon1Exp', 3)
     win_battle(g)
+    check('no EXP from a battle in a run', g.rd('wPartyMon1Exp', 3) == exp and g.rd('wPartyMon1Level') == 10, g.rd('wPartyMon1Exp', 3))
     healed = pc = False
+    reloaded = None
     for _ in range(60):
         t = g.screen_text()
         if 'healed' in t:
+            if reloaded is None:
+                reloaded = g.rd('wMapStatus') == 2  # MAPSTATUS_HANDLE: no reload is waiting
             healed = g.rd('wPartyMon1HP', 2) == g.rd('wPartyMon1MaxHP', 2)
         if 'PC first' in t:
             pc = True
-            g.press('B', after=90)
-            continue
-        if pick_shown(g) or 'Ups' in t or 'Boosts' in t or 'Raises' in t or 'holder' in t:
+            g.wr('wPickCount', 0)
+            g.press('A', after=90)  # Yes: into the PC and out again
+            for _ in range(60):
+                if g.rd('wPickCount') == 3:
+                    break
+                g.press('B', after=40)
+            g.frames(90)
             break
         g.press('A', after=60)
+    check('the map is reloaded before the script goes on', reloaded, reloaded)
     check('after the boss: healed, then the PC offered', healed and pc, (healed, pc))
     shown = indexes(g, 'item')
     band = stops.stage_row(g, 1)[8]
@@ -171,11 +181,15 @@ def main():
     got = shown[0] if shown else 0
     stage = 0
     took = False
+    readable = None
     for _ in range(60):
         t = g.screen_text()
         took |= 'took' in t
         if loop.at_menu(g):
             break
+        if 'trying to' in t and readable is None:
+            pal = g.rd('wBGPals2', 64)
+            readable = all(pal[p * 8:p * 8 + 2] != pal[p * 8 + 6:p * 8 + 8] for p in (0, 7))
         if 'Stop learning' in t or 'stop learning' in t:
             g.press('B', after=60)  # No: keep learning
             continue
@@ -191,6 +205,8 @@ def main():
     check('stage 2: raised to 18 and evolved into Charmeleon', lv == 18 and sp == species_index('CHARMELEON'),
           (lv, sp))
     check('the level 11-18 moves were learned', bool(want & moves) and moves != old_moves, (old_moves, moves, want))
+
+    check("the stage-up's move texts can be read (the text palettes aren't blank)", readable, readable)
 
     # the Champion (outside a run: wStageNumber set to the Champion stage)
     g = H(ROM, None, SYM)

@@ -73,6 +73,7 @@
 	engine_ram wBugContestStartTime
 	engine_ram wCelebiEvent
 	engine_ram wCenteredObject
+	engine_ram wCharmsOwned
 	engine_ram wCmdQueue
 	engine_ram wCoins
 	engine_ram wContestMon
@@ -235,6 +236,7 @@
 	engine_ram wRoamMons_CurMapNumber
 	engine_ram wRoamMons_LastMapGroup
 	engine_ram wRoamMons_LastMapNumber
+	engine_ram wRunExtras
 	engine_ram wRunFlags
 	engine_ram wRunNode
 	engine_ram wRunRerolls

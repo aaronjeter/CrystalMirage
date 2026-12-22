@@ -164,6 +164,12 @@ PokemonActionSubmenu:
 	dbw MONMENUITEM_MAIL,       CancelPokemonAction ; unused
 	dbw MONMENUITEM_NICKNAME,   MonMenu_Nickname
 	dbw MONMENUITEM_UNFOLLOW,   MonMenu_Follow
+	dbw MONMENUITEM_CHARM,      MonMenu_Charm
+
+MonMenu_Charm:
+	farcall MonCharmMenu
+	xor a
+	ret
 
 SwitchPartyMons:
 ; Don't try if there's nothing to switch!

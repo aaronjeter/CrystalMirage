@@ -26,6 +26,7 @@ MonMenuOptions:
 	dbbw MONMENU_MENUOPTION, MONMENUITEM_NICKNAME,   .nickname
 	dbbw MONMENU_MENUOPTION, MONMENUITEM_FIELD,      .field
 	dbbw MONMENU_MENUOPTION, MONMENUITEM_UNFOLLOW,   .unfollow
+	dbbw MONMENU_MENUOPTION, MONMENUITEM_CHARM,      .charm
 	dbbw MONMENU_MENUOPTION, MONMENUITEM_ERROR,      .error
 	assert_table_length NUM_MONMENUITEMS
 	db -1
@@ -39,4 +40,5 @@ MonMenuOptions:
 .nickname: db "Nickname@"
 .field:  db "Field@"
 .unfollow: db "Unfollow@"
+.charm:  db "Charm@"
 .error:  db "Error!@"

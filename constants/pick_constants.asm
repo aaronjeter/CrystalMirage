@@ -6,6 +6,8 @@
 	const PICK_MONS  ; a big picture of the highlighted one, a row of menu icons
 	const PICK_ITEMS ; item pictures side by side (cards, or a row past PICK_MAX_CARDS)
 	const PICK_MOVES ; as PICK_ITEMS, with each move's TM disc in its type's colours
+	const PICK_CHARMS    ; as PICK_ITEMS: charm indexes (engine/events/mirage_charms.asm)
+	const PICK_ABILITIES ; as PICK_ITEMS: abilities
 
 ; pickone options' flags byte
 	const_def

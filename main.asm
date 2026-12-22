@@ -958,3 +958,13 @@ INCLUDE "engine/events/mirage_gen.asm"
 INCLUDE "engine/events/mirage_nodes.asm"
 INCLUDE "engine/events/mirage_stops.asm"
 INCLUDE "engine/events/mirage_picks.asm"
+
+
+SECTION "Battle Extras", ROMX
+
+INCLUDE "engine/battle/extras.asm"
+
+
+SECTION "Mirage Charms", ROMX
+
+INCLUDE "engine/events/mirage_charms.asm"

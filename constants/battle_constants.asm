@@ -345,6 +345,7 @@ DEF BATTLE_STRUCT_LENGTH EQU _RS
 	const BATTLER_SLOT_E1 ; 4
 	const BATTLER_SLOT_E2 ; 5
 	const BATTLER_SLOT_E3 ; 6
+DEF NUM_BATTLER_ABILITIES EQU 5 ; a battler's own ability, its two charms' and its two extra ones (NthAbility)
 DEF NUM_BATTLER_SLOTS EQU const_value ; slot numbers: a table or array by slot has this many entries
 DEF BATTLER_SLOT_ENEMY_F EQU 2 ; set for the enemy's slots
 DEF BATTLER_SLOT_ENEMY EQU 1 << BATTLER_SLOT_ENEMY_F

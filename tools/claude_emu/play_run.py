@@ -1,0 +1,214 @@
+"""Plays Crystal Mirage runs start to finish, the way a player would: real battles (the
+player's battler at 999 HP each turn, so a run doesn't end early), a catch at every wild stop,
+every pick taken and given, the stand-in bosses and the Champion. Prints each stage's length
+in game time (walking not included) and checks the run as it goes: nothing gets stuck, each
+Pokemon is at the stage level, extras entries and owned charms stay consistent.
+
+usage: play_run.py ROM SYM STATE [number of runs] [first stage only: 1]
+"""
+import os, random, re, sys
+RUNS = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+LAST = int(sys.argv[5]) if len(sys.argv) > 5 else 9
+sys.argv = sys.argv[:4]
+from harness import H, Driver, at_menu as battle_menu
+import test_run_loop as loop
+import test_run_picks as picks
+import test_run_stops as stops
+CSE = __file__.rsplit('/tools/', 1)[0]
+MOVES = [None] + [(m.group(3), int(m.group(1)), m.group(2)) for m in re.finditer(
+    r'^\tmove[ \t]+\w+\s*,[ \t]*(\d+),[ \t]*(\w+),[^\n;]*;?[ \t]*(\w*)', open(f'{CSE}/data/moves/moves.asm', encoding='latin-1').read(), re.M)]
+KINDS = {1: 'wild', 2: 'trainer', 3: 'item', 4: 'event', 5: 'Center', 6: 'wild boss', 7: 'boss', 8: 'pact'}
+problems, incompatible, taught = [], [0], [False]
+VERBOSE = 'VERBOSE' in os.environ
+RESUME = os.environ.get('RESUME')  # a state saved when a run got stuck at a stop
+
+def flat(g): return ' '.join(g.screen_text().split())
+
+def battle_step(g):
+    """One press for whatever a battle shows outside its menu."""
+    t = flat(g)
+    if '0123456789' in t and 'STUV' in t:  # the party menu: the lead fainted
+        hp = [g.rd(f'wPartyMon{i + 1}HP', 2) != [0, 0] and i != g.rd('wCurBattleMon') and any(g.rd(f'wPartyMon{i + 1}HP', 2)) for i in range(g.rd('wPartyCount'))]
+        want = hp.index(True) + 1 if True in hp else 1
+        for i in range(16):
+            at = g.rd('wMenuCursorY')
+            if at == want: break
+            g.press('R' if at % 2 != want % 2 and i % 2 == 0 else 'D', hold=3, after=14)
+        g.press('A', after=40); g.press('A', after=40)
+    elif 'top learning' in t or 'stop trying' in t: g.press('A', after=30)
+    elif 'Yes' in t or 'ickname' in t: g.press('B', after=30)
+    else: g.press('B', hold=3, after=9)
+    return t
+
+def fight(g, ball=False):
+    """The battle on screen, to its end. ball: one attack, then the Trial Ball."""
+    tried, turns, steps = set(), 0, 0
+    while g.in_battle():
+        if not battle_menu(g):
+            t = battle_step(g)
+            steps += 1
+            if steps > 1500: g.save('stuck_battle.state'); raise RuntimeError('battle stuck: ' + t)
+            continue
+        steps = 0
+        g.frames(20)
+        if ball and turns >= 1:
+            stops.throw_trial_ball(g)
+            for _ in range(60):
+                if not g.in_battle(): return
+                g.press('B', after=20)
+            raise RuntimeError('ball stuck: ' + flat(g))
+        ids = [m for m in g.rd('wBattleMonMoves', 4) if m]
+        index = [picks.to_index(g, 'move', m) for m in ids]
+        pp = g.rd('wBattleMonPP', 4)
+        foe, hp = g.rd('wEnemyMonSpecies'), g.rd('wEnemyMonHP', 2)
+        order = [i for i in sorted(range(len(ids)), key=lambda i: -MOVES[index[i]][1]) if pp[i] & 0x3f] or [0]
+        slot = next((i for i in order if (foe, i) not in tried), order[0])
+        if VERBOSE: print('     turn', turns, MOVES[index[slot]][0], 'foe', foe, hp, flush=True)
+        g.wr('wBattleMonMaxHP', [3, 0xe7]); g.wr('wBattleMonHP', [3, 0xe7]); g.wr('wBattleMonStatus', 0)
+        turns += 1
+        if turns > 150: raise RuntimeError('battle too long')
+        g.wr('wCurMoveNum', slot)
+        # the menu remembers Pack after a ball
+        if g.rd('wMenuCursorY') != 1: g.press('U', hold=3, after=10)
+        if g.rd('wMenuCursorX') != 1: g.press('L', hold=3, after=10)
+        g.press('A', after=26)
+        g.press('A', after=14)
+        for _ in range(1500):
+            if not g.in_battle() or battle_menu(g): break
+            battle_step(g)
+        if g.in_battle() and g.rd('wEnemyMonSpecies') == foe and g.rd('wEnemyMonHP', 2) == hp:
+            tried.add((foe, slot))
+
+def advance(g, done, limit=500):
+    """Answers whatever is on screen until done(g)."""
+    for _ in range(limit):
+        if done(g): return True
+        if g.in_battle(): fight(g); continue
+        t = flat(g)
+        if picks.pick_shown(g) and g.rd('wPickCount') and ('Choose' in t or '▲' in g.screen_text()):
+            if VERBOSE: print('     pick', g.rd('wPickMode'), list(g.rd('wPickIDs', g.rd('wPickCount'))), flush=True)
+            g.press('A', hold=2, after=30); g.press('A', hold=2, after=90)
+        elif 'It can' in t or ' knows ' in t or ' has ' in t and g.rd('wPickMode') == 4:
+            g.press('A', after=60); incompatible[0] += 1
+        elif '0123456789' in t and 'slot' not in t and incompatible[0] > 9 and g.rd('wPickMode') == 4: g.press('B', after=60)  # nobody: leave it
+        elif '0123456789' in t and 'slot' not in t and incompatible[0]:  # the party menu: the next one
+            want = incompatible[0] % g.rd('wPartyCount') + 1
+            for i in range(16):
+                at = g.rd('wMenuCursorY')
+                if at == want: break
+                g.press('R' if at % 2 != want % 2 and i % 2 == 0 else 'D', hold=3, after=14)
+            g.press('A', after=30)
+        elif 'ickname' in t or 'PC first' in t or 'Skip Ticket' in t: g.press('B', after=30)
+        elif 'Delete an older' in t or 'make room' in t: g.press('A' if taught[0] else 'B', after=30)
+        elif 'Leave the ability' in t: g.press('A', after=30)
+        elif 'has' in t and 'Replace' in t: g.press('A', after=30)
+        else: g.press('A', after=30)
+    return False
+
+def check_state(g, stage):
+    n, lv = g.rd('wPartyCount'), stops.stage_row(g, stage)[0]
+    bad = [g.rd(f'wPartyMon{i + 1}Level') for i in range(n) if g.rd(f'wPartyMon{i + 1}Level') < lv]
+    if bad: problems.append(f'stage {stage}: levels {bad} under {lv}')
+    own = [c for c in g.rd('wCharmsOwned', 16) if c]
+    ent = [(g.rd(f'wPartyMon{i + 1}Flags') & 0x3e) >> 1 for i in range(n)]
+    used = [e for e in ent if e]
+    if len(set(used)) != len(used): problems.append(f'stage {stage}: a shared extras entry {ent}')
+    if any(not g.rd(f'wRunExtras+{(e - 1) * 3 + 2}') & 0x80 for e in used): problems.append(f'stage {stage}: a free entry in use {ent}')
+    worn = [c for i in range(n) for c in (g.rd(f'wPartyMon{i + 1}Charm') & 0x7f,)] + [g.rd(f'wRunExtras+{(e - 1) * 3 + 2}') & 0x7f for e in used]
+    worn = [c for c in worn if c]
+    if len(set(worn)) != len(worn) or not set(worn) <= set(own): problems.append(f'stage {stage}: worn {worn}, owned {own}')
+    if len(set(own)) != len(own): problems.append(f'stage {stage}: owned twice {own}')
+    return own, ent, worn
+
+def play(seed):
+    rng = random.Random(seed)
+    g = H(stops.ROM, None, stops.SYM)
+    g.load(RESUME or stops.STATE)
+    clock, run = [0], g.frames
+    def counted(k=1): clock[0] += k; run(k)
+    g.frames = counted
+    if RESUME:
+        incompatible[0], taught[0] = 1, True
+        advance(g, lambda x: not x.rd('wScriptRunning') and not x.in_battle()); taught[0] = False
+        loop.farsjump(g, 'MirageStopExitScript'); g.frames(200); g.press('A', after=200)
+    else:
+        loop.start_run(g, classic=seed % 2 == 1)
+    advance(g, loop.at_menu)
+    stage, start, trail, rows = g.rd('wRunStage'), clock[0], [], []
+    while True:
+        if not advance(g, lambda x: loop.at_menu(x) or (loop.where(x) == loop.HUB and not x.rd('wScriptRunning'))):
+            problems.append(f'stage {stage}: stuck at: {flat(g)}'); g.save(f'stuck_{seed}.state'); return rows
+        won = not g.rd('wRunFlags') & 1
+        now = g.rd('wRunStage')
+        if won or now != stage:
+            rows.append((stage, (clock[0] - start) / 59.73, ' '.join(trail)))
+            m, s = divmod(int(rows[-1][1]), 60)
+            print(f'  stage {stage}: {m}:{s:02d}  {rows[-1][2]}', flush=True)
+            if won or stage >= LAST: 
+                if won and not any(g.rd('wMetaCounters', 2)): problems.append(f'stage {stage}: the run was lost')
+                print('  run', 'over' if won else 'stopped', 'wins', g.rd('wMetaCounters', 2), 'party', g.rd('wPartyCount'))
+                return rows
+            stage, start, trail = now, clock[0], []
+            own, ent, worn = check_state(g, stage)
+            print(f'    at stage {stage}: party {g.rd("wPartyCount")}, lead Lv{g.rd("wPartyMon1Level")}, charms owned {own}, worn {worn}, entries {ent}', flush=True)
+        idx, kinds = loop.choices(g)
+        k = rng.randrange(len(idx))
+        for j, i in enumerate(idx):  # charms and abilities when they come up: they're rare
+            if kinds[j] == 3 and g.rd(f'wStageNodes+{i}') & 15 in (5, 6): k = j
+        for _ in range(k): g.press('D', after=10)
+        kind = kinds[k]
+        param = g.rd(f'wStageNodes+{idx[k]}') & 15
+        trail.append(KINDS[kind] + (f'({("rec","evo","pow","util","mov","charm","abil","cache")[param]})' if kind == 3 else ''))
+        if VERBOSE: print('   ', clock[0], trail[-1], flat(g)[:60], flush=True)
+        g.press('A', after=60)
+        if kind == 7: continue
+        here = lambda x: loop.where(x) != loop.NODE_MAP and not x.rd('wScriptRunning')
+        if kind == 6: continue
+        if not advance(g, here, 60): problems.append(f'stage {stage}: never reached the {KINDS[kind]} stop: {flat(g)}'); return rows
+        if kind == 1: stops.hold_spawns(g)
+        g.frames(60)
+        idle = lambda x: not x.rd('wScriptRunning') and not x.in_battle()
+        if kind == 1:
+            sp, lv = stops.draws(g, 30)[rng.randrange(30)]
+            g.wr('wWildLevel', lv)
+            g.run_script(f'\tloadwildmon {sp}, 0\n\tstartbattle\n\treloadmapafterbattle\n\tend\n')
+            for _ in range(80):
+                if g.in_battle() and battle_menu(g): break
+                g.press('B', after=10)
+            fight(g, ball=True); advance(g, idle, 40)
+        elif kind == 2:
+            for i in (1, 2):
+                if stops.shown(g, i):
+                    g.wr('hLastTalked', i); loop.farsjump(g, f'MirageStopTrainer{i}Script')
+                    for _ in range(40):
+                        if g.in_battle(): break
+                        g.press('A', after=20)
+                    advance(g, idle)
+        elif kind in (3, 4, 8):
+            incompatible[0], taught[0] = 0, True
+            g.wr('hLastTalked', 3); loop.farsjump(g, 'MirageStopNpcScript'); g.frames(60)
+            if kind == 3: seen['pick', g.rd('wPickMode')] = seen.get(('pick', g.rd('wPickMode')), 0) + 1
+            advance(g, idle); taught[0] = False
+        if kind == 5:
+            loop.leave_stop(g)
+        else:
+            g.frames(30)
+            loop.farsjump(g, 'MirageStopExitScript')
+            for _ in range(30):
+                if 'Yes' in g.screen_text(): break
+                if 'Beat the' in flat(g): problems.append(f'stage {stage}: the way out is shut'); return rows
+                g.frames(10)
+            g.press('A', after=200)
+
+seen = {}
+allrows = []
+for r in range(RUNS):
+    print(f'run {r + 1}', flush=True)
+    try: allrows += play(r + 1)
+    except Exception as e: problems.append(f'run {r + 1}: {type(e).__name__}: {str(e)[:300]}')
+by = {}
+for s, t, _ in allrows: by.setdefault(s, []).append(t)
+print('average length:', ', '.join(f'{s}: {sum(v) / len(v) / 60:.1f} min' for s, v in sorted(by.items())), '| a run:', f'{sum(sum(v) / len(v) for v in by.values()) / 60:.0f} min')
+print('item nodes by pick mode (1 items, 2 moves, 3 charms, 4 abilities):', {k[1]: v for k, v in sorted(seen.items())})
+print('\n'.join('PROBLEM ' + p for p in problems) or 'no problems')
+sys.exit(1 if problems else 0)

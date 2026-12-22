@@ -3,7 +3,8 @@
 ; reached by farcall/farjp from StatsScreen_LoadGFX and friends.
 ;
 ; Blue page sub-pages: bits 2-3 of wStatsScreenFlags (STAT_SUBPAGE_MASK):
-; 0 = stats, 1 = DVs (+ Hidden Power), 2 = EVs (+ total). A cycles them.
+; 0 = stats, 1 = DVs (+ Hidden Power), 2 = EVs (+ total), 3 = extras (during a run:
+; StatsExtrasPage). A cycles them.
 ;
 ; Bars: 9 exp bar tiles between end caps, filled from the left. The exp bar's
 ; partial tiles fill from the right, so the bar tiles are X-flipped in
@@ -319,7 +320,34 @@ LoadPinkPage:
 
 ; Blue page
 
+StatsScreen_NextBlueSubpage:
+; a = wStatsScreenFlags with the blue page's next sub-page: the extras one only in a run.
+	farcall MirageRunActive
+	ld b, STAT_SUBPAGE_EVS
+	jr nc, .got_last
+	ld b, STAT_SUBPAGE_EXTRAS
+.got_last
+	ld a, [wStatsScreenFlags]
+	ld c, a
+	and STAT_SUBPAGE_MASK
+	cp b
+	ld a, c
+	jr z, .first
+	add 1 << 2
+	ret
+
+.first
+	and LOW(~STAT_SUBPAGE_MASK)
+	ret
+
 LoadBluePage:
+	ld a, [wStatsScreenFlags]
+	and STAT_SUBPAGE_MASK
+	cp STAT_SUBPAGE_EXTRAS
+	jr nz, .not_extras
+	farjp StatsExtrasPage
+
+.not_extras
 	call StatsScreen_PlaceStatNames
 	ld a, [wStatsScreenFlags]
 	and STAT_SUBPAGE_MASK
@@ -428,7 +456,11 @@ LoadBluePage:
 	inc a
 	cp NUM_STATS
 	jr c, .stat_loop
+	farcall MirageRunActive
 	ld de, .HintStr
+	jr nc, .got_hint
+	ld de, .RunHintStr
+.got_hint
 	hlcoord 1, 16
 	rst PlaceString
 ; the nature on row 15, and marks beside the stats it raises and lowers
@@ -494,6 +526,9 @@ LoadBluePage:
 
 .HintStr:
 	db "A: DVs and EVs@"
+
+.RunHintStr:
+	db "A: DVs, EVs, more@"
 
 StatsScreen_TintNatureRows:
 ; d, e = the stats the nature raises and lowers. Their label, mark and value (columns 1-7)

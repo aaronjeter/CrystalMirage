@@ -3022,6 +3022,10 @@ wSideHazards:: ds 2
 ; Lucky Chant: the turns left on the player's side and the enemy's (support_moves_3.asm)
 wLuckyChantCounts:: ds 2
 
+; the extras of the player's battler and the enemy's (RUN_EXTRA_*; engine/battle/extras.asm)
+wBattleMonExtras:: ds RUN_EXTRA_LENGTH
+wEnemyMonExtras:: ds RUN_EXTRA_LENGTH
+
 
 SECTION "Battle Field Moves", WRAMX, BANK[1]
 
@@ -3454,4 +3458,6 @@ wRunChoices:: ds 4 ; the node list menu's nodes (indexes into wStageNodes; -1 fo
 wStopState:: db ; the stop the player is in: STOP_*_F bits (MirageEnterStop clears them)
 wStopTrainer:: db ; the stop trainer being talked to (0 or 1)
 wStageUpLevels:: ds PARTY_LENGTH ; MirageSetStageLevel: each party Pokémon's old level if it was raised, else 0
+wGivePick:: db ; the charm or ability being given to a party Pokémon
+wGiveSlot:: db ; the slot it goes in (engine/events/mirage_charms.asm)
 	assert HIGH(wRunChoices) == HIGH(wRunChoices + 4), "wRunChoices crosses a page"

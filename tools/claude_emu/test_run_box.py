@@ -49,6 +49,7 @@ def main():
     loop.to_menu(g)
     check('a run starts on box 1', g.rd('wCurBox') == 0, g.rd('wCurBox'))
     take(g, NODE_WILD)
+    stops.hold_spawns(g)
     g.frames(60)
     give(g, 5)
     check('the party fills to 6', g.rd('wPartyCount') == 6, g.rd('wPartyCount'))

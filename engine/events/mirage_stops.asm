@@ -272,6 +272,13 @@ MirageSetStageLevel::
 	and a
 	ret z
 	call FadeToMenu
+	call ClearBGPalettes
+	call ClearScreen
+	call DelayFrame
+	call LoadStandardFont ; the overworld leaves parts of it out
+	ld b, SCGB_PACKPALS
+	call GetSGBLayout
+	call SetDefaultBGPAndOBP
 	xor a
 	ld [wCurPartyMon], a
 .learn

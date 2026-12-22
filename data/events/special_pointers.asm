@@ -221,3 +221,7 @@ SpecialsPointers::
 	add_special MirageCanSkip
 	add_special MirageUseSkipTicket
 	add_special MirageLoadBoss
+	add_special MirageGivePickName
+	add_special MirageGiveCharm
+	add_special MirageGiveAbility
+	add_special MirageSlotOpened

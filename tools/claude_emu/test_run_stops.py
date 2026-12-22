@@ -40,6 +40,7 @@ TRIAL_BALL_LOW = 0x0C  # TRIAL_BALL - FIRST_BALL_ITEM
 STOP_TRAINER_1_BEATEN, STOP_CAUGHT = 1, 4
 MAPOBJECT_LENGTH, MAPOBJECT_SPRITE, MAPOBJECT_TYPE, OBJECTTYPE_WILDSPAWN = 16, 1, 8, 3
 BAND_MID = 1
+NO_WILD_ENCOUNTERS_F = 5  # wStatusFlags: STATUSFLAGS_NO_WILD_ENCOUNTERS_F
 
 
 def check(name, ok, info=''):
@@ -168,6 +169,12 @@ def take(g, kind, param=0):
     g.press('A', after=300)
     g.frames(120)
     return i
+
+
+def hold_spawns(g):
+    """No spawns, now or later: they'd wander into the player while a test's scripts run."""
+    g.wr('wStatusFlags', g.rd('wStatusFlags') | 1 << NO_WILD_ENCOUNTERS_F)
+    asm(g, '\tfarcall ClearWildSpawns\n', farcalls=('ClearWildSpawns',))
 
 
 def spawns(g):
@@ -310,12 +317,15 @@ def main():
           first in stop_maps(g, theme), (first, stop_maps(g, theme), theme))
     w = rom_at(g, 'MirageStopWeathers', 8)[theme]
     check('the stop has its theme\'s weather', g.rd('wCurWeather') == w, (g.rd('wCurWeather'), w))
+    wild = 'stops_wild.state'
     n = 0
     for _ in range(10):
-        g.frames(60)
         n = max(n, spawns(g))
+        if n:
+            break
+        g.frames(20)
     check('a wild stop has spawns', n > 0, n)
-    wild = 'stops_wild.state'
+    hold_spawns(g)
     g.save(wild)
     g.load(menu)
     take(g, NODE_WILD)
@@ -350,9 +360,14 @@ def main():
     check('the Trial Ball catches at full HP and isn\'t used up',
           g.rd('wPartyCount') == 2 and balls(g).get(TRIAL_BALL_LOW) == 1 and stop_state(g) & STOP_CAUGHT,
           (g.rd('wPartyCount'), balls(g), stop_state(g)))
-    asm(g, '\tfarcall MirageSpawnsAllowed\n\tld a, 0\n\tjr nc, .no\n\tinc a\n.no\n\tld [wStringBuffer1], a\n',
-        farcalls=('MirageSpawnsAllowed',), labels=('wStringBuffer1',))
-    check('after the catch the stop has no spawns', g.rd('wStringBuffer1') == 1)
+    for _ in range(30):  # (the catch's own script)
+        if not g.rd('wScriptRunning'):
+            break
+        g.press('B', after=40)
+    state = (g.rd('wScriptRunning'), ' '.join(g.screen_text().split())[:60])
+    asm(g, '\tfarcall MirageSpawnsAllowed\n\tld a, 0\n\tjr nc, .no\n\tinc a\n.no\n\tld [wStringBuffer5], a\n',
+        farcalls=('MirageSpawnsAllowed',), labels=('wStringBuffer5',))
+    check('after the catch the stop has no spawns', g.rd('wStringBuffer5') == 1, state)
     wild_battle(g)
     t = throw_trial_ball(g)
     check('a second catch at the stop is refused', 'one' in t and g.rd('wPartyCount') == 2, t[-80:])

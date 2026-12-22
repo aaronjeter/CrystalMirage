@@ -9,7 +9,7 @@ DEF STAT_PAGE_MASK EQU %00000011
 DEF STAT_SUBPAGE_MASK EQU %00001100
 DEF STAT_SUBPAGE_DVS EQU 1 << 2
 DEF STAT_SUBPAGE_EVS EQU 2 << 2
-DEF NUM_BLUE_SUBPAGES EQU 3
+DEF STAT_SUBPAGE_EXTRAS EQU 3 << 2 ; during a run
 	const_def 4
 	const STATS_SCREEN_PLACE_FRONTPIC ; 4
 	const STATS_SCREEN_ANIMATE_MON    ; 5
@@ -370,15 +370,8 @@ StatsScreen_JoypadAction:
 	jmp StatsScreen_SetJumptableIndex
 
 .blue_subpage
-; A cycles the blue page's stats, DVs and EVs
-	ld a, [wStatsScreenFlags]
-	add 1 << 2
-	ld b, a
-	and STAT_SUBPAGE_MASK
-	cp NUM_BLUE_SUBPAGES << 2
-	ld a, b
-	jr nz, .got_subpage
-	and ~STAT_SUBPAGE_MASK
+; A cycles the blue page's stats, DVs, EVs and extras
+	farcall StatsScreen_NextBlueSubpage
 .got_subpage
 	ld [wStatsScreenFlags], a
 	ld h, 4

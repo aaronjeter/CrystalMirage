@@ -1,0 +1,201 @@
+; The Charm and Ability rounds' offers (engine/events/mirage_picks.asm).
+
+MirageCharmOdds:
+; per stage band, each charm's weight (0: never offered; a band's total is at most 255).
+; Friend Guard and Telepathy wait for the double battles (M6).
+	dw .Early, .Mid, .Late
+
+.Early:
+	table_width 1
+	db 2 ; CHARM_NORMAL
+	db 2 ; CHARM_FIGHTING
+	db 2 ; CHARM_FLYING
+	db 2 ; CHARM_POISON
+	db 2 ; CHARM_GROUND
+	db 2 ; CHARM_ROCK
+	db 2 ; CHARM_BUG
+	db 2 ; CHARM_GHOST
+	db 2 ; CHARM_STEEL
+	db 2 ; CHARM_FIRE
+	db 2 ; CHARM_WATER
+	db 2 ; CHARM_GRASS
+	db 2 ; CHARM_ELECTRIC
+	db 2 ; CHARM_PSYCHIC
+	db 2 ; CHARM_ICE
+	db 2 ; CHARM_DRAGON
+	db 2 ; CHARM_DARK
+	db 2 ; CHARM_FAIRY
+	db 2 ; CHARM_FIST
+	db 2 ; CHARM_FANG
+	db 2 ; CHARM_BLADE
+	db 2 ; CHARM_ECHO
+	db 2 ; CHARM_WILD
+	db 1 ; CHARM_EDGE
+	db 1 ; CHARM_FOCUS
+	db 1 ; CHARM_HASTE
+	db 1 ; CHARM_GUARD
+	db 2 ; CHARM_FLOAT
+	db 2 ; CHARM_SOAK
+	db 2 ; CHARM_VOLT
+	db 2 ; CHARM_FLAME
+	db 2 ; CHARM_SAP
+	db 2 ; CHARM_ROD
+	db 2 ; CHARM_DRAIN
+	db 2 ; CHARM_AWAKE
+	db 2 ; CHARM_CALM
+	db 1 ; CHARM_RAIN
+	db 1 ; CHARM_SUN
+	db 1 ; CHARM_SAND
+	db 1 ; CHARM_SNOW
+	db 1 ; CHARM_SPARK
+	db 1 ; CHARM_MEADOW
+	db 1 ; CHARM_MISTY
+	db 1 ; CHARM_MIND
+	db 1 ; CHARM_SCARE
+	db 1 ; CHARM_DAZE
+	db 1 ; CHARM_SNARE
+	db 0 ; CHARM_PAL
+	db 0 ; CHARM_LINK
+	assert_table_length NUM_MIRAGE_CHARMS
+
+.Mid:
+	table_width 1
+	db 2 ; CHARM_NORMAL
+	db 2 ; CHARM_FIGHTING
+	db 2 ; CHARM_FLYING
+	db 2 ; CHARM_POISON
+	db 2 ; CHARM_GROUND
+	db 2 ; CHARM_ROCK
+	db 2 ; CHARM_BUG
+	db 2 ; CHARM_GHOST
+	db 2 ; CHARM_STEEL
+	db 2 ; CHARM_FIRE
+	db 2 ; CHARM_WATER
+	db 2 ; CHARM_GRASS
+	db 2 ; CHARM_ELECTRIC
+	db 2 ; CHARM_PSYCHIC
+	db 2 ; CHARM_ICE
+	db 2 ; CHARM_DRAGON
+	db 2 ; CHARM_DARK
+	db 2 ; CHARM_FAIRY
+	db 2 ; CHARM_FIST
+	db 2 ; CHARM_FANG
+	db 2 ; CHARM_BLADE
+	db 2 ; CHARM_ECHO
+	db 3 ; CHARM_WILD
+	db 2 ; CHARM_EDGE
+	db 2 ; CHARM_FOCUS
+	db 2 ; CHARM_HASTE
+	db 2 ; CHARM_GUARD
+	db 3 ; CHARM_FLOAT
+	db 3 ; CHARM_SOAK
+	db 3 ; CHARM_VOLT
+	db 3 ; CHARM_FLAME
+	db 3 ; CHARM_SAP
+	db 3 ; CHARM_ROD
+	db 3 ; CHARM_DRAIN
+	db 2 ; CHARM_AWAKE
+	db 2 ; CHARM_CALM
+	db 2 ; CHARM_RAIN
+	db 2 ; CHARM_SUN
+	db 2 ; CHARM_SAND
+	db 2 ; CHARM_SNOW
+	db 2 ; CHARM_SPARK
+	db 2 ; CHARM_MEADOW
+	db 2 ; CHARM_MISTY
+	db 2 ; CHARM_MIND
+	db 2 ; CHARM_SCARE
+	db 2 ; CHARM_DAZE
+	db 2 ; CHARM_SNARE
+	db 0 ; CHARM_PAL
+	db 0 ; CHARM_LINK
+	assert_table_length NUM_MIRAGE_CHARMS
+
+.Late:
+	table_width 1
+	db 2 ; CHARM_NORMAL
+	db 2 ; CHARM_FIGHTING
+	db 2 ; CHARM_FLYING
+	db 2 ; CHARM_POISON
+	db 2 ; CHARM_GROUND
+	db 2 ; CHARM_ROCK
+	db 2 ; CHARM_BUG
+	db 2 ; CHARM_GHOST
+	db 2 ; CHARM_STEEL
+	db 2 ; CHARM_FIRE
+	db 2 ; CHARM_WATER
+	db 2 ; CHARM_GRASS
+	db 2 ; CHARM_ELECTRIC
+	db 2 ; CHARM_PSYCHIC
+	db 2 ; CHARM_ICE
+	db 2 ; CHARM_DRAGON
+	db 2 ; CHARM_DARK
+	db 2 ; CHARM_FAIRY
+	db 2 ; CHARM_FIST
+	db 2 ; CHARM_FANG
+	db 2 ; CHARM_BLADE
+	db 2 ; CHARM_ECHO
+	db 3 ; CHARM_WILD
+	db 3 ; CHARM_EDGE
+	db 3 ; CHARM_FOCUS
+	db 3 ; CHARM_HASTE
+	db 3 ; CHARM_GUARD
+	db 3 ; CHARM_FLOAT
+	db 3 ; CHARM_SOAK
+	db 3 ; CHARM_VOLT
+	db 3 ; CHARM_FLAME
+	db 3 ; CHARM_SAP
+	db 3 ; CHARM_ROD
+	db 3 ; CHARM_DRAIN
+	db 1 ; CHARM_AWAKE
+	db 1 ; CHARM_CALM
+	db 3 ; CHARM_RAIN
+	db 3 ; CHARM_SUN
+	db 3 ; CHARM_SAND
+	db 3 ; CHARM_SNOW
+	db 3 ; CHARM_SPARK
+	db 3 ; CHARM_MEADOW
+	db 3 ; CHARM_MISTY
+	db 3 ; CHARM_MIND
+	db 2 ; CHARM_SCARE
+	db 2 ; CHARM_DAZE
+	db 2 ; CHARM_SNARE
+	db 0 ; CHARM_PAL
+	db 0 ; CHARM_LINK
+	assert_table_length NUM_MIRAGE_CHARMS
+
+MirageAbilityPicks:
+; the abilities an Ability round draws from, evenly (none is a charm's)
+	db ABILITY_TECHNICIAN
+	db ABILITY_SNIPER
+	db ABILITY_TINTED_LENS
+	db ABILITY_SHEER_FORCE
+	db ABILITY_SERENE_GRACE
+	db ABILITY_MOLD_BREAKER
+	db ABILITY_SCRAPPY
+	db ABILITY_MULTISCALE
+	db ABILITY_THICK_FAT
+	db ABILITY_MAGIC_GUARD
+	db ABILITY_CLEAR_BODY
+	db ABILITY_INNER_FOCUS
+	db ABILITY_SHELL_ARMOR
+	db ABILITY_STURDY
+	db ABILITY_ROUGH_SKIN
+	db ABILITY_REGENERATOR
+	db ABILITY_NATURAL_CURE
+	db ABILITY_SHED_SKIN
+	db ABILITY_POISON_HEAL
+	db ABILITY_SPEED_BOOST
+	db ABILITY_PRANKSTER
+	db ABILITY_SHADOW_TAG
+	db ABILITY_ARENA_TRAP
+	db ABILITY_HASTE
+	db ABILITY_AIM
+	db ABILITY_FOCUS
+	db ABILITY_STABILITY
+	db ABILITY_REGENERATION
+	db ABILITY_DURABLE
+	db ABILITY_VEILED
+	db ABILITY_INVISIBLE_WALL
+	db ABILITY_DEBRIS
+MirageAbilityPicksEnd:
