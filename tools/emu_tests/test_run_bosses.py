@@ -1,4 +1,4 @@
-"""Crystal Mirage's stand-in bosses and stage-ups (M5, claude/roguelike-m5.md), session 4.
+"""Crystal Mirage's stand-in bosses and stage-ups (M5, roguelike-m5.md), session 4.
 
 Checks that:
   - every boss type has a stand-in leader (MirageBossStandins) and every Champion one;

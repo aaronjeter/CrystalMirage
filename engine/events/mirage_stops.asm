@@ -1,4 +1,4 @@
-; Crystal Mirage's stops (claude/roguelike-m4.md): the map a node leads to, what's on it,
+; Crystal Mirage's stops (roguelike-m4.md): the map a node leads to, what's on it,
 ; the stage level, wild stops' Pokémon, one catch a stop, the theme's weather and the
 ; end of a run that's lost.
 

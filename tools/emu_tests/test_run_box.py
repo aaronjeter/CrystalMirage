@@ -1,4 +1,4 @@
-"""Crystal Mirage's run box (M5 session 3, claude/roguelike-m5.md).
+"""Crystal Mirage's run box (M5 session 3, roguelike-m5.md).
 
 Checks that:
   - a run starts on box 1 (wCurBox 0);

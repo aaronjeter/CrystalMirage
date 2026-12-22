@@ -1,5 +1,5 @@
 ; Crystal Mirage's run shape: one row per stage, then the item theme weights per band.
-; Tuned at the proof of concept (claude/roguelike-m2.md §2).
+; Tuned at the proof of concept (roguelike-m2.md §2).
 
 MACRO run_stage
 ; level (at the stage's start; the party gains an equal part of the way to the next stage's

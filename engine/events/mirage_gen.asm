@@ -1,6 +1,6 @@
-; Crystal Mirage's stage map generator (claude/roguelike-m2.md §3).
+; Crystal Mirage's stage map generator (roguelike-m2.md §3).
 ; A stage's map is rebuilt from the run seed (RUN_STREAM_MAP, keyed by the stage), so it
-; isn't saved. tools/claude_emu/test_run_gen.py keeps a Python copy of every step, in
+; isn't saved. tools/emu_tests/test_run_gen.py keeps a Python copy of every step, in
 ; the same order, and checks the two match byte for byte.
 ;
 ; The map is 5 columns x 4 slots: columns 0-3 are stops, column 4 is the boss (slot 1).

@@ -1,4 +1,4 @@
-"""Crystal Mirage's stops (M4, claude/roguelike-m4.md).
+"""Crystal Mirage's stops (M4, roguelike-m4.md).
 
 A classic run is started on the hub, then nodes of each type are taken from the node
 menu (the menu's first node is rewritten to the type under test), checking that:

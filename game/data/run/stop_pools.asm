@@ -1,5 +1,5 @@
 ; Crystal Mirage's wild stops: each stage theme's families by rarity
-; (claude/roguelike-wild-pools.md). A wild stop's spawns draw a rarity by the stage's
+; (roguelike-wild-pools.md). A wild stop's spawns draw a rarity by the stage's
 ; band, then a family, evolved to fit the stage level. The pseudo-legendaries are rare
 ; only from the mid band on.
 

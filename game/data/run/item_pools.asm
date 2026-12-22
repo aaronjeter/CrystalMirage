@@ -1,4 +1,4 @@
-; Item pick pools (claude/roguelike-items.md): per theme and stage band, a list in which
+; Item pick pools (roguelike-items.md): per theme and stage band, a list in which
 ; each item appears by its odds: common 3 times, uncommon 2, rare once. A pick draws
 ; evenly from the list. Mega stones, Light Ball and Thick Club (party-only) come later.
 ; Generated from the tables in roguelike-items.md; edit the lists here. No vitamins, Power

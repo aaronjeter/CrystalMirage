@@ -1,4 +1,4 @@
-"""Crystal Mirage's picks (M5, claude/roguelike-m5.md), session 1.
+"""Crystal Mirage's picks (M5, roguelike-m5.md), session 1.
 
 Checks that:
   - Celebi offers 3 starters from MirageStarters four times, each time of 3 different first

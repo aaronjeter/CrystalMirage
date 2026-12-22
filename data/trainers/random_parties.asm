@@ -853,7 +853,7 @@ RandomPartyLists::
 	end_random_list
 
 ; Crystal Mirage stop trainers: each theme's common and uncommon wild families
-; (claude/roguelike-wild-pools.md); the level is the stage's (wBaseLevel), and
+; (roguelike-wild-pools.md); the level is the stage's (wBaseLevel), and
 ; the SCALED parties evolve them to fit it.
 
 	random_list STOP_FOREST

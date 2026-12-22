@@ -1,4 +1,4 @@
-; Crystal Mirage's stops (engine/events/mirage_stops.asm, claude/roguelike-m4.md).
+; Crystal Mirage's stops (engine/events/mirage_stops.asm, roguelike-m4.md).
 
 MACRO stop_map
 ; map, the player's x, y on arrival

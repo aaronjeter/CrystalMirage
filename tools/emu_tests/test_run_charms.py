@@ -1,4 +1,4 @@
-"""Crystal Mirage's charms and the Charm and Ability rounds (M5 sessions 6-7; claude/roguelike-m5.md;
+"""Crystal Mirage's charms and the Charm and Ability rounds (M5 sessions 6-7; roguelike-m5.md;
 engine/events/mirage_charms.asm, engine/battle/extras.asm).
 
   battle - each charm effect in a fixed turn, in either charm slot: a type charm gives the same-type

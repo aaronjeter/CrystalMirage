@@ -4,7 +4,7 @@ gen_stage() is a Python copy of the generator, step for step in the same order (
 RNG draws), so the game's maps can be checked byte for byte. The test:
   - the game against the model, and the game against itself (a stage rebuilt twice),
     for SAMPLE seeds x 9 stages;
-  - every rule (claude/roguelike-m2.md §3) on the game's maps and on the model's for
+  - every rule (roguelike-m2.md §3) on the game's maps and on the model's for
     SEEDS seeds x 9 stages: the shape, the edges (reachable, 1-2 out, neighbouring lanes,
     no crossings), stage 1's wild columns, a Center after every column-2 node, one
     Center per lane, an item pick on every route, the side nodes, one pact per run in

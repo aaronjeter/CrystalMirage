@@ -1,4 +1,4 @@
-; Crystal Mirage's picks (M5, claude/roguelike-m5.md): the starter, and the item
+; Crystal Mirage's picks (M5, roguelike-m5.md): the starter, and the item
 ; picks at item nodes and after trainer stops.
 
 DEF STARTER_OFFERS EQU 3
