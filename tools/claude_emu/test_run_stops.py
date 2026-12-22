@@ -377,9 +377,16 @@ def main():
 
     # an item node has no stop: its pick on the node map, then the next column
     g.load(menu)
+    g.wr('wPartyCount', 2)  # the second starter again, fainted
+    g.wr('wPartySpecies+1', [g.rd('wPartyMon2Species'), 0xff])
+    g.wr('wPartyMon2HP', [0, 0])
     take(g, NODE_ITEM)
     t = texts(g, 6)  # the pick: its first item, Yes, then the "took" text
-    loop.to_menu(g, limit=10)
+    loop.to_menu(g, limit=60)
+    check('the level-up after a node leaves a fainted Pokemon down',
+          g.rd('wPartyMon2Level') == g.rd('wPartyMon1Level') == 11 and g.rd('wPartyMon2HP', 2) == [0, 0]
+          and g.rd('wPartyMon1HP', 2) == g.rd('wPartyMon1MaxHP', 2),
+          (g.rd('wPartyMon1Level'), g.rd('wPartyMon2Level'), g.rd('wPartyMon2HP', 2)))
     check('an item node gives its pick on the node map, then the next column',
           'took' in t and g.rd('wMapNumber') == NODE_MAP and loop.at_menu(g)
           and loop.choices(g)[0] == loop.expected_choices(g), (t[-60:], g.rd('wMapNumber')))

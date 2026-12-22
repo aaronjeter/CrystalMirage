@@ -235,7 +235,8 @@ MirageSetStageLevel::
 ; special (the node map): the party's level now (Mirage_NodeLevel), which is the stop
 ; trainers' and the wild Pokémon's too (wBaseLevel; the trainers' parties' level offset is
 ; 0), and every party Pokémon below it
-; is raised to it (its Exp. and stats with it; the HP it gains added). A box Pokémon
+; is raised to it (its Exp. and stats with it; the HP it gains added, unless it has
+; fainted). A box Pokémon
 ; catches up once it's in the party. Then, if any was raised, on a menu screen: each
 ; learns the level-up moves of the levels it crossed (asking to forget one when it has
 ; four), its happiness goes to the top (happiness evolutions happen at a stage-up), and
@@ -398,12 +399,17 @@ MirageSetStageLevel::
 	ld b, a ; the HP gained
 	ld a, MON_HP + 1
 	call GetPartyParamLocation
+	ld a, [hld]
+	or [hl]
+	jr z, .raised_one ; fainted: it stays down
+	inc hl
 	ld a, [hl]
 	add c
 	ld [hld], a
 	ld a, [hl]
 	adc b
 	ld [hl], a
+.raised_one
 	ld a, 1
 	ret
 

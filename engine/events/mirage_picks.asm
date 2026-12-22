@@ -355,9 +355,8 @@ MirageItemPick::
 Mirage_PickSeed:
 ; Seeds the NODE stream for this node's pick: the stage, the node, the kind's key (+1
 ; once this node's pick was rerolled).
-	call Mirage_CurrentNode
-	ld d, e
 	call Mirage_RerollBit
+	ld d, e ; the node's index
 	ld e, ITEM_PICK_KEY
 	jr z, .key
 	inc e
@@ -382,16 +381,15 @@ Mirage_PickSeed:
 	jmp MirageSeedStream
 
 Mirage_RerollBit:
-; nz if this node's pick was rerolled (wRunRerolls: a bit per node index, columns 0-3).
-; hl = the byte, a = the bit's mask. Keeps de.
+; nz if this node's pick was rerolled (wRunRerolls: a bit per column of the stage, the
+; boss's too; one node of a column is taken). hl = the byte, a = the bit's mask, e = the
+; node's index.
 	call Mirage_CurrentNode
 	ld a, e
+	srl a
+	srl a
+	assert STAGE_SLOTS == 4 && STAGE_COLUMNS <= 8
 	ld hl, wRunRerolls
-	cp 8
-	jr c, .got_byte
-	inc hl
-	sub 8
-.got_byte
 	ld c, a
 	ld a, 1
 	inc c
@@ -1028,7 +1026,7 @@ MirageOpenBox::
 ; band on; Late stays Late) or Gorgeous Box (c = 1: one of the rare items, listed once at
 ; the end of its pool (MiragePoolRares), of the stage band). The item is given.
 ; out: wPickCount = 1 if one was given (its name in wStringBuffer1, its index in
-; wStringBuffer2), else 0
+; wStringBuffer2), 0 if none was drawn, MIRAGE_BOX_NO_ROOM if the Pack had no room for it
 	xor a
 	ld [wPickCount], a
 	ld [wMiragePickFilter], a
@@ -1115,7 +1113,10 @@ MirageOpenBox::
 	ld [wItemQuantityChange], a
 	ld hl, wNumItems
 	call ReceiveItem
-	jmp GetItemName
+	jmp c, GetItemName
+	ld a, MIRAGE_BOX_NO_ROOM
+	ld [wPickCount], a
+	ret
 
 INCLUDE "game/data/run/starters.asm"
 INCLUDE "game/data/run/item_pools.asm"

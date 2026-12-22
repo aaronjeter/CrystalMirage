@@ -135,6 +135,7 @@ def main():
     charmander = species_index('CHARMANDER')
     set_starter(g, charmander)
     old_moves = move_indexes(g)
+    g.wr('wRerollTokens', 1)
     g.wr('wPartyMon1HP', [0, 1])
     t1 = g.rd('wRunBossTypes')
     stops.take(g, 7)  # NODE_BOSS
@@ -176,6 +177,17 @@ def main():
     up = pool_list(g, POOL_POWER, min(band + 1, 2))
     check('the boss pick: 3 Power items from one band on', len(shown) == 3
           and all(i in up for i in shown), (shown, band, up))
+    hint = 'Reroll' in g.screen_text()
+    g.press('SEL', hold=2, after=60)
+    for _ in range(40):
+        g.frames(15)
+        if pick_shown(g) and indexes(g, 'item') != shown:
+            break
+    again = indexes(g, 'item')
+    check('Select at the boss pick rerolls it once: other Power items, the token used',
+          hint and again != shown and len(again) == 3 and all(i in up for i in again)
+          and g.rd('wRerollTokens') == 0 and 'Reroll' not in g.screen_text(), (shown, again, g.rd('wRerollTokens')))
+    shown = again
     before = pack_count(g)
     choose(g)
     got = shown[0] if shown else 0

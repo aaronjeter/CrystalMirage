@@ -2898,7 +2898,7 @@ SacredAshEffect:
 	ld a, [wItemEffectSucceeded]
 	cp $1
 	ret nz
-	jr UseDisposableItem
+	jmp UseDisposableItem
 
 NormalBoxEffect:
 	ld c, 0
@@ -2916,7 +2916,7 @@ OpenBox:
 	ld hl, .SentTrophyHomeText
 	call PrintText
 
-	jr UseDisposableItem
+	jmp UseDisposableItem
 
 .SentTrophyHomeText:
 	text_far _SentTrophyHomeText
@@ -2924,21 +2924,34 @@ OpenBox:
 
 MirageBox:
 ; In a run, a box opens into an item (MirageOpenBox, c = 0 Mystery, 1 Gorgeous) and is
-; used up; the caller isn't returned to. Outside a run it returns.
+; used up, unless the Pack has no room for the item; the caller isn't returned to. Outside
+; a run it returns.
 	push bc
 	farcall MirageRunActive
 	pop bc
 	ret nc
 	pop af ; not back to the caller
 	farcall MirageOpenBox
-	ld hl, .BoxHeldText
 	ld a, [wPickCount]
+	cp MIRAGE_BOX_NO_ROOM
+	jr z, .no_room
+	ld hl, .BoxHeldText
 	and a
 	jr nz, .got_text
 	ld hl, .BoxEmptyText
 .got_text
 	call PrintText
-	jr UseDisposableItem
+	jmp UseDisposableItem
+
+.no_room
+	ld hl, .BoxNoRoomText
+	jmp PrintText
+
+.BoxNoRoomText:
+	text "The Pack has no"
+	line "room for what's"
+	cont "inside."
+	prompt
 
 .BoxHeldText:
 	text "Inside was"

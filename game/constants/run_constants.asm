@@ -146,6 +146,8 @@ DEF RUN_STAGE_LENGTH EQU _RS
 ; no EV training in a run
 DEF STATS_AT_MAX_EVS EQU TRUE
 
+DEF MIRAGE_BOX_NO_ROOM EQU $ff ; MirageOpenBox's wPickCount: the Pack had no room
+
 DEF STAGE_COLUMNS EQU 5 ; wStageNodes: the columns of a stage's map, the boss in the last
 DEF STAGE_SLOTS EQU 4   ; the node slots of a column
 

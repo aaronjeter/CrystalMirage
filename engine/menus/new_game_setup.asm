@@ -1,5 +1,5 @@
 ; The new game's setup pages. Page 1, "Your Trainer": name, look and outfit color.
-; Page 2, "Your Adventure": difficulty and Nuzlocke mode. Up/Down pick a row, Left/Right change it
+; Page 2, "Your Adventure": the difficulty (no Nuzlocke mode: a run has its own rules). Up/Down pick a row, Left/Right change it
 ; (with a live preview on page 1); A on Name opens the naming screen; Next (or Start)
 ; goes to page 2, whose Back returns to page 1; Start! applies everything.
 
@@ -12,7 +12,6 @@ DEF NUM_SETUP1_ROWS EQU const_value
 
 	const_def
 	const SETUP2_DIFFICULTY
-	const SETUP2_NUZLOCKE
 	const SETUP2_BUTTONS ; Back, Start!
 DEF NUM_SETUP2_ROWS EQU const_value
 
@@ -73,13 +72,9 @@ NewGameSetup_Apply:
 	; no level caps: levels are set per stage
 	ld a, MAX_LEVEL
 	ld [wLevelCap], a
-	; Nuzlocke
+	; no Nuzlocke mode
 	ld hl, wOptions2
 	res NUZLOCKE_ON, [hl]
-	ld a, [wSetupNuzlocke]
-	and a
-	ret z
-	set NUZLOCKE_ON, [hl]
 	ret
 
 TrainerPage:
@@ -648,9 +643,6 @@ AdventurePage_RowValue:
 	ld hl, wSetupHardMode
 	cp SETUP2_DIFFICULTY
 	ret z
-	ld hl, wSetupNuzlocke
-	cp SETUP2_NUZLOCKE
-	ret z
 	ld hl, wSetupButton
 	ret
 
@@ -699,10 +691,6 @@ AdventurePage_Draw:
 	ld hl, .Difficulties
 	ld de, 3 * SCREEN_WIDTH
 	call .Value
-	ld a, [wSetupNuzlocke]
-	ld hl, .OffOn
-	ld de, 5 * SCREEN_WIDTH
-	call .Value
 
 	; Back and Start!: the selected one gets the cursor
 	ld de, .Back
@@ -748,21 +736,17 @@ AdventurePage_Draw:
 	jmp NewGameSetup_PlaceChoiceAt
 
 .ScreenRows:
-	db 3, 5, 12
+	db 3, 12
 
 .Title:
 	db "Your Adventure@"
 
 .Labels:
 	db "Difficulty@"
-	db "Nuzlocke@"
 
 .Difficulties:
 	db "Normal@"
 	db "Hard@"
-.OffOn:
-	db "Off@"
-	db "On@"
 .Back:
 	db "Back@"
 .Start:
@@ -772,9 +756,6 @@ AdventurePage_Draw:
 	; difficulty: Normal, Hard
 	db "Standard teams.@", "Change in Options.@"
 	db "Stronger teams.@", "Change in Options.@"
-	; Nuzlocke: Off, On
-	db "Catch as you like.@", "No extra rules.@"
-	db "1 catch per area,@", "faints are final.@"
 	; Back, Start!
 	db "Back to your@", "trainer.@"
 	db "Begin your@", "adventure!@"
