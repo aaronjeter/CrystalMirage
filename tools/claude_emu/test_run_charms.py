@@ -238,9 +238,10 @@ if want('menus'):
     g.wr('wRunExtras', [PICKS[0], 0, USED | A])
     g.press('A', after=60); g.press('A', after=250); g.press('R', after=130); g.press('R', after=130)
     more = 'more' in flat(g)
-    for _ in range(3): g.press('A', after=130)
+    g.press('A', after=130); dvs = 'Hid.Power' in flat(g)
+    g.press('A', after=130)  # (no EVs page: stats don't read them)
     t = flat(g)
-    check(more and 'Float Charm' in t and 'Bug Pin' in t and 'Technician' in t and 'Opens at stage 6' in t, f"the stats screen's extras page ({t[-130:]})")
+    check(more and dvs and 'Float Charm' in t and 'Bug Pin' in t and 'Technician' in t and 'Opens at stage 6' in t, f"the stats screen: DVs, then the extras page ({t[-130:]})")
     g.press('A', after=130)
     check('nature' in flat(g), "A again: back to the stats")
 

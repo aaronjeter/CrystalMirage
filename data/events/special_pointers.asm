@@ -125,6 +125,7 @@ SpecialsPointers::
 	add_special FadeInPalettes_EnableDynNoApply
 
 	add_special MoveReminder
+	add_special MoveReminderFree
 	add_special EggMoveTutor
 	add_special DecoShop
 	add_special WardrobeColorMenu

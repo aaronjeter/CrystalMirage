@@ -145,6 +145,42 @@ MoveReminder:
 	call PrintText
 	jr .cancel
 
+MoveReminderFree:
+; special: the Move Reminder's service at no cost: asks for a Pokémon, then for a move, until
+; the player backs out of the party menu.
+.again
+	ld hl, MoveReminderWhichMonText
+	call PrintText
+	farcall SelectMonFromParty
+	ret c
+	ld a, [wCurPartySpecies]
+	cp EGG
+	ld hl, MoveReminderEggText
+	jr z, .say
+	call IsAPokemon
+	ld hl, MoveReminderNotaMonText
+	jr c, .say
+	call GetRemindableMoves
+	ld hl, MoveReminderNoMovesText
+	jr z, .say
+	ld hl, MoveReminderWhichMoveText
+	call PrintText
+	call ChooseMoveToLearn
+	jr c, .back
+	ld a, [wMenuSelection]
+	ld [wNamedObjectIndex], a
+	call GetMoveName
+	call CopyName1
+	predef LearnMove
+.back
+	call ReturnToMapWithSpeechTextbox
+	jr .again
+
+.say
+	call PrintText
+	call PromptButton
+	jr .again
+
 ; Compares the value of "MoveCost" to
 ; the amount of money the player has.
 CheckCostAgainstPlayerMoney:

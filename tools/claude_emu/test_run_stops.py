@@ -489,6 +489,28 @@ def main():
           and zlib.crc32(bytes(g.cart_ram())) != before,
           (g.rd('wMapNumber'), g.rd('wRunFlags'), balls(g)))
 
+    # the Center's Move Reminder: free, a level-up move into the empty slot
+    g.load(menu)
+    take(g, NODE_CENTER)
+    moves = g.rd('wPartyMon1Moves', 4)
+    g.wr('wPartyMon1Moves+1', 0)
+    money = g.rd('wMoney', 3)
+    g.wr('hLastTalked', 2)
+    farsjump(g, 'StopCenterReminderScript')
+    t = ''
+    for _ in range(40):
+        t += ' ' + ' '.join(g.screen_text().split())
+        if g.rd('wPartyMon1Moves+1'):
+            break
+        g.press('A', after=100)
+    for _ in range(20):  # B: out of the party menu, then the goodbye
+        if not g.rd('wScriptRunning'):
+            break
+        g.press('B', after=100)
+    check('the Center\'s Move Reminder teaches a level-up move into an empty slot, at no cost',
+          'free' in t and g.rd('wPartyMon1Moves+1') not in [0] + moves[:1] + moves[2:] and g.rd('wMoney', 3) == money
+          and not g.rd('wScriptRunning'), (moves, g.rd('wPartyMon1Moves', 4), t[-60:]))
+
     # every stop map's weather
     g.load(menu)
     take(g, NODE_EVENT)

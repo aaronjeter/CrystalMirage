@@ -1,5 +1,6 @@
 ; Crystal Mirage's Center stop: one map for every theme (LBC's Johto Center layout).
-; The nurse heals and the PC opens the boxes; the door leads back to the node map.
+; The nurse heals, the PC opens the boxes and the Move Reminder teaches level-up moves
+; again at no cost; the door leads back to the node map.
 
 StopCenter_MapScripts:
 	def_scene_scripts
@@ -8,6 +9,30 @@ StopCenter_MapScripts:
 
 StopCenterNurseScript:
 	jumpstd PokecenterNurseScript
+
+StopCenterReminderScript:
+	faceplayer
+	opentext
+	writetext StopCenterReminderText
+	promptbutton
+	special MoveReminderFree
+	writetext StopCenterReminderByeText
+	waitbutton
+	closetext
+	end
+
+StopCenterReminderText:
+	text "I can help your"
+	line "#mon remember"
+	cont "moves they knew."
+
+	para "It's free here!"
+	done
+
+StopCenterReminderByeText:
+	text "Come back any"
+	line "time."
+	done
 
 StopCenterDoorScript:
 	warp NODE_MAP, 9, 9
@@ -26,3 +51,4 @@ StopCenter_MapEvents:
 
 	def_object_events
 	object_event  3,  1, SPRITE_NURSE, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, StopCenterNurseScript, -1
+	object_event  7,  4, SPRITE_GRAMPS, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, StopCenterReminderScript, -1

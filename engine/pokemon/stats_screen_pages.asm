@@ -3,8 +3,8 @@
 ; reached by farcall/farjp from StatsScreen_LoadGFX and friends.
 ;
 ; Blue page sub-pages: bits 2-3 of wStatsScreenFlags (STAT_SUBPAGE_MASK):
-; 0 = stats, 1 = DVs (+ Hidden Power), 2 = EVs (+ total), 3 = extras (during a run:
-; StatsExtrasPage). A cycles them.
+; 0 = stats, 1 = DVs (+ Hidden Power), 2 = EVs (+ total; left out with STATS_AT_MAX_EVS),
+; 3 = extras (during a run: StatsExtrasPage). A cycles them.
 ;
 ; Bars: 9 exp bar tiles between end caps, filled from the left. The exp bar's
 ; partial tiles fill from the right, so the bar tiles are X-flipped in
@@ -334,6 +334,19 @@ StatsScreen_NextBlueSubpage:
 	ld a, c
 	jr z, .first
 	add 1 << 2
+if STATS_AT_MAX_EVS
+; no EVs sub-page (stats don't read them): the extras one next, or the stats again
+	ld c, a
+	and STAT_SUBPAGE_MASK
+	cp STAT_SUBPAGE_EVS
+	ld a, c
+	ret nz
+	ld a, b
+	cp STAT_SUBPAGE_EVS
+	ld a, c
+	jr z, .first
+	add 1 << 2
+endc
 	ret
 
 .first
@@ -525,10 +538,18 @@ LoadBluePage:
 	db "Hid.Power@"
 
 .HintStr:
+if STATS_AT_MAX_EVS
+	db "A: DVs@"
+else
 	db "A: DVs and EVs@"
+endc
 
 .RunHintStr:
+if STATS_AT_MAX_EVS
+	db "A: DVs, more@"
+else
 	db "A: DVs, EVs, more@"
+endc
 
 StatsScreen_TintNatureRows:
 ; d, e = the stats the nature raises and lowers. Their label, mark and value (columns 1-7)
