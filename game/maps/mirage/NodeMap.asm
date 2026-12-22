@@ -27,6 +27,18 @@ NodeMapScreenScene:
 	ifequal 0, .GiveUp
 	ifequal RUNMENU_INFO, .Info
 	ifequal NODE_BOSS, .Boss
+	special MirageCanSkip
+	iffalse .Go
+	writetext NodeMapSkipText
+	yesorno
+	iffalse .Go
+	special MirageUseSkipTicket
+	writetext NodeMapSkippedText
+	waitbutton
+	sjump .Menu
+
+.Go:
+	special MirageNodeName
 	closetext
 	ifequal NODE_WILD_BOSS, .WildBoss
 	special MirageEnterStop
@@ -89,6 +101,15 @@ NodeMapCheckpointText:
 NodeMapWhereText:
 	text "The island waits."
 	line "Where to?"
+	done
+
+NodeMapSkipText:
+	text "Use a Skip Ticket"
+	line "to skip it?"
+	done
+
+NodeMapSkippedText:
+	text "Skipped!"
 	done
 
 NodeMapInfoText:

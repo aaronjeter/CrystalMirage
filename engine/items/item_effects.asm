@@ -74,9 +74,9 @@ ItemEffects1:
 	dw GorgeousBoxEffect   ; GORGEOUS_BOX
 	dw EvoStoneEffect      ; SUN_STONE
 	dw NoEffect            ; MIRROR_SCALE
-	dw NoEffect            ; ITEM_BE
-	dw NoEffect            ; ITEM_DC
-	dw NoEffect            ; ITEM_C3
+	dw NoEffect            ; REROLL_TOKEN
+	dw NoEffect            ; SKIP_TICKET
+	dw ReviveEffect        ; CELEBI_LEAF
 	dw NoEffect            ; ITEM_FA
 .IndirectEnd::
 
@@ -2901,10 +2901,14 @@ SacredAshEffect:
 	jr UseDisposableItem
 
 NormalBoxEffect:
+	ld c, 0
+	call MirageBox
 	ld c, DECOFLAG_SILVER_TROPHY_DOLL
 	jr OpenBox
 
 GorgeousBoxEffect:
+	ld c, 1
+	call MirageBox
 	ld c, DECOFLAG_GOLD_TROPHY_DOLL
 OpenBox:
 	farcall SetSpecificDecorationFlag
@@ -2917,6 +2921,35 @@ OpenBox:
 .SentTrophyHomeText:
 	text_far _SentTrophyHomeText
 	text_end
+
+MirageBox:
+; In a run, a box opens into an item (MirageOpenBox, c = 0 Mystery, 1 Gorgeous) and is
+; used up; the caller isn't returned to. Outside a run it returns.
+	push bc
+	farcall MirageRunActive
+	pop bc
+	ret nc
+	pop af ; not back to the caller
+	farcall MirageOpenBox
+	ld hl, .BoxHeldText
+	ld a, [wPickCount]
+	and a
+	jr nz, .got_text
+	ld hl, .BoxEmptyText
+.got_text
+	call PrintText
+	jr UseDisposableItem
+
+.BoxHeldText:
+	text "Inside was"
+	line "@"
+	text_ram wStringBuffer1
+	text "!"
+	prompt
+
+.BoxEmptyText:
+	text "It was empty…"
+	prompt
 
 Play_SFX_FULL_HEAL:
 	push de

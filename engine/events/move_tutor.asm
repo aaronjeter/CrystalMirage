@@ -1,4 +1,9 @@
 MoveTutor:
+	call MoveTutorTeach.GetMoveTutorMove
+MoveTutorTeach::
+; The party menu to teach move a (an 8-bit ID) to a party Pokémon.
+; out: wScriptVar = FALSE if taught, -1 if cancelled
+	push af
 	call FadeToMenu
 	call ClearBGPalettes
 	call ClearScreen
@@ -7,7 +12,7 @@ MoveTutor:
 	call GetSGBLayout
 	xor a
 	ld [wItemAttributeValue], a
-	call .GetMoveTutorMove
+	pop af
 	ld [wNamedObjectIndex], a
 	ld [wPutativeTMHMMove], a
 	call GetMoveName

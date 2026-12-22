@@ -26,6 +26,14 @@ MirageStopTrainerScript:
 	startbattle
 	reloadmapafterbattle
 	special MirageStopTrainerWon
+	special MirageStopCanLeave
+	iffalse .End
+	; every trainer is beaten: the stop's pick
+	setval 1
+	special MirageItemPick
+	sjump MiragePickGotScript
+
+.End:
 	end
 
 .Beaten:
@@ -39,10 +47,35 @@ MirageStopNpcScript:
 	jumptext MirageStopPactText
 
 .Item:
-	jumptext MirageStopItemText
+	setval 0
+	special MirageItemPick
+	iffalse MiragePickGotScript
+	setevent EVENT_STOP_NPC_GONE
+	disappear LAST_TALKED
+	sjump MiragePickGotScript
 
 .Event:
 	jumptext MirageStopEventText
+
+MiragePickGotScript:
+; wScriptVar = the item picked and given (FALSE: the Pack had no room; MIRAGE_PICK_TAUGHT:
+; a move was taught, which said so itself)
+	iffalse .NoRoom
+	ifequal MIRAGE_PICK_TAUGHT, .Taught
+	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	opentext
+	writetext MiragePickGotText
+	playsound SFX_ITEM
+	waitsfx
+	waitbutton
+	closetext
+	end
+
+.NoRoom:
+	jumptext MiragePickNoRoomText
+
+.Taught:
+	end
 
 MirageStopExitScript:
 	opentext
@@ -82,12 +115,16 @@ MirageStopTrainerAfterText:
 	line "way out is open."
 	done
 
-MirageStopItemText:
-	text "An item was meant"
-	line "to be here."
+MiragePickGotText:
+	text "<PLAYER> took the"
+	line "@"
+	text_ram wStringBuffer3
+	text "!"
+	done
 
-	para "Mew hasn't made"
-	line "it yet."
+MiragePickNoRoomText:
+	text "The Pack is full."
+	line "It was left here."
 	done
 
 MirageStopEventText:

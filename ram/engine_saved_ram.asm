@@ -227,6 +227,7 @@
 	engine_ram wRegisteredItem
 	engine_ram wRegisteredItems2
 	engine_ram wRepelEffect
+	engine_ram wRerollTokens
 	engine_ram wRivalName
 	engine_ram wRoamMon1
 	engine_ram wRoamMon2
@@ -236,6 +237,7 @@
 	engine_ram wRoamMons_LastMapNumber
 	engine_ram wRunFlags
 	engine_ram wRunNode
+	engine_ram wRunRerolls
 	engine_ram wRunSeed
 	engine_ram wRunStage
 	engine_ram wRunStageDone
@@ -243,6 +245,7 @@
 	engine_ram wSavedAtLeastOnce
 	engine_ram wScreenSave
 	engine_ram wSecretID
+	engine_ram wSkipTickets
 	engine_ram wSpawnAfterChampion
 	engine_ram wSpecialPhoneCallID
 	engine_ram wStandings

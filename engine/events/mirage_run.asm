@@ -45,7 +45,9 @@ MirageStartRun::
 	dec a
 	ld [wPartySpecies], a
 
-	; box 1, the run box
+	; box 1, the run box (the only box in a run)
+	xor a
+	ld [wCurBox], a
 	ld c, MONS_PER_BOX
 .box
 	ld b, 1

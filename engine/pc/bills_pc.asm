@@ -348,6 +348,9 @@ NewStorageBoxPointer:
 	cp MONS_PER_BOX
 	jr nz, .inner_loop
 .next_box
+	; a Crystal Mirage run keeps its Pokémon in box 1 alone
+	farcall MirageRunActive
+	jr c, .run_box_full
 	ld a, b
 	inc b
 	cp NUM_BOXES
@@ -358,6 +361,11 @@ NewStorageBoxPointer:
 	jr nz, .outer_loop
 
 	; Storage system completely filled.
+	scf
+	ret
+
+.run_box_full
+	xor a
 	scf
 	ret
 

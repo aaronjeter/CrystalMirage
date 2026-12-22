@@ -26,13 +26,13 @@ ItemNames::
 	li "Kantoite Y"
 	li "Johtoite X"
 	li "Hoennite X"
-	li "Normal Box"
+	li "Mystery Box"
 	li "Gorgeous Box"
 	li "Sun Stone"
 	li "Mirror Scale"
-	li "Teru-Sama"
-	li "Teru-Sama"
-	li "Teru-Sama"
+	li "Reroll Token"
+	li "Skip Ticket"
+	li "Celebi Leaf"
 	li "Teru-Sama"
 	assert_list_length NUM_ITEM_POCKET
 

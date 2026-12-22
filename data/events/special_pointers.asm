@@ -216,3 +216,7 @@ SpecialsPointers::
 	add_special MirageStopTrainerWon
 	add_special MirageStopCanLeave
 	add_special MirageSetStageLevel
+	add_special MirageOfferStarters
+	add_special MirageItemPick
+	add_special MirageCanSkip
+	add_special MirageUseSkipTicket

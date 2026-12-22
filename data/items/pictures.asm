@@ -53,9 +53,9 @@ ItemPictures1:
 	item_picture NO_ITEM,      24, 24, 24,  16, 16, 16 ; GORGEOUS_BOX
 	item_picture SUN_STONE,    30, 16, 09,  24, 12, 05 ; SUN_STONE
 	item_picture DRAGON_SCALE, 27, 29, 31,  15, 18, 23 ; MIRROR_SCALE
-	item_picture NO_ITEM,      24, 24, 24,  16, 16, 16 ; ITEM_BE
-	item_picture NO_ITEM,      24, 24, 24,  16, 16, 16 ; ITEM_DC
-	item_picture NO_ITEM,      24, 24, 24,  16, 16, 16 ; ITEM_C3
+	item_picture AMULET_COIN,  31, 26, 10,  24, 16, 04 ; REROLL_TOKEN
+	item_picture S_S_TICKET,   28, 12, 24,  18, 06, 16 ; SKIP_TICKET
+	item_picture LEAF,         20, 30, 12,  06, 18, 06 ; CELEBI_LEAF
 	item_picture NO_ITEM,      24, 24, 24,  16, 16, 16 ; ITEM_FA
 .IndirectEnd::
 

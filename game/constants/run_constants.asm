@@ -73,6 +73,17 @@ DEF NUM_NODE_TYPES EQU const_value
 	const ITEM_THEME_TRICKSTER
 DEF NUM_ITEM_THEMES EQU const_value
 
+; item pick pools (MirageItemPools in game/data/run/item_pools.asm)
+	const_def
+	const MIRAGE_POOL_RECOVERY
+	const MIRAGE_POOL_POWER
+	const MIRAGE_POOL_UTILITY
+	const MIRAGE_POOL_EVOLUTION
+	const MIRAGE_POOL_TRICKSTER
+DEF MIRAGE_MEGA_SLOT EQU $ffff ; a pool entry: a Mega stone someone can use, from MEGA_PICK_STAGE
+DEF MEGA_PICK_STAGE EQU 5
+DEF MIRAGE_PICK_TAUGHT EQU $fe ; MirageItemPick's wScriptVar: a Moves pick's move was taught
+
 ; event kinds (an event node's param)
 	const_def
 	const EVENTKIND_TUTOR

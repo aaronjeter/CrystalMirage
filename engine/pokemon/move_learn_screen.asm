@@ -705,9 +705,9 @@ MoveTutorMenu::
 	add a
 	ld e, a
 	ld d, 0
-	ld hl, MoveTutor.Moves
+	ld hl, MoveTutorTeach.Moves
 	add hl, de
-	ld a, BANK(MoveTutor.Moves)
+	ld a, BANK(MoveTutorTeach.Moves)
 	call GetFarWord
 	call GetMoveIDFromIndex
 	pop hl

@@ -51,9 +51,9 @@ ItemDescriptions1:
 	dw GorgeousBoxDesc  ; 0089
 	dw SunStoneDesc     ; 008A
 	dw MirrorScaleDesc  ; 008C
-	dw QuestionMarkDesc ; 009C
-	dw QuestionMarkDesc ; 009D
-	dw QuestionMarkDesc ; 009E
+	dw RerollTokenDesc  ; 009C
+	dw SkipTicketDesc   ; 009D
+	dw CelebiLeafDesc   ; 009E
 	dw QuestionMarkDesc ; 009F
 .IndirectEnd::
 
@@ -903,6 +903,18 @@ SquirtBottleDesc:
 ParkBallDesc:
 	desc "The Bug-Catching"
 	next "Contest Ball.@"
+
+RerollTokenDesc:
+	desc "Redraws a pick's"
+	next "offers once.@"
+
+SkipTicketDesc:
+	desc "Skips a node on"
+	next "the stage.@"
+
+CelebiLeafDesc:
+	desc "Revives a fainted"
+	next "#mon to 1/2 HP.@"
 
 TrialBallDesc:
 	desc "Never used up."

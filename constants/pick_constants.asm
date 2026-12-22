@@ -5,6 +5,7 @@
 	const_def
 	const PICK_MONS  ; a big picture of the highlighted one, a row of menu icons
 	const PICK_ITEMS ; item pictures side by side (cards, or a row past PICK_MAX_CARDS)
+	const PICK_MOVES ; as PICK_ITEMS, with each move's TM disc in its type's colours
 
 ; pickone options' flags byte
 	const_def
@@ -12,10 +13,13 @@
 	const PICK_RETURN_ID_F ; wScriptVar = the chosen option's 8-bit ID, not its number
 	const PICK_SHOP_F      ; a shop (monshop, itemshop): prices, the balance, buying
 	const PICK_VENDING_F   ; a shop that is a vending machine
+	const PICK_REROLL_F    ; Select ends the screen with PICK_REROLLED (the caller redraws)
 DEF PICK_NO_CANCEL EQU 1 << PICK_NO_CANCEL_F
 DEF PICK_RETURN_ID EQU 1 << PICK_RETURN_ID_F
 DEF PICK_SHOP      EQU 1 << PICK_SHOP_F
 DEF PICK_VENDING   EQU 1 << PICK_VENDING_F
+DEF PICK_REROLL    EQU 1 << PICK_REROLL_F
+DEF PICK_REROLLED  EQU $ff ; wScriptVar after Select with PICK_REROLL
 
 ; Pokemon and item shops (monshop, itemshop; engine/events/mon_shop.asm): what the
 ; prices are paid in

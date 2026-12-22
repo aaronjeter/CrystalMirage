@@ -558,6 +558,10 @@ MirageStageCleared::
 	ld hl, wRunStageDone
 	call Mirage_WriteRun
 	inc hl
+	call Mirage_WriteRun
+	ld hl, wRunRerolls
+	call Mirage_WriteRun
+	inc hl
 	jr Mirage_WriteRun
 
 MirageRunWon::

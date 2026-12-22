@@ -57,7 +57,8 @@ HubShoreCelebiScript:
 	special MirageStartRun
 	writetext HubShoreCelebiPartnerText
 	promptbutton
-	givepoke CYNDAQUIL, 5
+	special MirageOfferStarters
+	givepoke 0, 10 ; the species in wScriptVar, at the stage 1 level
 	writetext HubShoreCelebiOffYouGoText
 	waitbutton
 	closetext

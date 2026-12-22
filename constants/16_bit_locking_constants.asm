@@ -41,6 +41,12 @@ endc
 	const LOCKED_MOVE_ID_BATTLE_TOWER_MON3_MOVE2
 	const LOCKED_MOVE_ID_BATTLE_TOWER_MON3_MOVE3
 	const LOCKED_MOVE_ID_BATTLE_TOWER_MON3_MOVE4
+	const LOCKED_MOVE_ID_PICK_1 ; the pick-one screen's options (Pick_SetOption, PICK_MOVES)
+	const LOCKED_MOVE_ID_PICK_2
+	const LOCKED_MOVE_ID_PICK_3
+	const LOCKED_MOVE_ID_PICK_4
+	const LOCKED_MOVE_ID_PICK_5
+	const LOCKED_MOVE_ID_PICK_6
 
 if const_value > MOVE_TABLE_LOCKED_ENTRIES
 	fail "Too many locked move IDs"

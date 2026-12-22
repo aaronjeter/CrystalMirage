@@ -191,6 +191,13 @@ ShowItemPictureAt::
 	pop bc
 	jr ShowItemPicture
 
+StatsScreenMovePicture::
+; StatsScreenItemPicture for move a: the TM disc in its type's colours.
+	push hl
+	push bc
+	call GetMovePictureEntry
+	jr StatsScreenItemPicture.got_entry
+
 StatsScreenItemPicture::
 ; The stats screen: the picture of item a in VRAM bank 0 at hl (3x3 tiles) and its two
 ; colours as colours 1-2 of BG palette c in wBGPals1 (the page's palettes are applied

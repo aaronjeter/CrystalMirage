@@ -10,8 +10,8 @@ menu (the menu's first node is rewritten to the type under test), checking that:
     to fit the stage level (the pseudo-legendaries only from the mid band);
   - the Trial Ball always catches (even at full HP) and isn't used up; a stop allows one
     catch (a second ball is refused, and the stop has no more spawns);
-  - an item node's stop shows its stand-in and no trainers or spawns; Mew lets the
-    player leave, back to the node menu;
+  - an item node's stop shows its stand-in and no trainers or spawns; the stand-in
+    gives an item pick (M5) and goes; Mew lets the player leave, back to the node menu;
   - a trainer stop shows one trainer early, two from stage 3; the way out is shut until
     they're beaten; the trainer is the theme's class, at the stage level, with 2-4
     Pokemon by stage;
@@ -237,7 +237,8 @@ def throw_trial_ball(g):
         if battle_menu(g):
             break
         g.frames(10)
-    g.press('D', after=10)
+    g.frames(20)
+    g.press('D', hold=3, after=20)
     g.press('A', after=60)
     for _ in range(8):
         if 'Trial' in g.screen_text():
@@ -365,9 +366,14 @@ def main():
     check('an item stop: its stand-in only, no spawns',
           shown(g, 3) and not shown(g, 1) and not shown(g, 2) and n == 0,
           (shown(g, 1), shown(g, 2), shown(g, 3), n))
+    g.wr('hLastTalked', 3)
     farsjump(g, 'MirageStopNpcScript')
-    t = texts(g, 3)
-    check('the stand-in says what the item node will be', 'item' in t, t[:60])
+    t = texts(g, 6)  # the pick (M5): its first item, Yes, then the "took" text
+    for _ in range(20):
+        if not g.rd('wScriptRunning'):
+            break
+        g.press('A', after=40)
+    check('the stand-in gives an item pick, then goes', 'took' in t and not shown(g, 3), t[-60:])
     farsjump(g, 'MirageStopExitScript')
     for _ in range(30):
         if 'Yes' in g.screen_text():

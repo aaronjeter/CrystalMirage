@@ -36,9 +36,9 @@
 	const GORGEOUS_BOX
 	const SUN_STONE
 	const MIRROR_SCALE
-	const ITEM_BE
-	const ITEM_DC
-	const ITEM_C3
+	const REROLL_TOKEN ; a run's pick: redraws a pick's offers once (a count, not a Pack item)
+	const SKIP_TICKET  ; a run's pick: skips a node (a count, not a Pack item)
+	const CELEBI_LEAF  ; a run's pick: revives a fainted Pokémon
 	const ITEM_FA
 DEF NUM_ITEM_POCKET EQU const_value - 1
 

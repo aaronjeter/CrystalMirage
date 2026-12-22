@@ -83,6 +83,11 @@ GetMoveIDFromIndex::
 
 ; in: a = 8-bit index or zero (to clear), l = position
 ; out: a = unchanged, hl = clobbered
+LockMoveID::
+	___conversion_table_homecall lock, _LockMoveID
+
+; in: a = 8-bit index or zero (to clear), l = position
+; out: a = unchanged, hl = clobbered
 GetItemIndexFromID::
 	___conversion_table_homecall read, _GetItemIndexFromID
 

@@ -109,6 +109,8 @@ PickOneShowAtCursor::
 	ld [wScriptVar], a
 	and a
 	jmp z, ExitAllMenus
+	cp PICK_REROLLED
+	jmp z, ExitAllMenus
 	ld hl, wPickFlags
 	bit PICK_RETURN_ID_F, [hl]
 	jmp z, ExitAllMenus
@@ -144,6 +146,10 @@ Pick_SetOption::
 	assert wPickParams == wPickIDs + MAX_PICK_OPTIONS
 	ld [hl], e
 	ld a, [wPickMode]
+	cp PICK_MOVES
+	ld a, c
+	jr z, .move
+	ld a, [wPickMode]
 	and a
 	assert PICK_MONS == 0
 	ld a, c
@@ -161,6 +167,14 @@ Pick_SetOption::
 	call LockItemID
 	pop hl
 	ret
+.move
+	add LOCKED_MOVE_ID_PICK_1
+	ld l, a
+	ld a, d
+	call LockMoveID
+	pop hl
+	ret
+	assert LOCKED_MOVE_ID_PICK_6 - LOCKED_MOVE_ID_PICK_1 + 1 == MAX_PICK_OPTIONS
 	assert LOCKED_MON_ID_PICK_6 - LOCKED_MON_ID_PICK_1 + 1 == MAX_PICK_OPTIONS
 	assert LOCKED_ITEM_ID_PICK_6 - LOCKED_ITEM_ID_PICK_1 + 1 == MAX_PICK_OPTIONS
 
@@ -186,6 +200,9 @@ PickOneScreen:
 	jr nz, .choose
 	bit B_BUTTON_F, b
 	jr nz, .cancel
+	ld a, b
+	and SELECT
+	jr nz, .reroll
 	ld hl, wPickCursor
 	ld a, b
 	and D_LEFT | D_UP
@@ -218,6 +235,14 @@ PickOneScreen:
 	bit PICK_NO_CANCEL_F, a
 	jr nz, .loop
 	xor a
+	jr .done
+
+.reroll
+	ld a, [wPickFlags]
+	bit PICK_REROLL_F, a
+	jr z, .loop
+	call PlayClickSFX
+	ld a, PICK_REROLLED
 	jr .done
 
 .choose
@@ -433,7 +458,7 @@ Pick_Confirm:
 	call GetPokemonName
 	jr .got_name
 .item
-	call GetItemName
+	call Pick_GetName
 .got_name
 	hlcoord 1, 14
 	rst PlaceString
@@ -705,8 +730,16 @@ PickItems_DrawStatic:
 	push af
 	ld a, 1
 	ldh [rVBK], a
+	ld a, [wPickMode]
+	cp PICK_MOVES
+	jr z, .move_picture
 	pop af
 	farcall StatsScreenItemPicture
+	jr .got_picture
+.move_picture
+	pop af
+	farcall StatsScreenMovePicture
+.got_picture
 	xor a
 	ldh [rVBK], a
 	pop af ; the first tile
@@ -742,7 +775,7 @@ PickItems_DrawStatic:
 	inc a
 	ld hl, wPickCount
 	cp [hl]
-	jr nz, .item
+	jmp nz, .item
 	ret
 
 Pick_WhiteBlack:
@@ -791,8 +824,15 @@ PickItems_Update:
 .name
 	call Pick_CursorID
 	ld [wNamedObjectIndex], a
-	call GetItemName
+	call Pick_GetName
 	hlcoord 2, PICK_ITEM_NAME_Y
+	rst PlaceString
+	; with PICK_REROLL, a hint under the name
+	ld a, [wPickFlags]
+	bit PICK_REROLL_F, a
+	jr z, .description
+	hlcoord 2, PICK_ITEM_NAME_Y + 2
+	ld de, .RerollString
 	rst PlaceString
 .description
 	hlcoord 0, 12
@@ -800,5 +840,21 @@ PickItems_Update:
 	call Textbox
 	call Pick_CursorID
 	ld [wCurSpecies], a
+	ld a, [wPickMode]
+	cp PICK_MOVES
+	jr z, .move_description
 	decoord 1, 14
 	farjp PrintItemDescription
+
+.move_description
+	hlcoord 1, 14
+	predef_jump PrintMoveDescription
+
+.RerollString: db "SELECT: Reroll@"
+
+Pick_GetName:
+; de = the name of option ID [wNamedObjectIndex]: an item, or a move with PICK_MOVES
+	ld a, [wPickMode]
+	cp PICK_MOVES
+	jmp nz, GetItemName
+	jmp GetMoveName

@@ -1336,6 +1336,8 @@ ManageBoxes:
 	ld a, [wBillsPC_CursorPos]
 	cp $10
 	jr nc, .regular_right
+	call BillsPC_RunBoxOnly
+	jmp c, .loop
 	ld a, [wCurBox]
 	inc a
 	jr .new_box
@@ -1350,6 +1352,8 @@ ManageBoxes:
 	ld a, [wBillsPC_CursorPos]
 	cp $10
 	jr nc, .regular_left
+	call BillsPC_RunBoxOnly
+	jmp c, .loop
 	ld a, [wCurBox]
 	add NUM_BOXES - 1
 	; fallthrough
@@ -3574,3 +3578,8 @@ endr
 	reti
 ENDL
 BillsPC_LCDCode.End::
+
+BillsPC_RunBoxOnly:
+; carry in a Crystal Mirage run: the run box (box 1) is the only box shown
+	farcall MirageRunActive
+	ret

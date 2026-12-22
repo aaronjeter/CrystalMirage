@@ -1,0 +1,906 @@
+; Crystal Mirage's picks (M5, claude/roguelike-m5.md): the starter, and the item
+; picks at item nodes and after trainer stops.
+
+DEF STARTER_OFFERS EQU 3
+DEF STARTER_KEY EQU $53 ; the RUN stream's extra key byte for the starter draw
+DEF ITEM_PICK_OFFERS EQU 3
+DEF ITEM_PICK_KEY EQU $10    ; the NODE stream's extra key byte: an item node's pick
+DEF TRAINER_PICK_KEY EQU $20 ; a won trainer stop's pick
+
+MirageOfferStarters::
+; special: draws STARTER_OFFERS starters of different first types from MirageStarters
+; (the RUN stream, so a reload offers the same three) and shows them on the pick-one
+; screen (no cancel) at the stage 1 level.
+; out: wScriptVar = the chosen 8-bit species ID
+	ld b, RUN_STREAM_RUN
+	ld c, 0
+	ld d, 0
+	ld e, STARTER_KEY
+	call MirageSeedStream
+	; wStringBuffer1: the drawn table indexes
+	ld hl, wStringBuffer1
+	ld b, 0 ; drawn so far
+.draw
+	ld c, NUM_MIRAGE_STARTERS
+	call MirageRandomRange
+	ld e, a
+	call .Type
+	ld d, a
+	; a type already drawn draws again
+	push hl
+	ld hl, wStringBuffer1
+	ld c, b
+.check
+	ld a, c
+	and a
+	jr z, .new
+	ld a, [hli]
+	push de
+	call .Type
+	pop de
+	cp d
+	jr z, .again
+	dec c
+	jr .check
+.again
+	pop hl
+	jr .draw
+.new
+	pop hl
+	ld [hl], e
+	inc hl
+	inc b
+	ld a, b
+	cp STARTER_OFFERS
+	jr nz, .draw
+
+	; the options, each species ID locked as it is made
+	ld a, PICK_MONS
+	ld [wPickMode], a
+	ld a, STARTER_OFFERS
+	ld [wPickCount], a
+	ld c, 0
+.option
+	push bc
+	ld hl, wStringBuffer1
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	call .Entry
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	call GetPokemonIDFromIndex
+	ld d, a
+	ld a, [RunShape + RUN_STAGE_LEVEL] ; stage 1's level
+	ld e, a
+	pop bc
+	push bc
+	farcall Pick_SetOption
+	pop bc
+	inc c
+	ld a, c
+	cp STARTER_OFFERS
+	jr nz, .option
+	ld a, PICK_NO_CANCEL | PICK_RETURN_ID
+	ld [wPickFlags], a
+	farjp PickOneShow
+
+.Entry:
+; hl = MirageStarters entry a. Keeps bc and de.
+	push bc
+	ld hl, MirageStarters
+	ld bc, 3
+	rst AddNTimes
+	pop bc
+	ret
+
+.Type:
+; a = the first type of MirageStarters entry a. Keeps bc, de and hl.
+	push hl
+	call .Entry
+	inc hl
+	inc hl
+	ld a, [hl]
+	pop hl
+	ret
+
+
+; scratch while a pick is made (wStringBuffer1 holds the drawn 16-bit indexes)
+DEF wMiragePickFilter EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS"     ; TRUE: Evolution items only if usable
+DEF wMiragePickKind   EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 1" ; 0 item node, 1 trainer stop
+DEF wMiragePickTries  EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 2"
+	assert 2 * MAX_PICK_OPTIONS + 3 <= STRING_BUFFER_LENGTH
+DEF MIRAGE_PICK_TRIES EQU 32 ; draws before a pool gives up (a usable item may not exist)
+
+MirageItemPick::
+; special: the pick at an item node ([wScriptVar] = 0) or after a trainer stop is won (1),
+; from the NODE stream (the stage, the node; another key once the pick is rerolled), so a
+; node's offers stay the same. An item node offers ITEM_PICK_OFFERS from its theme (the
+; Moves theme: moves a party member can learn, taught at once); a trainer stop a
+; Recovery item, the boss type's booster item (a Utility item if the type has none) and
+; a Utility item. No cancel; Select rerolls once if the player has a Reroll Token.
+; out: wScriptVar = the chosen 8-bit item ID, given (a Reroll Token or Skip Ticket is
+; counted, not put in the Pack); MIRAGE_PICK_TAUGHT for a move; FALSE if the Pack had no room
+	ld a, [wScriptVar]
+	ld [wMiragePickKind], a
+.draw
+	call Mirage_PickSeed
+	ld a, PICK_ITEMS
+	ld [wPickMode], a
+	xor a
+	ld [wPickCount], a
+	ld [wMiragePickFilter], a
+	ld a, [wMiragePickKind]
+	and a
+	jr nz, .trainer
+
+	; an item node: its theme
+	call Mirage_CurrentNode
+	and $f
+	cp ITEM_THEME_MOVES
+	jr nz, .not_moves
+	call Mirage_MoveOffers
+	ld a, [wPickCount]
+	and a
+	jr nz, .show
+	ld a, PICK_ITEMS ; no move fits: Utility items
+	ld [wPickMode], a
+	ld a, MIRAGE_POOL_UTILITY
+	jr .fill
+.not_moves
+	ld c, MIRAGE_POOL_EVOLUTION
+	cp ITEM_THEME_EVOLUTION
+	jr z, .evolution
+	ld c, MIRAGE_POOL_TRICKSTER
+	cp ITEM_THEME_TRICKSTER
+	jr z, .got_pool
+	ld c, MIRAGE_POOL_RECOVERY
+	cp ITEM_THEME_RECOVERY
+	jr z, .got_pool
+	ld c, MIRAGE_POOL_POWER
+	cp ITEM_THEME_POWER
+	jr z, .got_pool
+	ld c, MIRAGE_POOL_UTILITY ; Utility, and Charm and Ability until they're built
+	jr .got_pool
+.evolution
+	ld a, TRUE
+	ld [wMiragePickFilter], a
+.got_pool
+	ld a, c
+	call Mirage_FillFromPool
+	xor a
+	ld [wMiragePickFilter], a
+	ld a, MIRAGE_POOL_UTILITY ; Evolution: the rest from Utility
+.fill
+	call Mirage_FillFromPool
+	jr .show
+
+.trainer
+	ld a, MIRAGE_POOL_RECOVERY
+	call Mirage_PoolPointer
+	call Mirage_DrawOne
+	call Mirage_BossBooster
+	call nc, Mirage_AddPickItem
+	ld a, MIRAGE_POOL_UTILITY
+	call Mirage_FillFromPool
+
+.show
+	call Mirage_SetOptions
+	ld a, PICK_NO_CANCEL | PICK_RETURN_ID
+	ld [wPickFlags], a
+	call Mirage_CanReroll
+	jr nc, .no_reroll
+	ld hl, wPickFlags
+	set PICK_REROLL_F, [hl]
+.no_reroll
+	farcall PickOneShow
+	ld a, [wScriptVar]
+	cp PICK_REROLLED
+	jr nz, .chosen
+	call Mirage_UseReroll
+	jmp .draw
+
+.chosen
+	ld a, [wPickMode]
+	cp PICK_MOVES
+	jr z, .teach
+	ld a, [wScriptVar]
+	call GetItemIndexFromID
+	ld de, REROLL_TOKEN
+	call Mirage_HLIsDE
+	ld de, wRerollTokens
+	jr z, .count
+	ld de, SKIP_TICKET
+	call Mirage_HLIsDE
+	ld de, wSkipTickets
+	jr z, .count
+	ld a, [wScriptVar]
+	ld [wCurItem], a
+	ld a, 1
+	ld [wItemQuantityChange], a
+	ld hl, wNumItems
+	call ReceiveItem
+	ret c
+	xor a ; FALSE
+	ld [wScriptVar], a
+	ret
+
+.count
+	ld h, d
+	ld l, e
+	call Mirage_ReadRun
+	inc a
+	ret z ; (255 at most)
+	jmp Mirage_WriteRun
+
+.teach
+	; the party menu until a party member learns it
+	ld a, [wScriptVar]
+	push af
+	farcall MoveTutorTeach
+	pop bc
+	ld a, [wScriptVar]
+	and a
+	ld a, b
+	ld [wScriptVar], a
+	jr nz, .teach
+	ld a, MIRAGE_PICK_TAUGHT
+	ld [wScriptVar], a
+	ret
+
+Mirage_PickSeed:
+; Seeds the NODE stream for this node's pick: the stage, the node, the kind's key (+1
+; once this node's pick was rerolled).
+	call Mirage_CurrentNode
+	ld d, e
+	call Mirage_RerollBit
+	ld e, ITEM_PICK_KEY
+	jr z, .key
+	inc e
+.key
+	ld a, [wMiragePickKind]
+	and a
+	jr z, .got_key
+	ld a, e
+	add TRAINER_PICK_KEY - ITEM_PICK_KEY
+	ld e, a
+.got_key
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	ld c, a
+	ld b, RUN_STREAM_NODE
+	jmp MirageSeedStream
+
+Mirage_RerollBit:
+; nz if this node's pick was rerolled (wRunRerolls: a bit per node index, columns 0-3).
+; hl = the byte, a = the bit's mask. Keeps de.
+	call Mirage_CurrentNode
+	ld a, e
+	ld hl, wRunRerolls
+	cp 8
+	jr c, .got_byte
+	inc hl
+	sub 8
+.got_byte
+	ld c, a
+	ld a, 1
+	inc c
+.shift
+	dec c
+	jr z, .got_mask
+	add a
+	jr .shift
+.got_mask
+	ld c, a
+	call Mirage_ReadRun
+	and c
+	ld a, c
+	ret
+
+Mirage_CanReroll:
+; carry if the player has a Reroll Token and this node's pick wasn't rerolled.
+	ld hl, wRerollTokens
+	call Mirage_ReadRun
+	and a
+	ret z
+	call Mirage_RerollBit
+	ret nz
+	scf
+	ret
+
+Mirage_UseReroll:
+; A Reroll Token is used on this node's pick.
+	call Mirage_RerollBit
+	ld c, a
+	call Mirage_ReadRun
+	or c
+	call Mirage_WriteRun
+	ld hl, wRerollTokens
+	call Mirage_ReadRun
+	dec a
+	jmp Mirage_WriteRun
+
+Mirage_SetOptions:
+; The drawn indexes in wStringBuffer1 become the options' 8-bit IDs (items, or moves
+; with PICK_MOVES), each locked as it is made.
+	ld c, 0
+.option
+	ld a, [wPickCount]
+	cp c
+	ret z
+	ld hl, wStringBuffer1
+	ld a, c
+	add a
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	push bc
+	ld a, [wPickMode]
+	cp PICK_MOVES
+	jr z, .move
+	call GetItemIDFromIndex
+	jr .got_id
+.move
+	call GetMoveIDFromIndex
+.got_id
+	pop bc
+	ld d, a
+	ld e, 0
+	push bc
+	farcall Pick_SetOption
+	pop bc
+	inc c
+	jr .option
+
+Mirage_PoolPointer:
+; hl = item pool a (MIRAGE_POOL_*) for the stage band. Keeps b.
+	push bc
+	ld c, a
+	push bc
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	pop bc
+	ld a, c
+	add a
+	add c ; * 3 bands
+	assert BAND_LATE == 2
+	add [hl]
+	add a
+	ld hl, MirageItemPools
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	pop bc
+	ret
+
+Mirage_FillFromPool:
+; Draws from item pool a until there are ITEM_PICK_OFFERS options or MIRAGE_PICK_TRIES
+; draws are spent.
+	call Mirage_PoolPointer
+	ld a, MIRAGE_PICK_TRIES
+	ld [wMiragePickTries], a
+.loop
+	ld a, [wPickCount]
+	cp ITEM_PICK_OFFERS
+	ret nc
+	ld a, [wMiragePickTries]
+	and a
+	ret z
+	dec a
+	ld [wMiragePickTries], a
+	call Mirage_DrawPoolItem
+	jr .loop
+
+Mirage_DrawOne:
+; Draws from pool hl until one item is added.
+	call Mirage_DrawPoolItem
+	jr nc, Mirage_DrawOne
+	ret
+
+Mirage_DrawPoolItem:
+; Draws an item from pool hl (db count, dw indexes) and adds it as the next option
+; (Mirage_TryAddItem). Carry if added. Keeps hl.
+	push hl
+	ld c, [hl]
+	call MirageRandomRange
+	inc hl
+	add a
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	call Mirage_TryAddItem
+	pop hl
+	ret
+
+Mirage_TryAddItem:
+; Adds item de as the next option (Mirage_AddPickItem); MIRAGE_MEGA_SLOT is a Mega stone
+; someone can use. Carry if added; no carry for a repeat, an item nobody can use
+; (Mirage_ItemUsable), or a Revive classic turned down.
+	ld a, d
+	and e
+	inc a
+	jr nz, .not_mega
+	call Mirage_MegaStone
+	ret nc
+	ld d, h
+	ld e, l
+.not_mega
+	call Mirage_ItemUsable
+	ret nc
+	; classic draws Revives at half odds
+	ld hl, REVIVE
+	call Mirage_HLIsDE
+	jr z, .revive
+	ld hl, MAX_REVIVE
+	call Mirage_HLIsDE
+	jr nz, .add
+.revive
+	push de
+	ld hl, wRunFlags
+	call Mirage_ReadRun
+	pop de
+	bit RUN_CLASSIC_F, a
+	jr z, .add
+	call MirageRandom
+	rrca
+	ccf
+	ret nc
+.add
+	ld h, d
+	ld l, e
+	jmp Mirage_AddPickItem
+
+Mirage_HLIsDE:
+; z if hl = de. Keeps bc, de and hl.
+	ld a, h
+	cp d
+	ret nz
+	ld a, l
+	cp e
+	ret
+
+Mirage_AddPickItem:
+; Adds 16-bit index hl as the next option (in wStringBuffer1) unless it's already one.
+; Carry if added.
+	ld a, [wPickCount]
+	ld c, a
+	ld de, wStringBuffer1
+.check
+	ld a, c
+	and a
+	jr z, .new
+	ld a, [de]
+	inc de
+	cp l
+	ld a, [de]
+	inc de
+	jr nz, .next
+	cp h
+	ret z ; a repeat (no carry)
+.next
+	dec c
+	jr .check
+.new
+	ld a, l
+	ld [de], a
+	inc de
+	ld a, h
+	ld [de], a
+	ld hl, wPickCount
+	inc [hl]
+	scf
+	ret
+
+Mirage_ItemUsable:
+; carry if item de may be offered: an item for some species only (a Mega stone, Light
+; Ball, Thick Club; an evolution item when wMiragePickFilter is TRUE) needs a party
+; Pokémon it works for. Keeps de.
+	ld hl, MirageItemUsers
+.users
+	ld a, [hli]
+	ld c, a
+	ld a, [hli]
+	ld b, a
+	or c
+	jr z, .not_users
+	ld a, c
+	cp e
+	jr nz, .skip_users
+	ld a, b
+	cp d
+	jr z, .users_found
+.skip_users
+	ld a, [hli]
+	or [hl]
+	inc hl
+	jr nz, .skip_users
+	jr .users
+.users_found
+	; hl = its species (dw, 0-ended): one of them in the party
+	ld a, [hli]
+	ld c, a
+	ld a, [hli]
+	ld b, a
+	or c
+	ret z ; none (no carry)
+	push hl
+	call Mirage_PartyHasIndex
+	pop hl
+	jr nc, .users_found
+	ret
+
+.not_users
+	ld hl, MirageMegaStones
+.mega
+	ld a, [hli]
+	ld c, a
+	ld a, [hli]
+	ld b, a
+	or c
+	jr z, .not_mega
+	ld a, c
+	cp e
+	jr nz, .mega
+	ld a, b
+	cp d
+	jr nz, .mega
+	jr Mirage_PartyCanEvolveWith
+.not_mega
+	ld a, [wMiragePickFilter]
+	and a
+	jr z, .ok
+	ld hl, EVERSTONE
+	call Mirage_HLIsDE
+	jr nz, Mirage_PartyCanEvolveWith
+.ok
+	scf
+	ret
+
+Mirage_PartyHasIndex:
+; carry if a party Pokémon is species bc (a 16-bit index). Keeps de.
+	push de
+	ld hl, wPartySpecies
+.loop
+	ld a, [hli]
+	cp -1
+	jr z, .no
+	push hl
+	push bc
+	call GetPokemonIndexFromID
+	pop bc
+	ld a, h
+	cp b
+	jr nz, .next
+	ld a, l
+	cp c
+	jr z, .yes
+.next
+	pop hl
+	jr .loop
+.yes
+	pop hl
+	pop de
+	scf
+	ret
+.no
+	pop de
+	and a
+	ret
+
+Mirage_PartyCanEvolveWith:
+; carry if a party Pokémon evolves with item de (its EVOLVE_ITEM entries; Mega stones
+; are listed so too). Keeps de.
+	ld hl, wPartySpecies
+.mon
+	ld a, [hli]
+	cp -1
+	jr z, .no
+	push hl
+	push de
+	call GetPokemonIndexFromID
+	ld b, h
+	ld c, l
+	ld hl, EvosAttacksPointers
+	ld a, BANK(EvosAttacksPointers)
+	call LoadDoubleIndirectPointer
+	ld b, a
+	pop de
+.entry
+	ld a, b
+	call GetFarByte
+	inc hl
+	and a
+	jr z, .next_mon
+	cp EVOLVE_ITEM
+	jr z, .item
+	cp EVOLVE_LEVEL
+	jr z, .skip_3
+	cp EVOLVE_HAPPINESS
+	jr z, .skip_3
+	inc hl ; EVOLVE_TRADE, EVOLVE_STAT: 4 bytes
+.skip_3
+	inc hl
+	inc hl
+	inc hl
+	jr .entry
+.item
+	ld a, b
+	call GetFarByte
+	inc hl
+	cp e
+	jr nz, .not_it
+	ld a, b
+	call GetFarByte
+	cp d
+	jr z, .yes
+.not_it
+	inc hl
+	inc hl
+	inc hl
+	jr .entry
+.next_mon
+	pop hl
+	jr .mon
+.yes
+	pop hl
+	scf
+	ret
+.no
+	and a
+	ret
+
+Mirage_MegaStone:
+; From MEGA_PICK_STAGE: hl = a Mega stone a party Pokémon can use (the first from a
+; random start in MirageMegaStones), carry; none: no carry.
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	cp MEGA_PICK_STAGE
+	ccf
+	ret nc
+	ld c, NUM_MIRAGE_MEGA_STONES
+	call MirageRandomRange
+	ld b, NUM_MIRAGE_MEGA_STONES
+.try
+	push af
+	push bc
+	ld hl, MirageMegaStones
+	add a
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	call Mirage_PartyCanEvolveWith
+	pop bc
+	jr c, .found
+	pop af
+	inc a
+	cp NUM_MIRAGE_MEGA_STONES
+	jr c, .next
+	xor a
+.next
+	dec b
+	jr nz, .try
+	and a
+	ret
+.found
+	pop af
+	ld h, d
+	ld l, e
+	scf
+	ret
+
+Mirage_MoveOffers:
+; The Moves theme: up to ITEM_PICK_OFFERS different moves from the stage band's list
+; (MirageMovePools) that a party Pokémon can learn (CanLearnTMHMMove), as PICK_MOVES
+; options' indexes in wStringBuffer1.
+	ld a, PICK_MOVES
+	ld [wPickMode], a
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld a, [hl]
+	add a
+	ld hl, MirageMovePools
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, MIRAGE_PICK_TRIES
+	ld [wMiragePickTries], a
+.loop
+	ld a, [wPickCount]
+	cp ITEM_PICK_OFFERS
+	ret nc
+	ld a, [wMiragePickTries]
+	and a
+	ret z
+	dec a
+	ld [wMiragePickTries], a
+	push hl
+	ld c, [hl]
+	call MirageRandomRange
+	inc hl
+	add a
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	push hl
+	call GetMoveIDFromIndex
+	ld [wPutativeTMHMMove], a
+	call Mirage_PartyCanLearn
+	pop hl
+	call c, Mirage_AddPickItem
+	pop hl
+	jr .loop
+
+Mirage_PartyCanLearn:
+; carry if a party Pokémon can learn move [wPutativeTMHMMove].
+	ld hl, wPartySpecies
+.loop
+	ld a, [hli]
+	cp -1
+	jr z, .no
+	push hl
+	ld [wCurPartySpecies], a
+	predef CanLearnTMHMMove
+	pop hl
+	ld a, c
+	and a
+	jr z, .loop
+	scf
+	ret
+.no
+	and a
+	ret
+
+Mirage_BossBooster:
+; hl = the item that boosts the stage boss's type (MirageBoosterItems); carry if the
+; type has none.
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	dec a
+	ld hl, wRunBossTypes
+	call Gen_AddAToHL
+	call Mirage_ReadStage
+	ld c, a
+	ld hl, MirageBoosterItems
+.find
+	ld a, [hli]
+	cp -1
+	jr z, .none
+	cp c
+	jr z, .found
+	inc hl
+	inc hl
+	jr .find
+.found
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	and a
+	ret
+.none
+	scf
+	ret
+
+MirageCanSkip::
+; special: wScriptVar = TRUE if the player has a Skip Ticket (the node just chosen can be
+; skipped; bosses can't).
+	ld hl, wSkipTickets
+	call Mirage_ReadRun
+	and a
+	jr z, .no
+	ld a, TRUE
+.no
+	ld [wScriptVar], a
+	ret
+
+MirageUseSkipTicket::
+; special: a Skip Ticket is used (the node chosen counts as done).
+	ld hl, wSkipTickets
+	call Mirage_ReadRun
+	dec a
+	jmp Mirage_WriteRun
+
+MirageOpenBox::
+; A run's Mystery Box (c = 0: a random item from the Recovery, Power or Utility pool one
+; band on; Late stays Late) or Gorgeous Box (c = 1: one of the rare items, listed once at
+; the end of its pool (MiragePoolRares), of the stage band). The item is given.
+; out: wPickCount = 1 if one was given (its name in wStringBuffer1, its index in
+; wStringBuffer2), else 0
+	xor a
+	ld [wPickCount], a
+	ld [wMiragePickFilter], a
+	ld b, MIRAGE_PICK_TRIES
+.draw
+	push bc
+	push bc
+	ld c, MIRAGE_POOL_UTILITY + 1
+	call MirageRandomRange
+	ld e, a ; the pool
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld d, [hl] ; the band
+	pop bc
+	ld a, c
+	and a
+	jr nz, .got_band
+	ld a, d
+	cp BAND_LATE
+	jr z, .got_band
+	inc d
+.got_band
+	ld a, e
+	add a
+	add e ; * 3 bands
+	add d
+	ld e, a ; the list's number
+	add a
+	ld hl, MirageItemPools
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, c
+	and a
+	jr nz, .rare
+	call Mirage_DrawPoolItem
+	jr .drawn
+
+.rare
+	; a Gorgeous Box: one of the list's last (rare) entries
+	push hl
+	ld a, e
+	ld hl, MiragePoolRares
+	call Gen_AddAToHL
+	ld c, [hl]
+	pop hl
+	ld a, c
+	and a
+	jr z, .drawn ; none (no carry)
+	call MirageRandomRange
+	ld b, a
+	ld a, [hl] ; the list's length
+	sub c
+	add b
+	inc hl
+	add a
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	call Mirage_TryAddItem
+.drawn
+	pop bc
+	jr c, .give
+	dec b
+	jr nz, .draw
+	ret
+
+.give
+	ld hl, wStringBuffer1
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, l
+	ld [wStringBuffer2], a
+	ld a, h
+	ld [wStringBuffer2 + 1], a
+	call GetItemIDFromIndex
+	ld [wCurItem], a
+	ld [wNamedObjectIndex], a
+	ld a, 1
+	ld [wItemQuantityChange], a
+	ld hl, wNumItems
+	call ReceiveItem
+	jmp GetItemName
+
+INCLUDE "game/data/run/starters.asm"
+INCLUDE "game/data/run/item_pools.asm"
