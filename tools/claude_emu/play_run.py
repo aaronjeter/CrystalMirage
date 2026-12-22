@@ -132,7 +132,7 @@ def play(seed):
         advance(g, lambda x: not x.rd('wScriptRunning') and not x.in_battle()); taught[0] = False
         loop.farsjump(g, 'MirageStopExitScript'); g.frames(200); g.press('A', after=200)
     else:
-        loop.start_run(g, classic=seed % 2 == 1)
+        loop.start_run(g, classic=seed % 2 == 1, alone=False)
     advance(g, loop.at_menu)
     stage, start, trail, rows = g.rd('wRunStage'), clock[0], [], []
     while True:
@@ -162,6 +162,12 @@ def play(seed):
         if VERBOSE: print('   ', clock[0], trail[-1], flat(g)[:60], flush=True)
         g.press('A', after=60)
         if kind == 7: continue
+        if kind == 3:  # its pick, on the node map
+            incompatible[0], taught[0] = 0, True
+            advance(g, lambda x: picks.pick_shown(x) and x.rd('wPickCount') or loop.at_menu(x), 20)
+            if not loop.at_menu(g): seen['pick', g.rd('wPickMode')] = seen.get(('pick', g.rd('wPickMode')), 0) + 1
+            advance(g, loop.at_menu); taught[0] = False
+            continue
         here = lambda x: loop.where(x) != loop.NODE_MAP and not x.rd('wScriptRunning')
         if kind == 6: continue
         if not advance(g, here, 60): problems.append(f'stage {stage}: never reached the {KINDS[kind]} stop: {flat(g)}'); return rows
@@ -184,11 +190,9 @@ def play(seed):
                         if g.in_battle(): break
                         g.press('A', after=20)
                     advance(g, idle)
-        elif kind in (3, 4, 8):
-            incompatible[0], taught[0] = 0, True
+        elif kind in (4, 8):
             g.wr('hLastTalked', 3); loop.farsjump(g, 'MirageStopNpcScript'); g.frames(60)
-            if kind == 3: seen['pick', g.rd('wPickMode')] = seen.get(('pick', g.rd('wPickMode')), 0) + 1
-            advance(g, idle); taught[0] = False
+            advance(g, idle)
         if kind == 5:
             loop.leave_stop(g)
         else:

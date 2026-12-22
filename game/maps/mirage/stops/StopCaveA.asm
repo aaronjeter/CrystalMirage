@@ -1,6 +1,6 @@
 ; A Crystal Mirage stop (cave theme), drafted from LBC's SilverPass.
 ; The objects are the same on every stop map (game/maps/mirage/stops/StopCommon.asm):
-; two trainers, an item, event or pact stand-in, and Mew at the way out.
+; two trainers, an event or pact stand-in, and Mew at the way out.
 
 StopCaveA_MapScripts:
 	def_scene_scripts

@@ -1,6 +1,6 @@
 ; A Crystal Mirage stop (coast theme), drafted from LBC's Route103.
 ; The objects are the same on every stop map (game/maps/mirage/stops/StopCommon.asm):
-; two trainers, an item, event or pact stand-in, and Mew at the way out.
+; two trainers, an event or pact stand-in, and Mew at the way out.
 
 StopCoastA_MapScripts:
 	def_scene_scripts

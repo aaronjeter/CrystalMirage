@@ -55,7 +55,7 @@ MirageEnterStop::
 
 MirageStopSetup::
 ; special (a stop map's objects callback): shows the objects the node needs: a trainer
-; stop's trainers (two from STOP_TWO_TRAINERS_STAGE), an item, event or pact node's
+; stop's trainers (two from STOP_TWO_TRAINERS_STAGE), an event or pact node's
 ; stand-in; and sets their sprites.
 	ld de, EVENT_STOP_TRAINER_1_GONE
 	call .Hide
@@ -68,9 +68,6 @@ MirageStopSetup::
 	and $f
 	cp NODE_TRAINER
 	jr z, .trainers
-	ld b, SPRITE_POKE_BALL
-	cp NODE_ITEM
-	jr z, .npc
 	ld b, SPRITE_SAGE
 	cp NODE_EVENT
 	jr z, .npc

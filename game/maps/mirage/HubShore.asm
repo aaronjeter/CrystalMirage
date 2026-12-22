@@ -57,8 +57,18 @@ HubShoreCelebiScript:
 	special MirageStartRun
 	writetext HubShoreCelebiPartnerText
 	promptbutton
+	setval 0
 	special MirageOfferStarters
 	givepoke 0, 10 ; the species in wScriptVar, at the stage 1 level
+	setval 1
+	special MirageOfferStarters
+	givepoke 0, 10
+	setval 2
+	special MirageOfferStarters
+	givepoke 0, 10
+	setval 3
+	special MirageOfferStarters
+	givepoke 0, 10
 	writetext HubShoreCelebiOffYouGoText
 	waitbutton
 	closetext
@@ -127,9 +137,9 @@ HubShoreCelebiModeText:
 	done
 
 HubShoreCelebiPartnerText:
-	text "Celebi: Here's a"
-	line "partner for the"
-	cont "run!"
+	text "Celebi: Choose"
+	line "four partners for"
+	cont "the run!"
 	done
 
 HubShoreCelebiOffYouGoText:

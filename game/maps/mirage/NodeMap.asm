@@ -13,7 +13,8 @@ NodeMapScreenScene:
 	end
 
 NodeMapScreenScript:
-; The node map (a list menu until M3). A node leads to its stop (MirageEnterStop); a
+; The node map (a list menu until M3). A node leads to its stop (MirageEnterStop), an
+; item node to its pick; a
 ; wild boss to the placeholder stop until M6. The map is a saved place, so Continue after a
 ; checkpoint comes back here; the stage's map is rebuilt from the seed.
 	special MirageBuildStage
@@ -47,8 +48,16 @@ NodeMapScreenScript:
 	special MirageNodeName
 	closetext
 	ifequal NODE_WILD_BOSS, .WildBoss
+	ifequal NODE_ITEM, .Item
 	special MirageEnterStop
 	end
+
+.Item:
+; an item node has no stop: its pick, then the next nodes
+	setval 0
+	special MirageItemPick
+	farscall MiragePickGotScript
+	sjump .Menu
 
 .WildBoss:
 	warp STOP_PLACEHOLDER, 9, 9

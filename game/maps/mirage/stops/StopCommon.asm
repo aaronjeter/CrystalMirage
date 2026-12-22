@@ -1,5 +1,5 @@
 ; The scripts every Crystal Mirage stop map shares (engine/events/mirage_stops.asm).
-; A stop map's objects, in order: two trainers, an item, event or pact stand-in, and
+; A stop map's objects, in order: two trainers, an event or pact stand-in, and
 ; Mew at the way out. MirageStopSetup shows the ones the node needs.
 
 MirageStopObjectsCallback:
@@ -42,17 +42,8 @@ MirageStopTrainerScript:
 MirageStopNpcScript:
 	faceplayer
 	special MirageNodeName
-	ifequal NODE_ITEM, .Item
 	ifequal NODE_EVENT, .Event
 	jumptext MirageStopPactText
-
-.Item:
-	setval 0
-	special MirageItemPick
-	iffalse MiragePickGotScript
-	setevent EVENT_STOP_NPC_GONE
-	disappear LAST_TALKED
-	sjump MiragePickGotScript
 
 .Event:
 	jumptext MirageStopEventText
@@ -174,7 +165,8 @@ MiragePickAbilityText:
 
 MiragePickNoRoomText:
 	text "The Pack is full."
-	line "It was left here."
+	line "It was left"
+	cont "behind."
 	done
 
 MirageStopEventText:

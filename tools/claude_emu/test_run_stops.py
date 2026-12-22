@@ -33,7 +33,7 @@ ROM, SYM, STATE = sys.argv[1:4]
 RESULTS = []
 CSE = __file__.rsplit('/tools/', 1)[0]
 
-NODE_WILD, NODE_TRAINER, NODE_ITEM, NODE_CENTER = 1, 2, 3, 5
+NODE_WILD, NODE_TRAINER, NODE_ITEM, NODE_EVENT, NODE_CENTER = 1, 2, 3, 4, 5
 NODE_MAP, HUB = 3, 2
 MAP_FIRST_STOP, MAP_STOP_CENTER = 5, 21
 TRIAL_BALL_LOW = 0x0C  # TRIAL_BALL - FIRST_BALL_ITEM
@@ -214,9 +214,10 @@ def fight(g, win):
         g.frames(10)
 
     def pre(gg):
-        if win:
+        if win:  # (999 HP: a stage 1 starter can fall to one hit)
             gg.wr('wEnemyMonHP', [0, 1])
-            gg.wr('wBattleMonHP', gg.rd('wBattleMonMaxHP', 2))
+            gg.wr('wBattleMonMaxHP', [3, 0xe7])
+            gg.wr('wBattleMonHP', [3, 0xe7])
         else:
             gg.wr('wBattleMonHP', [0, 1])
             gg.wr('wEnemyMonHP', gg.rd('wEnemyMonMaxHP', 2))
@@ -372,24 +373,25 @@ def main():
     t = throw_trial_ball(g)
     check('a second catch at the stop is refused', 'one' in t and g.rd('wPartyCount') == 2, t[-80:])
 
-    # an item node: its stand-in, no trainers, no spawns; Mew lets the player leave
+    # an item node has no stop: its pick on the node map, then the next column
     g.load(menu)
     take(g, NODE_ITEM)
+    t = texts(g, 6)  # the pick: its first item, Yes, then the "took" text
+    loop.to_menu(g, limit=10)
+    check('an item node gives its pick on the node map, then the next column',
+          'took' in t and g.rd('wMapNumber') == NODE_MAP and loop.at_menu(g)
+          and loop.choices(g)[0] == loop.expected_choices(g), (t[-60:], g.rd('wMapNumber')))
+
+    # an event stop: its stand-in, no trainers, no spawns; Mew lets the player leave
+    g.load(menu)
+    take(g, NODE_EVENT)
     n = 0
     for _ in range(6):
         g.frames(60)
         n = max(n, spawns(g))
-    check('an item stop: its stand-in only, no spawns',
+    check('an event stop: its stand-in only, no spawns',
           shown(g, 3) and not shown(g, 1) and not shown(g, 2) and n == 0,
           (shown(g, 1), shown(g, 2), shown(g, 3), n))
-    g.wr('hLastTalked', 3)
-    farsjump(g, 'MirageStopNpcScript')
-    t = texts(g, 6)  # the pick (M5): its first item, Yes, then the "took" text
-    for _ in range(20):
-        if not g.rd('wScriptRunning'):
-            break
-        g.press('A', after=40)
-    check('the stand-in gives an item pick, then goes', 'took' in t and not shown(g, 3), t[-60:])
     farsjump(g, 'MirageStopExitScript')
     for _ in range(30):
         if 'Yes' in g.screen_text():
@@ -487,7 +489,7 @@ def main():
 
     # every stop map's weather
     g.load(menu)
-    take(g, NODE_ITEM)
+    take(g, NODE_EVENT)
     weathers = rom_at(g, 'MirageStopWeathers', 8)
     pairs = rom_at(g, 'BossTypeThemes', 64)
     themes = ('FOREST', 'MEADOW', 'COAST', 'CAVE', 'VOLCANO', 'SNOWFIELD', 'RUINS', 'PEAK')

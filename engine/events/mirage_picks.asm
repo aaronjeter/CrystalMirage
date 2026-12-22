@@ -9,63 +9,70 @@ DEF TRAINER_PICK_KEY EQU $20 ; a won trainer stop's pick
 DEF BOSS_PICK_KEY EQU $30    ; a beaten boss's Power pick
 
 MirageOfferStarters::
-; special: draws STARTER_OFFERS starters of different first types from MirageStarters
-; (the RUN stream, so a reload offers the same three) and shows them on the pick-one
-; screen (no cancel) at the stage 1 level.
+; special: pick [wScriptVar] + 1 of a run's starters (0: the first): STARTER_OFFERS
+; starters from MirageStarters on the pick-one screen (no cancel), at the stage 1 level.
+; Each has a different first type, none was offered at an earlier pick, and none has the
+; first type of a starter chosen before (the party, in order). All the offers so far are
+; drawn again from the RUN stream, so a run's offers follow from its seed and the choices
+; made.
 ; out: wScriptVar = the chosen 8-bit species ID
+	ld a, [wScriptVar]
+	inc a
+	ld c, a
+	assert STARTER_OFFERS == 3
+	add a
+	add c
+	ld [wStringBuffer2 + 2], a ; the offers to draw
+	xor a
+	ld [wStringBuffer2], a ; the pick being drawn
+	ld [wStringBuffer2 + 1], a ; its first offer
 	ld b, RUN_STREAM_RUN
 	ld c, 0
 	ld d, 0
 	ld e, STARTER_KEY
 	call MirageSeedStream
-	; wStringBuffer1: the drawn table indexes
-	ld hl, wStringBuffer1
-	ld b, 0 ; drawn so far
+	ld b, 0 ; drawn so far (wStringBuffer1: their table indexes)
 .draw
 	ld c, NUM_MIRAGE_STARTERS
 	call MirageRandomRange
 	ld e, a
 	call .Type
 	ld d, a
-	; a type already drawn draws again
-	push hl
+	call .CanOffer
+	jr c, .draw
 	ld hl, wStringBuffer1
-	ld c, b
-.check
-	ld a, c
-	and a
-	jr z, .new
-	ld a, [hli]
-	push de
-	call .Type
-	pop de
-	cp d
-	jr z, .again
-	dec c
-	jr .check
-.again
-	pop hl
-	jr .draw
-.new
-	pop hl
-	ld [hl], e
-	inc hl
-	inc b
 	ld a, b
-	cp STARTER_OFFERS
+	call Gen_AddAToHL
+	ld [hl], e
+	inc b
+	; after a pick's last offer, the next pick's
+	ld a, [wStringBuffer2 + 1]
+	add STARTER_OFFERS
+	cp b
+	jr nz, .same_pick
+	ld [wStringBuffer2 + 1], a
+	ld hl, wStringBuffer2
+	inc [hl]
+.same_pick
+	ld a, [wStringBuffer2 + 2]
+	cp b
 	jr nz, .draw
 
-	; the options, each species ID locked as it is made
+	; the options (the last STARTER_OFFERS drawn), each species ID locked as it is made
 	ld a, PICK_MONS
 	ld [wPickMode], a
 	ld a, STARTER_OFFERS
 	ld [wPickCount], a
+	ld a, b
+	sub STARTER_OFFERS
+	ld b, a
 	ld c, 0
 .option
 	push bc
+	ld a, b
+	add c
 	ld hl, wStringBuffer1
-	ld b, 0
-	add hl, bc
+	call Gen_AddAToHL
 	ld a, [hl]
 	call .Entry
 	ld a, [hli]
@@ -86,6 +93,57 @@ MirageOfferStarters::
 	ld a, PICK_NO_CANCEL | PICK_RETURN_ID
 	ld [wPickFlags], a
 	farjp PickOneShow
+
+.CanOffer:
+; carry if MirageStarters entry e (its first type in d) can't be offered now, with b
+; offers drawn. Keeps b and de.
+	ld hl, wStringBuffer1
+	ld c, 0
+.offered
+	ld a, c
+	cp b
+	jr z, .chosen
+	ld a, [hli]
+	cp e
+	jr z, .no
+	; one of this pick's offers: another type
+	ld a, [wStringBuffer2 + 1]
+	dec a
+	cp c
+	jr nc, .next_offered
+	dec hl
+	ld a, [hli]
+	call .Type
+	cp d
+	jr z, .no
+.next_offered
+	inc c
+	jr .offered
+
+.chosen
+	ld a, [wStringBuffer2]
+	and a
+	ret z
+	ld c, a
+	ld hl, wPartySpecies
+.chosen_loop
+	ld a, [hli]
+	cp -1
+	jr z, .yes
+	ld [wCurSpecies], a
+	call GetBaseData
+	ld a, [wBaseType1]
+	cp d
+	jr z, .no
+	dec c
+	jr nz, .chosen_loop
+.yes
+	and a
+	ret
+
+.no
+	scf
+	ret
 
 .Entry:
 ; hl = MirageStarters entry a. Keeps bc and de.

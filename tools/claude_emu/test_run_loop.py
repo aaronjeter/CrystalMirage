@@ -74,7 +74,15 @@ def expected_choices(g):
     return [((pos & 7) + 1) * 4 + t for t in range(4) if edges[i] >> t & 1]
 
 
-def start_run(g, classic):
+def lone(g):
+    """Leaves the first starter alone in the party (most suites count on a party of one)."""
+    g.wr('wPartyCount', 1)
+    g.wr('wPartySpecies+1', 0xff)
+
+
+def start_run(g, classic, alone=True):
+    """Starts a run from Celebi, taking the first of each starter pick. alone: only the first
+    starter is kept."""
     g.run_script('TestScript:\n\twarp HUB_SHORE, 10, 7\n\tend\n')
     g.frames(200)
     g.press('U', hold=3, after=30)
@@ -83,7 +91,7 @@ def start_run(g, classic):
     if classic:
         g.press('D', after=20)
     g.press('A', after=150)
-    for _ in range(25):
+    for _ in range(80):
         if where(g) == NODE_MAP:
             break
         if 'nickname' in g.screen_text().lower():
@@ -91,6 +99,8 @@ def start_run(g, classic):
         else:
             g.press('A', after=90)
     g.frames(200)
+    if alone:
+        lone(g)
 
 
 def farsjump(g, label):
@@ -157,10 +167,11 @@ def boot_continue(path):
 def main():
     g = H(ROM, None, SYM)
     g.load(STATE)
-    start_run(g, classic=True)
-    check('classic run started on the node map with the starter',
-          where(g) == NODE_MAP and g.rd('wRunFlags') == RUN_ACTIVE | RUN_CLASSIC and g.rd('wPartyCount') == 1,
+    start_run(g, classic=True, alone=False)
+    check('classic run started on the node map with the four starters',
+          where(g) == NODE_MAP and g.rd('wRunFlags') == RUN_ACTIVE | RUN_CLASSIC and g.rd('wPartyCount') == 4,
           (where(g), g.rd('wRunFlags'), g.rd('wPartyCount')))
+    lone(g)
     types = g.rd('wRunBossTypes', 8)
     check('the run rolls are made (8 different boss types)', len(set(types)) == 8 and 0xff not in types, types)
     check('the start checkpoint text shows', 'remember' in g.screen_text())
@@ -227,7 +238,8 @@ def main():
     check('the Champion won the run: back on the hub, run over, a classic win counted',
           where(g) == HUB and not g.rd('wRunFlags') & RUN_ACTIVE
           and g.rd(f'wMetaCounters+{META_WINS_CLASSIC}') == 1,
-          (where(g), g.rd('wRunFlags'), g.rd('wMetaCounters', 2), steps))
+          (where(g), g.rd('wRunFlags'), g.rd('wMetaCounters', 2), steps, g.rd('wBattleResult'),
+           g.rd('wPartyMon1Moves', 4), g.rd('wPartyMon1PP', 4)))
     with open('won.sav', 'wb') as f:
         f.write(bytes(g.cart_ram()))
     h = boot_continue('won.sav')

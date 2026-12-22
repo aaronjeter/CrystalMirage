@@ -1,5 +1,6 @@
-; The starters Celebi offers (roguelike.md, base pool): 3 of them at a run's start,
-; each of a different first type. The unlockable and challenge lists come in M8.
+; The starters Celebi offers (roguelike.md, base pool): a run starts with four picks of one
+; from 3 (MirageOfferStarters), each offer of a different first type (the species' own
+; first type, as in its base data). The unlockable and challenge lists come in M8.
 
 MACRO starter
 ; species, its first type

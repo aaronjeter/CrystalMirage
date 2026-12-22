@@ -1,7 +1,8 @@
 """Crystal Mirage's picks (M5, claude/roguelike-m5.md), session 1.
 
 Checks that:
-  - Celebi offers 3 starters from MirageStarters, of 3 different first types, the same
+  - Celebi offers 3 starters from MirageStarters four times, each time of 3 different first
+    types, none offered twice, none of a type chosen before; the four chosen join; the same
     three for the same seed; the one chosen joins at the stage 1 level;
   - an item node's stand-in opens a pick of 3 different items from its theme's pool for
     the stage band (Recovery, Power, Utility), the same three every time; the chosen
@@ -25,7 +26,7 @@ import test_run_stops as stops
 from test_run_stops import asm, check, rom_at, rom_word, word_at, RAW, take, shown, fight, farsjump
 
 ROM, SYM, STATE = sys.argv[1:4]
-NODE_TRAINER, NODE_ITEM = 2, 3
+NODE_TRAINER, NODE_ITEM, NODE_EVENT = 2, 3, 4
 THEME_RECOVERY, THEME_EVOLUTION, THEME_POWER, THEME_UTILITY, THEME_MOVES, THEME_TRICKSTER = 0, 1, 2, 3, 4, 7
 POOL_OF_THEME = {THEME_RECOVERY: 0, THEME_POWER: 1, THEME_UTILITY: 2}
 POOL_EVOLUTION, POOL_TRICKSTER = 3, 4
@@ -77,7 +78,22 @@ def choose(g, right=0):
     g.press('A', hold=2, after=120)  # Is this OK? Yes
 
 
+POCKETS = ('wNumBalls', 'wNumBerries', 'wNumHeldItems', 'wNumItems', 'wNumMedicine', 'wNumTrainingItems',
+           'wNumTreasures')
+
+
+def pack_count(g):
+    """The items in the Pack's pockets but the key items', quantities added (read from RAM: a
+    script may be running)."""
+    total = 0
+    for p in POCKETS:
+        n = g.rd(p)
+        total += sum(g.rd(f'{p}+1', 2 * n)[1::2]) if n else 0
+    return total
+
+
 def has_item(g, idx):
+    """Whether the Pack holds the item. Only with no script running (asm)."""
     asm(g, f'\tld hl, {idx}\n\tcall GetItemIDFromIndex\n\tld [wCurItem], a\n\tld hl, wNumItems\n'
            '\tcall CheckItem\n\tld a, 0\n\tjr nc, .no\n\tinc a\n.no\n\tld [wStringBuffer5], a\n',
         calls=('GetItemIDFromIndex', 'CheckItem'), labels=('wCurItem', 'wNumItems', 'wStringBuffer5'))
@@ -93,16 +109,15 @@ def start_to_pick(g):
     g.press('D', after=20)   # classic
     g.press('A', after=150)
     for _ in range(25):
-        if pick_shown(g):
+        if pick_shown(g) and g.rd('wPickCount'):  # (Celebi's text says "Choose" too)
             break
         g.press('A', after=90)
     g.frames(60)
 
 
 def item_node(g, theme):
+    """From the node menu: an item node of the theme, whose pick opens on the node map."""
     take(g, NODE_ITEM, theme)
-    g.wr('hLastTalked', 3)
-    farsjump(g, 'MirageStopNpcScript')
     for _ in range(40):
         if pick_shown(g):
             break
@@ -117,18 +132,32 @@ def main():
     # the starter
     start_to_pick(g)
     table = starters(g)
-    offer = starter_offer = indexes(g, 'mon')
-    types = [table.get(s) for s in offer]
-    check('Celebi offers 3 starters from the table, of 3 different types',
-          len(offer) == 3 and None not in types and len(set(types)) == 3, (offer, types))
-    seed = g.rd('wRunSeed', 4)
-    g.save('picks_starter.state')
-    choose(g, 1)
+    offers, chosen = [], []
+    for r in range(4):
+        for _ in range(30):  # the last one received, no nickname, the next pick
+            if pick_shown(g) and g.rd('wPartyCount') == r and indexes(g, 'mon') not in offers:
+                break
+            g.press('B', after=60)
+        g.frames(60)
+        offers.append(indexes(g, 'mon'))
+        choose(g, 1)
+        chosen.append(offers[-1][1] if len(offers[-1]) > 1 else None)
+    types = [[table.get(s) for s in o] for o in offers]
+    check('Celebi offers 3 starters from the table, of 3 different types, four times',
+          all(len(o) == 3 and None not in t and len(set(t)) == 3 for o, t in zip(offers, types)), (offers, types))
+    check('no starter is offered twice, and none of a type chosen before',
+          len({s for o in offers for s in o}) == 12
+          and all(table.get(chosen[k]) not in types[r] for r in range(4) for k in range(r)), (offers, types, chosen))
+    for _ in range(80):
+        if loop.where(g) == stops.NODE_MAP:
+            break
+        g.press('B', after=60)
     loop.to_menu(g)
-    check('the second starter joins at the stage 1 level (then the stage level)',
-          g.rd('wPartyCount') == 1 and g.rd('wPartyMon1Level') == 10
-          and indexes_of_party(g) == offer[1], (g.rd('wPartyCount'), g.rd('wPartyMon1Level'),
-                                                 indexes_of_party(g), offer))
+    party = [to_index(g, 'mon', s) for s in g.rd('wPartySpecies', 4)]
+    check('the four chosen join at the stage 1 level',
+          g.rd('wPartyCount') == 4 and party == chosen
+          and all(g.rd(f'wPartyMon{i}Level') == 10 for i in range(1, 5)), (g.rd('wPartyCount'), party, chosen))
+    loop.lone(g)
     menu = 'picks_menu.state'
     g.save(menu)
     # item nodes
@@ -140,14 +169,18 @@ def main():
         ok_pool = pool_items(g, POOL_OF_THEME[theme], band)
         check(f'a {name} node offers 3 different items from its pool',
               len(offer) == 3 and len(set(offer)) == 3 and set(offer) <= ok_pool, offer)
+        before = pack_count(g)
         choose(g, 2)
         loop.to_menu(g, limit=6)
         g.frames(60)
-        check(f'the {name} item chosen is in the Pack; the stand-in is gone',
-              has_item(g, offer[2]) and not shown(g, 3), (offer[2], shown(g, 3)))
+        check(f'the {name} item chosen is in the Pack; back at the node menu, the next column',
+              pack_count(g) == before + 1 and loop.where(g) == stops.NODE_MAP and loop.at_menu(g)
+              and loop.choices(g)[0] == loop.expected_choices(g), (offer[2], loop.where(g)))
         if theme == THEME_RECOVERY:
-            # at the stop (no script running): the same seed, the same three starters
-            g.wr('wRunSeed', seed)
+            # at a stop (no script running), the first starter alone: the second pick again
+            g.load(menu)
+            at_stop(g, NODE_EVENT, 0)
+            g.wr('wScriptVar', 1)
             b, a = g.sym['MirageOfferStarters']
             g.run_script(f'TestScript:\n\tcallasm .code\n\tend\n.code\n\trst $08\n\tdb {b}\n\tdw {a}\n\tret\n')
             for _ in range(40):
@@ -155,8 +188,8 @@ def main():
                     break
                 g.frames(15)
             again = indexes(g, 'mon')
-            check('the same seed offers the same three starters', again == starter_offer,
-                  (again, starter_offer))
+            check('the same seed and first choice offer the same three at the second pick', again == offers[1],
+                  (again, offers[1]))
             g.load(menu)
             item_node(g, theme)
             check('the same node offers the same three again', indexes(g, 'item') == offer)
@@ -217,14 +250,15 @@ def at_stop(g, kind, theme):
     g.frames(60)
 
 
-def talk_npc(g):
-    g.wr('hLastTalked', 3)
-    farsjump(g, 'MirageStopNpcScript')
-    for _ in range(40):
-        if pick_shown(g):
-            break
-        g.frames(15)
-    g.frames(30)
+def menu_after(g, menu, setup=None):
+    """From the menu state, the node menu's next column by way of an event stop, where
+    setup(g) runs (asm needs a moment with no script running; the node menu never has one)."""
+    g.load(menu)
+    at_stop(g, NODE_EVENT, 0)
+    out = setup(g) if setup else None
+    loop.leave_stop(g)
+    loop.to_menu(g)
+    return out
 
 
 def evo_usable(g, item_idx):
@@ -242,11 +276,11 @@ def session2(g, menu, band):
 
     # Evolution: Charmander has no item evolution: only the Everstone, then Utility
     for sp, name in ((charmander, 'Charmander'), (eevee, 'Eevee')):
-        g.load(menu)
-        at_stop(g, NODE_ITEM, THEME_EVOLUTION)
-        set_starter(g, sp)
-        usable = {i for i in evo_pool if i != everstone and evo_usable(g, i)}
-        talk_npc(g)
+        def setup(g):
+            set_starter(g, sp)
+            return {i for i in evo_pool if i != everstone and evo_usable(g, i)}
+        usable = menu_after(g, menu, setup)
+        item_node(g, THEME_EVOLUTION)
         offer = indexes(g, 'item')
         bad = [i for i in offer if i not in usable | {everstone} | util]
         stones = [i for i in offer if i in usable]
@@ -256,15 +290,14 @@ def session2(g, menu, band):
 
     # Moves: learnable moves, taught at once
     g.load(menu)
-    at_stop(g, NODE_ITEM, THEME_MOVES)
     g.wr('wPartyMon1Moves+3', 0)
-    talk_npc(g)
+    item_node(g, THEME_MOVES)
     mode = g.rd('wPickMode')
     moves = [to_index(g, 'move', i) for i in g.rd('wPickIDs', g.rd('wPickCount'))]
     mid = g.rd('wPickIDs')
     choose(g, 0)
     for _ in range(30):
-        if mid in g.rd('wPartyMon1Moves', 4) and not g.rd('wScriptRunning'):
+        if mid in g.rd('wPartyMon1Moves', 4) and loop.at_menu(g):
             break
         g.press('A', after=60)
     check('a Moves node shows moves and teaches the chosen one at once',
@@ -272,37 +305,34 @@ def session2(g, menu, band):
           (mode, moves, mid, g.rd('wPartyMon1Moves', 4)))
 
     # a move the party already knows isn't offered (the party menu can't be left without teaching)
-    g.load(menu)
-    at_stop(g, NODE_ITEM, THEME_MOVES)
-    g.save('picks_moves.state')
-    talk_npc(g)
+    menu_after(g, menu)
+    item_node(g, THEME_MOVES)
     before = [to_index(g, 'move', i) for i in g.rd('wPickIDs', g.rd('wPickCount'))]
-    g.load('picks_moves.state')
-    asm(g, ''.join(f'\tld hl, {m}\n\tcall GetMoveIDFromIndex\n\tld [wPartyMon1Moves + {k}], a\n' for k, m in enumerate(before)),
-        calls=('GetMoveIDFromIndex',), labels=('wPartyMon1Moves',))
-    talk_npc(g)
+    menu_after(g, menu, lambda g: asm(g, ''.join(
+        f'\tld hl, {m}\n\tcall GetMoveIDFromIndex\n\tld [wPartyMon1Moves + {k}], a\n' for k, m in enumerate(before)),
+        calls=('GetMoveIDFromIndex',), labels=('wPartyMon1Moves',)))
+    item_node(g, THEME_MOVES)
     after = [to_index(g, 'move', i) for i in g.rd('wPickIDs', g.rd('wPickCount'))] if g.rd('wPickMode') == 2 else []
     check('moves the lone party Pokemon already knows aren\'t offered', before and not set(before) & set(after), (before, after))
 
     # the Trickster's cache: run-only items; a Reroll Token is counted
     g.load(menu)
-    at_stop(g, NODE_ITEM, THEME_TRICKSTER)
-    talk_npc(g)
+    item_node(g, THEME_TRICKSTER)
     offer = indexes(g, 'item')
     trick = pool_items(g, POOL_TRICKSTER, band)
     token = pool_list(g, POOL_TRICKSTER, 0)[0]  # the list starts with the Reroll Token
     check('a Trickster\'s cache node offers its run-only items', len(offer) == 3 and set(offer) <= trick, offer)
     if token in offer:
+        before = pack_count(g)
         choose(g, offer.index(token))
         loop.to_menu(g, limit=6)
         check('a Reroll Token picked is counted, not packed',
-              g.rd('wRerollTokens') == 1 and not has_item(g, token), g.rd('wRerollTokens'))
+              g.rd('wRerollTokens') == 1 and pack_count(g) == before, g.rd('wRerollTokens'))
 
     # Select with a Reroll Token redraws once
     g.load(menu)
-    at_stop(g, NODE_ITEM, THEME_RECOVERY)
     g.wr('wRerollTokens', 1)
-    talk_npc(g)
+    item_node(g, THEME_RECOVERY)
     first = indexes(g, 'item')
     hint = 'Reroll' in g.screen_text()
     g.press('SEL', hold=2, after=60)
@@ -337,7 +367,7 @@ def session2(g, menu, band):
 
     # the boxes
     g.load(menu)
-    at_stop(g, NODE_ITEM, THEME_RECOVERY)
+    at_stop(g, NODE_EVENT, 0)
     nxt = set().union(*(pool_items(g, p, min(band + 1, 2)) for p in range(3)))
     asm(g, '\tld c, 0\n\tfarcall MirageOpenBox\n', farcalls=('MirageOpenBox',))
     got = g.rd('wPickCount')

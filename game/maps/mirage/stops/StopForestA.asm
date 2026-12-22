@@ -1,6 +1,6 @@
 ; A Crystal Mirage stop (forest theme), drafted from LBC's IlexForest.
 ; The objects are the same on every stop map (game/maps/mirage/stops/StopCommon.asm):
-; two trainers, an item, event or pact stand-in, and Mew at the way out.
+; two trainers, an event or pact stand-in, and Mew at the way out.
 
 StopForestA_MapScripts:
 	def_scene_scripts

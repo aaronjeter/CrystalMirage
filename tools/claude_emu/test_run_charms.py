@@ -22,6 +22,7 @@ sys.argv = sys.argv[:4]
 exec(open(os.path.join(HERE, 'test_run_extras.py')).read().split("\nS1 = 'ex_s1.state'")[0].replace(
     'os.path.abspath(__file__)', 'os.path.abspath(sys.argv[0])').replace('TESTS = sys.argv[4:]', 'pass'))
 import test_run_picks as picks
+import harness
 import test_run_loop as loop
 
 def consts(path, prefix, start):
@@ -102,13 +103,18 @@ def idle(g, limit=30):
         if not g.rd('wScriptRunning'): return True
         g.press('A', after=60)
     return False
+def to_menu(g, limit=30):
+    for _ in range(limit):
+        if loop.at_menu(g): return True
+        g.press('A', after=60)
+    return False
 def flat(g): return ' '.join(g.screen_text().split())
 MENU = 'charms_menu.state'
 def run_menu():
     g = H(ROM, None, SYM)
     if not os.path.exists(MENU):
         g.load(STATE)
-        picks.start_to_pick(g); picks.choose(g, 1); loop.to_menu(g)
+        loop.start_run(g, classic=True); loop.to_menu(g)
         g.save(MENU)
     g.load(MENU)
     return g
@@ -121,7 +127,7 @@ def at_node(theme, s=1, own=(), extras_=None):
     picks.item_node(g, theme)
     return g
 def call_giving(pick, s, extras_=(0, 0)):
-    g = run_menu(); stops.take(g, 3, 0); g.frames(60); stage(g, s)
+    g = run_menu(); stops.take(g, 4, 0); g.frames(60); stage(g, s)
     g.wr('wRunExtras', list(extras_) + [USED]); g.wr('wPartyMon1Flags', 2); g.wr('wGivePick', pick)
     b, a = sym['MirageGiveAbility']
     g.run_script(f'TestScript:\n\tcallasm .code\n\tend\n.code\n\trst $08\n\tdb {b}\n\tdw {a}\n\tret\n')
@@ -141,9 +147,9 @@ if want('round'):
     check(ok and owned(g) == [offer[1]], f"the charm chosen is owned ({owned(g)})")
     g.press('A', after=250); g.press('A', after=150)
     check(g.rd('wPartyMon1Charm') == offer[1] and 'put on' in flat(g), f"Yes: the party menu gives it (stage 1: no slot menu) ({g.rd('wPartyMon1Charm')}, {flat(g)[-40:]})")
-    idle(g)
-    check(not stops.shown(g, 3) and not g.rd('wScriptRunning'), "back at the stop, the stand-in gone")
-    g.load('charms_offer.state'); picks.choose(g, 2); said(g, 'Give it to someone'); g.press('B', after=80); idle(g)
+    to_menu(g)
+    check(loop.at_menu(g) and loop.where(g) == stops.NODE_MAP, "back at the node menu")
+    g.load('charms_offer.state'); picks.choose(g, 2); said(g, 'Give it to someone'); g.press('B', after=80); to_menu(g)
     check(owned(g) == [offer[2]] and g.rd('wPartyMon1Charm') == 0, "No: owned, worn by nobody")
     g = at_node(THEME_CHARM, own=offer)
     again = list(g.rd('wPickIDs', g.rd('wPickCount')))
@@ -159,7 +165,7 @@ if want('round'):
     picks.choose(g, 0); ok = said(g, 'Who gets')
     g.press('A', after=300); g.press('A', after=150)
     check(ok and table(g, 1)[0] == offer[0] and entry(g, 0) == 1 and 'gained' in flat(g), f"the ability chosen goes in the first slot ({table(g, 1)}, {flat(g)[-40:]})")
-    idle(g)
+    to_menu(g)
     X, Y, Z = PICKS[0], PICKS[1], PICKS[2]
     g = call_giving(X, 2, (Y, 0)); ask = 'Replace' in flat(g); g.press('A', after=120)
     check(ask and table(g, 1)[:2] == [X, 0], f"stage 2, one there already: asks to replace it ({table(g, 1)})")
@@ -186,7 +192,7 @@ def open_entry(g, desc):
 if want('menus'):
     A, B_, C_ = CHARM['BUG'], CHARM['FIRE'], CHARM['FLOAT']
     def stop_with(s, own):
-        g = run_menu(); stops.take(g, 3, 0); g.frames(60)
+        g = run_menu(); stops.take(g, 4, 0); g.frames(60)
         g.run_script('TestScript:\n\tgivepoke MACHOP, 10\n\tend\n')
         for _ in range(14): g.press('B', after=30)
         g.wr('wRunExtras', [0] * 78)
@@ -201,7 +207,8 @@ if want('menus'):
     check('Bug Pin' in t and 'Float Charm' in t and 'for Bug moves' in t, "the Start menu's Charms lists the owned charms and describes one")
     pick_list(g, 0); g.press('A', after=200); g.press('A', after=120)
     check(g.rd('wPartyMon1Charm') == A and 'put on' in flat(g), "Give at stage 1: worn, no slot asked")
-    g.press('A', after=220); nick = 'Aaa' in flat(g)
+    name = ''.join(harness.CHARS.get(c, '?') for c in g.rd('wPartyMonNicknames', 11)).split('@')[0]
+    g.press('A', after=220); nick = bool(name) and name in flat(g)
     check(nick, "the list shows who wears it")
     pick_list(g, 0); g.press('A', after=80); ask = 'Move it' in flat(g)
     g.press('A', after=200); g.press('R', after=20); g.press('A', after=120)
@@ -238,7 +245,7 @@ if want('menus'):
     check('nature' in flat(g), "A again: back to the stats")
 
 if want('box'):
-    g = run_menu(); stops.take(g, 3, 0); g.frames(60)
+    g = run_menu(); stops.take(g, 4, 0); g.frames(60)
     g.wr('wPartyMon1Flags', 1 << 1); g.wr('wRunExtras', [16, 5, USED | 7, 16, 6, USED | 9, 0, 0, 0])
     stops.asm(g, '\tfarcall DropBoxedCharms\n', farcalls=('DropBoxedCharms',))
     check(table(g, 1) == [16, 5, USED | 7] and table(g, 2) == [16, 6, USED] and table(g, 3) == [0, 0, 0],
