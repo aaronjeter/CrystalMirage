@@ -171,7 +171,7 @@ def main():
               len(offer) == 3 and len(set(offer)) == 3 and set(offer) <= ok_pool, offer)
         before = pack_count(g)
         choose(g, 2)
-        loop.to_menu(g, limit=6)
+        loop.to_menu(g, limit=40)
         g.frames(60)
         check(f'the {name} item chosen is in the Pack; back at the node menu, the next column',
               pack_count(g) == before + 1 and loop.where(g) == stops.NODE_MAP and loop.at_menu(g)
@@ -325,7 +325,7 @@ def session2(g, menu, band):
     if token in offer:
         before = pack_count(g)
         choose(g, offer.index(token))
-        loop.to_menu(g, limit=6)
+        loop.to_menu(g, limit=40)
         check('a Reroll Token picked is counted, not packed',
               g.rd('wRerollTokens') == 1 and pack_count(g) == before, g.rd('wRerollTokens'))
 

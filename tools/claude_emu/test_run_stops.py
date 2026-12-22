@@ -342,6 +342,7 @@ def main():
     check('the picks vary', len({s for s, _ in picks}) >= 8, len({s for s, _ in picks}))
     g.wr('wStageNumber', 7)
     theme7, lv7 = theme_of_stage(g, 7), stage_row(g, 7)[0]
+    g.wr('wBaseLevel', lv7)  # the party's level, as the node map sets it
     picks = draws(g, 240)
     fams, ok = pool(g, theme7, stage_row(g, 7)[8], lv7)
     bad = [(NAMES.get(s, s), l) for s, l in picks if s not in ok or l != lv7]
@@ -349,6 +350,7 @@ def main():
     evolved = sum(1 for s, _ in picks if s not in fams)
     check('stage 7 picks are mostly evolved', evolved > len(picks) // 2, evolved)
     g.wr('wStageNumber', 1)
+    g.wr('wBaseLevel', lv)
 
     # the Trial Ball
     wild_battle(g)

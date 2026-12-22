@@ -143,12 +143,11 @@ MirageStopLoadTrainer::
 MirageLoadBoss::
 ; special: loads the stage's stand-in boss for startbattle (until M6's illusions): the
 ; boss type's leader class (MirageBossStandins) with a team of the stage's team size
-; from its theme's list, at the stage level + 1; the Champion (MirageChampionStandins)
-; with 6 at the stage level + 2.
+; from its theme's list, a level above the party's (wBaseLevel, as the node map set
+; it); the Champion (MirageChampionStandins) with 6, two levels above.
+	ld hl, wBaseLevel
+	inc [hl]
 	call Mirage_StageRow
-	ld a, [hl] ; RUN_STAGE_LEVEL
-	inc a
-	ld [wBaseLevel], a
 	ld bc, RUN_STAGE_TEAM_SIZE
 	add hl, bc
 	ld e, [hl]
@@ -233,15 +232,15 @@ MirageStopCanLeave::
 	ret
 
 MirageSetStageLevel::
-; special (the node map): the stage level for this stage: the stop trainers' level
-; (wBaseLevel, their parties' level offset being 0), and every party Pokémon below it
+; special (the node map): the party's level now (Mirage_NodeLevel), which is the stop
+; trainers' and the wild Pokémon's too (wBaseLevel; the trainers' parties' level offset is
+; 0), and every party Pokémon below it
 ; is raised to it (its Exp. and stats with it; the HP it gains added). A box Pokémon
 ; catches up once it's in the party. Then, if any was raised, on a menu screen: each
 ; learns the level-up moves of the levels it crossed (asking to forget one when it has
 ; four), its happiness goes to the top (happiness evolutions happen at a stage-up), and
 ; those that can evolve do (the evolution screen; B stops it, as does an Everstone).
-	call Mirage_StageRow
-	ld a, [hl] ; RUN_STAGE_LEVEL
+	call Mirage_NodeLevel
 	ld [wBaseLevel], a
 	xor a
 	ld [wCurPartyMon], a
@@ -417,12 +416,12 @@ MirageSetStageLevel::
 MirageWildSpawnMon::
 ; ChooseWildSpawnMon in a run's stop map: carry, with wTempWildMonSpecies and
 ; wCurPartyLevel: a family of the stage theme's pool (its rarity drawn by the stage's
-; band), evolved along its level evolutions to fit the stage level. No carry on any
-; other map.
+; band), evolved along its level evolutions to fit the party's level (wBaseLevel). No
+; carry on any other map.
 	call Mirage_InStop
 	ret nc
 	call Mirage_StageRow
-	ld a, [hl] ; RUN_STAGE_LEVEL
+	ld a, [wBaseLevel]
 	ld [wCurPartyLevel], a
 	ld bc, RUN_STAGE_ITEM_BAND
 	add hl, bc
@@ -650,6 +649,69 @@ Mirage_StageTheme:
 	call Gen_AddAToHL
 	call Mirage_ReadStage
 	jmp MirageStageTheme
+
+Mirage_NodeLevel:
+; a = the party's level at this point of the stage: the stage's level, and for each
+; column of nodes behind the player an equal part of the way to the next stage's level
+; (the stage's last column is its boss). The Champion's stage stays at its level.
+	call Mirage_StageRow
+	ld d, [hl] ; RUN_STAGE_LEVEL
+	ld bc, RUN_STAGE_LENGTH
+	add hl, bc
+	ld a, [hl]
+	sub d
+	ld e, a ; the levels to the next stage
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	cp CHAMPION_STAGE
+	jr nc, .stage_level
+	ld hl, wRunNode
+	call Mirage_ReadRun
+	bit RUN_NODE_AT_F, a
+	jr z, .stage_level
+	and RUN_NODE_COLUMN_MASK
+	inc a
+	ld b, a ; the columns behind, counted from column 0
+	; the stage's first column with a node
+	ld hl, wStageNodes
+	ld c, 0
+.find_first
+	call Mirage_ReadStage
+	and a
+	jr nz, .first_found
+	inc hl
+	inc c
+	ld a, c
+	cp STAGE_COLUMNS * STAGE_SLOTS
+	jr nz, .find_first
+.stage_level
+	ld a, d
+	ret
+
+.first_found
+	srl c
+	srl c ; its column
+	assert STAGE_SLOTS == 4
+	ld a, b
+	sub c
+	ld b, a ; the columns behind
+	ld a, STAGE_COLUMNS
+	sub c
+	ld c, a ; the stage's columns
+	; d + b * e / c
+	xor a
+.multiply
+	add e
+	dec b
+	jr nz, .multiply
+.divide
+	sub c
+	jr c, .done
+	inc d
+	jr .divide
+.done
+	ld a, d
+	ret
 
 Mirage_StageRow:
 ; hl = the RunShape row of stage [wStageNumber]. Keeps de.

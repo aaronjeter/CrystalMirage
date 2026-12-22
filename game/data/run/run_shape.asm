@@ -2,7 +2,8 @@
 ; Tuned at the proof of concept (claude/roguelike-m2.md §2).
 
 MACRO run_stage
-; level, lanes min, lanes max, node weights (wild, trainer, item, event, Center),
+; level (at the stage's start; the party gains an equal part of the way to the next stage's
+; level with each column of nodes, Mirage_NodeLevel), lanes min, lanes max, node weights (wild, trainer, item, event, Center),
 ; item band, boss tier, boss team size, wild boss side nodes min, max
 	db \1, \2, \3
 	db \4, \5, \6, \7, \8

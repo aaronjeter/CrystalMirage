@@ -142,6 +142,9 @@ DEF RUN_STAGE_SIDES_MAX  rb
 DEF RUN_STAGE_LENGTH EQU _RS
 
 ; wRunNode: where the player is on the stage map (engine/events/mirage_nodes.asm)
+DEF STAGE_COLUMNS EQU 5 ; wStageNodes: the columns of a stage's map, the boss in the last
+DEF STAGE_SLOTS EQU 4   ; the node slots of a column
+
 DEF RUN_NODE_COLUMN_MASK EQU %00000111
 DEF RUN_NODE_SLOT_SHIFT EQU 3 ; the slot in bits 3-4
 DEF RUN_NODE_AT_F EQU 7 ; at a node (else at the stage's start)

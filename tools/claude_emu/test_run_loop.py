@@ -41,7 +41,9 @@ def where(g):
 
 
 def sram(g):
-    return zlib.crc32(bytes(g.cart_ram()))
+    """The saved game's checksum (without sScratch, which pictures are unpacked into: an
+    evolution's, for one)."""
+    return zlib.crc32(bytes(g.cart_ram())[0x600:])
 
 
 def at_menu(g):
@@ -78,6 +80,18 @@ def lone(g):
     """Leaves the first starter alone in the party (most suites count on a party of one)."""
     g.wr('wPartyCount', 1)
     g.wr('wPartySpecies+1', 0xff)
+
+
+def node_level(g):
+    """The party's level at this point of the stage (Mirage_NodeLevel): the stage's level, plus
+    an equal part of the way to the next stage's for each column of nodes behind the player."""
+    b, a = g.sym['RunShape']
+    stage, pos = g.rd('wRunStage'), g.rd('wRunNode')
+    levels = [g.rom()[b * 0x4000 + a - 0x4000 + s * 13] for s in range(9)]
+    if stage >= 9 or not pos & 0x80:
+        return levels[stage - 1]
+    first = min(i for i, n in enumerate(g.rd('wStageNodes', 20)) if n) // 4
+    return levels[stage - 1] + ((pos & 7) + 1 - first) * (levels[stage] - levels[stage - 1]) // (5 - first)
 
 
 def start_run(g, classic, alone=True):
@@ -198,6 +212,7 @@ def main():
 
     # step through the run
     bad_menu, bad_save, bad_heal, stages_seen = [], [], [], set()
+    bad_level, levels = [], []
     stage2_map = None
     steps = 0
     while g.rd('wRunFlags') & RUN_ACTIVE and steps < 120:
@@ -209,6 +224,9 @@ def main():
         idx, kinds = choices(g)
         if idx != expected_choices(g):
             bad_menu.append((stage, idx, expected_choices(g)))
+        levels.append(g.rd('wPartyMon1Level'))
+        if not levels[-1] == g.rd('wBaseLevel') == node_level(g):
+            bad_level.append((stage, g.rd('wRunNode') & 7, levels[-1], g.rd('wBaseLevel'), node_level(g)))
         if stage == 2 and g.rd('wRunNode') == 0 and stage2_map is None:
             stage2_map = (list(g.rd('wStageNodes', 20)), list(g.rd('wStageEdges', 20)))
             with open(SAV, 'wb') as f:
@@ -232,6 +250,9 @@ def main():
     check('every menu listed the linked nodes', not bad_menu, bad_menu[:3])
     check('saves only at hard nodes (bosses, wild bosses)', not bad_save, bad_save[:5])
     check('Centers heal', not bad_heal, bad_heal[:3])
+    check('the party\'s level rises with each column of a stage, a level or two at a time',
+          not bad_level and levels == sorted(levels) and max(b - a for a, b in zip(levels, levels[1:])) <= 2
+          and levels[-1] == 68, (bad_level[:4], levels))
     check('all 8 stages and the Champion were played', stages_seen == set(range(1, 10)), sorted(stages_seen))
     g.frames(300)
     to_menu(g)

@@ -213,6 +213,7 @@ def main():
     g.load(STATE)
     g.wr('wStageNumber', 9)
     g.wr('wRunChampion', 2)
+    g.wr('wBaseLevel', 68)  # the party's level, as the node map sets it
     asm(g, '\tfarcall MirageLoadBoss\n', farcalls=('MirageLoadBoss',))
     check('the Champion: its stand-in, at level 70',
           [g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID')] == list(ch[4:6]) and g.rd('wBaseLevel') == 70,

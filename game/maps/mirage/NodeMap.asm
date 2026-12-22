@@ -42,7 +42,8 @@ NodeMapScreenScript:
 	special MirageUseSkipTicket
 	writetext NodeMapSkippedText
 	waitbutton
-	sjump .Menu
+	closetext
+	sjump .Next
 
 .Go:
 	special MirageNodeName
@@ -57,6 +58,9 @@ NodeMapScreenScript:
 	setval 0
 	special MirageItemPick
 	farscall MiragePickGotScript
+.Next:
+; a node is behind the player without a stop to come back from: the party's level
+	special MirageSetStageLevel
 	sjump .Menu
 
 .WildBoss:
