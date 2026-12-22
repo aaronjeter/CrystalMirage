@@ -143,6 +143,64 @@ MirageStopLoadTrainer::
 	ld [wBattleType], a
 	ret
 
+MirageLoadBoss::
+; special: loads the stage's stand-in boss for startbattle (until M6's illusions): the
+; boss type's leader class (MirageBossStandins) with a team of the stage's team size
+; from its theme's list, at the stage level + 1; the Champion (MirageChampionStandins)
+; with 6 at the stage level + 2.
+	call Mirage_StageRow
+	ld a, [hl] ; RUN_STAGE_LEVEL
+	inc a
+	ld [wBaseLevel], a
+	ld bc, RUN_STAGE_TEAM_SIZE
+	add hl, bc
+	ld e, [hl]
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	cp CHAMPION_STAGE
+	jr z, .champion
+	dec a
+	ld hl, wRunBossTypes
+	call Gen_AddAToHL
+	call Mirage_ReadStage
+	ld c, a
+	ld hl, MirageBossStandins
+.find
+	ld a, [hli]
+	cp -1
+	jr z, .champion ; (every boss type has a stand-in)
+	cp c
+	jr z, .found
+	inc hl
+	inc hl
+	jr .find
+.found
+	ld a, [hli]
+	ld [wOtherTrainerClass], a
+	ld a, e
+	sub 4 ; the 4-Pokémon party comes first
+	add [hl]
+	jr .got_id
+
+.champion
+	ld hl, wBaseLevel
+	inc [hl]
+	ld hl, wRunChampion
+	call Mirage_ReadStage
+	add a
+	ld hl, MirageChampionStandins
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld [wOtherTrainerClass], a
+	ld a, [hl]
+.got_id
+	ld [wOtherTrainerID], a
+	ld a, (1 << 7) | 1
+	ld [wBattleScriptFlags], a
+	ld a, BATTLETYPE_NORMAL
+	ld [wBattleType], a
+	ret
+
 MirageStopTrainerWon::
 ; special: the talked-to stop trainer is beaten (a loss ends the run instead).
 	ld hl, wStopTrainer
@@ -178,36 +236,127 @@ MirageStopCanLeave::
 	ret
 
 MirageSetStageLevel::
-; special (the node map): the stage level for this stage (until M5's set levels):
-; the stop trainers' level (wBaseLevel, their parties' level offset being 0), and
-; every party Pokémon below it is raised to it (its Exp. and stats with it; its moves
-; are kept).
+; special (the node map): the stage level for this stage: the stop trainers' level
+; (wBaseLevel, their parties' level offset being 0), and every party Pokémon below it
+; is raised to it (its Exp. and stats with it; the HP it gains added). A box Pokémon
+; catches up once it's in the party. Then, if any was raised, on a menu screen: each
+; learns the level-up moves of the levels it crossed (asking to forget one when it has
+; four), its happiness goes to the top (happiness evolutions happen at a stage-up), and
+; those that can evolve do (the evolution screen; B stops it, as does an Everstone).
 	call Mirage_StageRow
 	ld a, [hl] ; RUN_STAGE_LEVEL
 	ld [wBaseLevel], a
-	ld [wCurPartyLevel], a
 	xor a
 	ld [wCurPartyMon], a
+	ld [wEvolvableFlags], a
+	assert PARTY_LENGTH <= 8
+	ld e, a ; any raised
 .mon
 	ld a, [wCurPartyMon]
 	ld hl, wPartyCount
 	cp [hl]
-	ret nc
+	jr nc, .raised
+	push de
+	call .Raise
+	pop de
+	or e
+	ld e, a
+	ld hl, wCurPartyMon
+	inc [hl]
+	jr .mon
+
+.raised
+	ld a, [wBaseLevel]
+	ld [wCurPartyLevel], a
+	ld a, e
+	and a
+	ret z
+	call FadeToMenu
+	xor a
+	ld [wCurPartyMon], a
+.learn
+	ld a, [wCurPartyMon]
+	ld hl, wPartyCount
+	cp [hl]
+	jr nc, .evolve
+	ld hl, wStageUpLevels
+	call Gen_AddAToHL
+	call Mirage_ReadStage
+	and a
+	jr z, .next_learn
+	ld [wTempLevel], a
+	ld a, [wCurPartyMon]
+	ld c, a
+	ld b, 0
+	ld hl, wPartySpecies
+	add hl, bc
+	ld a, [hl]
+	ld [wCurPartySpecies], a
+	ld a, [wBaseLevel]
+	ld [wCurPartyLevel], a
+	farcall LearnMovesSinceTempLevel
+	ld a, MON_HAPPINESS
+	call GetPartyParamLocation
+	ld [hl], $ff
+	; it may evolve
+	ld a, [wCurPartyMon]
+	ld c, a
+	ld a, 1
+	inc c
+.bit
+	dec c
+	jr z, .got_bit
+	add a
+	jr .bit
+.got_bit
+	ld hl, wEvolvableFlags
+	or [hl]
+	ld [hl], a
+.next_learn
+	ld hl, wCurPartyMon
+	inc [hl]
+	jr .learn
+
+.evolve
+	xor a
+	ld [wForceEvolution], a
+	farcall EvolveAfterBattle
+	ld a, [wBaseLevel]
+	ld [wCurPartyLevel], a
+	jmp ExitAllMenus
+
+.Raise:
+; Raises party Pokémon wCurPartyMon to wBaseLevel if it's below. a = 1 if it was raised
+; (its old level in wStageUpLevels), else 0.
+	ld a, [wCurPartyMon]
+	ld hl, wStageUpLevels
+	call Gen_AddAToHL
+	xor a
+	call Mirage_WriteStage
+	ld a, [wCurPartyMon]
 	ld e, a
 	ld d, 0
 	ld hl, wPartySpecies
 	add hl, de
 	ld a, [hl]
 	cp EGG
-	jr z, .next
+	jr z, .not_raised
 	ld [wCurSpecies], a
 	ld a, MON_LEVEL
 	call GetPartyParamLocation
 	ld a, [wBaseLevel]
 	cp [hl]
-	jr c, .next
-	jr z, .next
+	jr c, .not_raised
+	jr z, .not_raised
+	ld b, [hl] ; the old level
 	ld [hl], a
+	ld a, [wCurPartyMon]
+	ld hl, wStageUpLevels
+	call Gen_AddAToHL
+	ld a, b
+	call Mirage_WriteStage
+	ld a, [wBaseLevel]
+	ld [wCurPartyLevel], a
 	call GetBaseData
 	ld a, [wBaseLevel]
 	ld d, a
@@ -252,10 +401,12 @@ MirageSetStageLevel::
 	ld a, [hl]
 	adc b
 	ld [hl], a
-.next
-	ld hl, wCurPartyMon
-	inc [hl]
-	jr .mon
+	ld a, 1
+	ret
+
+.not_raised
+	xor a
+	ret
 
 ; ---- wild stops
 
@@ -564,3 +715,4 @@ Mirage_WriteStage:
 
 INCLUDE "game/data/run/stop_maps.asm"
 INCLUDE "game/data/run/stop_pools.asm"
+INCLUDE "game/data/run/boss_standins.asm"

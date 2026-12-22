@@ -78,7 +78,7 @@ MirageStartRun::
 	xor a
 	rst ByteFill
 	call MirageGiveTrialBall
-	jmp MirageRollRun
+	jr MirageRollRun
 
 .Pockets:
 	dw wNumItems

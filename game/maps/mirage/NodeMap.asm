@@ -56,9 +56,30 @@ NodeMapScreenScene:
 	end
 
 .Boss:
+; a stand-in boss (MirageLoadBoss) until M6's illusions; then a heal, the PC and a
+; Power pick one band on
 	special MirageNodeName
 	writetext NodeMapBossText
 	waitbutton
+	closetext
+	winlosstext NodeMapBossWinText, 0
+	special MirageLoadBoss
+	startbattle
+	reloadmapafterbattle
+	special HealParty
+	opentext
+	writetext NodeMapBossHealText
+	waitbutton
+	writetext NodeMapPCText
+	yesorno
+	iffalse .NoPC
+	special PokemonCenterPC
+.NoPC:
+	closetext
+	setval 2
+	special MirageItemPick
+	farscall MiragePickGotScript
+	opentext
 	special MirageStageCleared
 	iftrue .Won
 	writetext NodeMapStageClearedText
@@ -128,10 +149,20 @@ NodeMapBossText:
 	line "@"
 	text_ram wStringBuffer3
 	text "!"
+	done
 
-	para "Mew's illusions"
-	line "aren't ready yet."
-	cont "You win for now!"
+NodeMapBossWinText:
+	text "You're strong!"
+	line "Go on, then."
+	done
+
+NodeMapBossHealText:
+	text "Your #mon are"
+	line "fully healed!"
+	done
+
+NodeMapPCText:
+	text "Use the PC first?"
 	done
 
 NodeMapStageClearedText:

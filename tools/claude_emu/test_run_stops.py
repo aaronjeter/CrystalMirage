@@ -43,7 +43,7 @@ BAND_MID = 1
 
 
 def check(name, ok, info=''):
-    RESULTS.append((name, ok))
+    RESULTS.append((name, bool(ok)))
     print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if info else ''), flush=True)
 
 
@@ -200,7 +200,7 @@ def can_leave(g):
 
 def fight(g, win):
     """Fights the battle that's starting to its end: the foe at 1 HP each turn (win),
-    or the player's Pokemon (lose)."""
+    or the player's Pokemon (lose). Uses each move in turn: the first may be a status move."""
     for _ in range(80):
         if battle_menu(g) or not g.in_battle():
             break
@@ -214,7 +214,7 @@ def fight(g, win):
             gg.wr('wBattleMonHP', [0, 1])
             gg.wr('wEnemyMonHP', gg.rd('wEnemyMonMaxHP', 2))
     d = Driver(g)
-    for _ in range(30):
+    for turn in range(30):
         if not g.in_battle():
             break
         for _ in range(60):
@@ -223,7 +223,8 @@ def fight(g, win):
             g.press('B', hold=3, after=10)
         if not g.in_battle():
             break
-        if d.turn(0, pre) == 'ended':
+        moves = sum(1 for m in g.rd('wBattleMonMoves', 4) if m)
+        if d.turn(turn % max(moves, 1), pre) == 'ended':
             break
     for _ in range(40):
         if not g.in_battle() and not g.rd('wScriptRunning'):
@@ -418,7 +419,8 @@ def main():
     g.press('B', after=60)  # give up? No: the node map's scene runs again, building stage 4
     g.press('B', after=60)
     g.frames(120)
-    loop.to_menu(g)
+    check('stage 4: the stage-up\'s moves and evolution lead back to the node menu',
+          loop.to_menu(g) and loop.at_menu(g), g.screen_text().split())
     theme4 = theme_of_stage(g, 4)
     take(g, NODE_TRAINER)
     check('a stage 4 trainer stop shows two trainers', shown(g, 1) and shown(g, 2), (shown(g, 1), shown(g, 2)))

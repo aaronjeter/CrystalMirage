@@ -220,3 +220,4 @@ SpecialsPointers::
 	add_special MirageItemPick
 	add_special MirageCanSkip
 	add_special MirageUseSkipTicket
+	add_special MirageLoadBoss

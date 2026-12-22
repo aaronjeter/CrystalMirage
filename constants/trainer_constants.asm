@@ -34,41 +34,65 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const FALKNER2
 	const FALKNER3
 	const WCFALKNER
+	const BOSS_FALKNER_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_FALKNER_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_FALKNER_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass WHITNEY ; 2
 	const WHITNEY1
 	const WHITNEY2
 	const WHITNEY3
+	const BOSS_WHITNEY_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_WHITNEY_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_WHITNEY_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass BUGSY ; 3
 	const BUGSY1
 	const BUGSY2
 	const BUGSY3
+	const BOSS_BUGSY_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_BUGSY_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_BUGSY_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass MORTY ; 4
 	const MORTY1
 	const MORTY2
 	const MORTY3
+	const BOSS_MORTY_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_MORTY_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_MORTY_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass PRYCE ; 5
 	const PRYCE1
 	const PRYCE2
 	const PRYCE3
+	const BOSS_PRYCE_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_PRYCE_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_PRYCE_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass JASMINE ; 6
 	const JASMINE1
 	const JASMINE2
 	const JASMINE3
+	const BOSS_JASMINE_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_JASMINE_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_JASMINE_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass CHUCK ; 7
 	const CHUCK1
 	const CHUCK2
 	const CHUCK3
+	const BOSS_CHUCK_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_CHUCK_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_CHUCK_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass CLAIR ; 8
 	const CLAIR1
 	const CLAIR2
 	const CLAIR3
+	const BOSS_CLAIR_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_CLAIR_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_CLAIR_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass RIVAL1 ; 9
 	const RIVAL1_1
@@ -94,6 +118,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	trainerclass KAREN ; e
 	const KAREN1
 	const KAREN2
+	const BOSS_KAREN_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_KAREN_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_KAREN_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass KOGA ; f
 	const KOGA1
@@ -103,21 +130,31 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const LANCE
 	const LANCE2
 	const LANCE3
+	const CHAMP_CHAMPION ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass BROCK ; 11
 	const BROCK1
 	const BROCK2
 	const BROCK3
+	const BOSS_BROCK_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_BROCK_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_BROCK_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass MISTY ; 12
 	const MISTY1
 	const MISTY2
 	const MISTY3
+	const BOSS_MISTY_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_MISTY_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_MISTY_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass LT_SURGE ; 13
 	const LT_SURGE1
 	const LT_SURGE2
 	const LT_SURGE3
+	const BOSS_LT_SURGE_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_LT_SURGE_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_LT_SURGE_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass SCIENTIST ; 14
 	const ROSS
@@ -134,6 +171,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const ERIKA1
 	const ERIKA2
 	const ERIKA3
+	const BOSS_ERIKA_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_ERIKA_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_ERIKA_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass YOUNGSTER ; 16
 	const JOEY
@@ -220,6 +260,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const JANINE1
 	const JANINE2
 	const JANINE3
+	const BOSS_JANINE_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_JANINE_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_JANINE_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass COOLTRAINERM ; 1b
 	const NICK
@@ -335,6 +378,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const SOOTOPOLIS_BRIDGET
 	const FACILITY_JOHTO_5 ; challenge facility (intermediate)
 	const TOWER_ELITE_7 ; Battle Tower (random team)
+	const BOSS_BEAUTY_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_BEAUTY_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_BEAUTY_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass POKEMANIAC ; 1e
 	const LARRY
@@ -431,6 +477,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const SABRINA1
 	const SABRINA2
 	const SABRINA3
+	const BOSS_SABRINA_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_SABRINA_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_SABRINA_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass BUG_CATCHER ; 24
 	const DON
@@ -595,6 +644,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const STOP_HIKER_2 ; a Crystal Mirage stop trainer (2 Pokémon)
 	const STOP_HIKER_3 ; a Crystal Mirage stop trainer (3 Pokémon)
 	const STOP_HIKER_4 ; a Crystal Mirage stop trainer (4 Pokémon)
+	const BOSS_HIKER_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_HIKER_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_HIKER_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass BIKER ; 2d
 	const DWAYNE
@@ -612,6 +664,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const BLAINE1
 	const BLAINE2
 	const BLAINE3
+	const BOSS_BLAINE_4 ; a Crystal Mirage stand-in boss (4 Pokémon)
+	const BOSS_BLAINE_5 ; a Crystal Mirage stand-in boss (5 Pokémon)
+	const BOSS_BLAINE_6 ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass BURGLAR ; 2f
 	const DUNCAN
@@ -832,6 +887,7 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 
 	trainerclass RED ; 3f
 	const RED1
+	const CHAMP_RED ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass BLUE ; 40
 	const BLUE1
@@ -923,6 +979,7 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const STEVEN1
 	const STEVEN2
 	const STEVEN3
+	const CHAMP_STEVEN ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass BATTLE_GIRL
 	const DEWFORD_JOCELYN
@@ -985,6 +1042,7 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const AGATHA1
 	const AGATHA2
 	const AGATHA3
+	const CHAMP_AGATHA ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass LORELEI
 	const LORELEI1
@@ -1017,6 +1075,7 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const WALLY6
 	const WC_WALLY
 	const WALLY_TD ; title defense
+	const CHAMP_WALLY ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass GREEN
 	const GREEN1
@@ -1027,6 +1086,7 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const GREEN5
 	const GREEN6
 	const GREEN_TD ; title defense
+	const CHAMP_GREEN ; a Crystal Mirage stand-in boss (6 Pokémon)
 
 	trainerclass ELM
 	const ELM1

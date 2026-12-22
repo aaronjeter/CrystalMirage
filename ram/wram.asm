@@ -3453,4 +3453,5 @@ wGenNextMask:: db
 wRunChoices:: ds 4 ; the node list menu's nodes (indexes into wStageNodes; -1 for none)
 wStopState:: db ; the stop the player is in: STOP_*_F bits (MirageEnterStop clears them)
 wStopTrainer:: db ; the stop trainer being talked to (0 or 1)
+wStageUpLevels:: ds PARTY_LENGTH ; MirageSetStageLevel: each party Pokémon's old level if it was raised, else 0
 	assert HIGH(wRunChoices) == HIGH(wRunChoices + 4), "wRunChoices crosses a page"

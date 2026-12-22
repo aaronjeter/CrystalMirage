@@ -48,8 +48,9 @@ def at_menu(g):
     return 'Run info' in g.screen_text()
 
 
-def to_menu(g, limit=40):
-    """Presses A through texts until the node list menu shows (or the hub is reached)."""
+def to_menu(g, limit=300):
+    """Presses A through texts until the node list menu shows (or the hub is reached). A
+    stage-up's moves take about 12 presses each."""
     for _ in range(limit):
         if at_menu(g) or (where(g) == HUB and not g.rd('wScriptRunning')):
             return True
@@ -122,6 +123,24 @@ def leave_stop(g):
         g.press('A', after=300)
 
 
+def boss_fight(g):
+    """A stage's stand-in boss (M5): won (test_run_bosses.win_battle), the PC declined."""
+    import test_run_bosses
+    for _ in range(80):
+        if g.in_battle():
+            break
+        g.press('A', after=30)
+    test_run_bosses.win_battle(g)
+    for _ in range(300):
+        t = g.screen_text()
+        if at_menu(g) or where(g) == HUB:
+            return
+        if 'PC first' in t or 'Stop learning' in t or 'stop learning' in t:
+            g.press('B', after=90)
+        else:
+            g.press('A', after=90)
+
+
 def boot_continue(path):
     g = H(ROM, path, SYM)
     g.frames(600)
@@ -188,6 +207,8 @@ def main():
             g.wr('wPartyMon1HP', [0, 1])
         before = sram(g)
         g.press('A', after=150)
+        if kind == NODE_BOSS:
+            boss_fight(g)
         leave_stop(g)
         to_menu(g)
         if not g.rd('wRunFlags') & RUN_ACTIVE:

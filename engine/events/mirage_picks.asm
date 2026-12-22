@@ -6,6 +6,7 @@ DEF STARTER_KEY EQU $53 ; the RUN stream's extra key byte for the starter draw
 DEF ITEM_PICK_OFFERS EQU 3
 DEF ITEM_PICK_KEY EQU $10    ; the NODE stream's extra key byte: an item node's pick
 DEF TRAINER_PICK_KEY EQU $20 ; a won trainer stop's pick
+DEF BOSS_PICK_KEY EQU $30    ; a beaten boss's Power pick
 
 MirageOfferStarters::
 ; special: draws STARTER_OFFERS starters of different first types from MirageStarters
@@ -110,11 +111,13 @@ MirageOfferStarters::
 DEF wMiragePickFilter EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS"     ; TRUE: Evolution items only if usable
 DEF wMiragePickKind   EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 1" ; 0 item node, 1 trainer stop
 DEF wMiragePickTries  EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 2"
-	assert 2 * MAX_PICK_OPTIONS + 3 <= STRING_BUFFER_LENGTH
+DEF wMiragePickBandUp EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 3" ; TRUE: pools one band on
+	assert 2 * MAX_PICK_OPTIONS + 4 <= STRING_BUFFER_LENGTH
 DEF MIRAGE_PICK_TRIES EQU 32 ; draws before a pool gives up (a usable item may not exist)
 
 MirageItemPick::
-; special: the pick at an item node ([wScriptVar] = 0) or after a trainer stop is won (1),
+; special: the pick at an item node ([wScriptVar] = 0), after a trainer stop is won (1)
+; or after a boss is beaten (2: Power items, one stage band on),
 ; from the NODE stream (the stage, the node; another key once the pick is rerolled), so a
 ; node's offers stay the same. An item node offers ITEM_PICK_OFFERS from its theme (the
 ; Moves theme: moves a party member can learn, taught at once); a trainer stop a
@@ -124,6 +127,8 @@ MirageItemPick::
 ; counted, not put in the Pack); MIRAGE_PICK_TAUGHT for a move; FALSE if the Pack had no room
 	ld a, [wScriptVar]
 	ld [wMiragePickKind], a
+	xor a
+	ld [wMiragePickBandUp], a
 .draw
 	call Mirage_PickSeed
 	ld a, PICK_ITEMS
@@ -132,6 +137,8 @@ MirageItemPick::
 	ld [wPickCount], a
 	ld [wMiragePickFilter], a
 	ld a, [wMiragePickKind]
+	cp 2
+	jr z, .boss
 	and a
 	jr nz, .trainer
 
@@ -174,6 +181,15 @@ MirageItemPick::
 	ld a, MIRAGE_POOL_UTILITY ; Evolution: the rest from Utility
 .fill
 	call Mirage_FillFromPool
+	jr .show
+
+.boss
+	ld a, TRUE
+	ld [wMiragePickBandUp], a
+	ld a, MIRAGE_POOL_POWER
+	call Mirage_FillFromPool
+	xor a
+	ld [wMiragePickBandUp], a
 	jr .show
 
 .trainer
@@ -264,6 +280,12 @@ Mirage_PickSeed:
 	jr z, .got_key
 	ld a, e
 	add TRAINER_PICK_KEY - ITEM_PICK_KEY
+	ld e, a
+	ld a, [wMiragePickKind]
+	dec a
+	jr z, .got_key
+	ld a, e
+	add BOSS_PICK_KEY - TRAINER_PICK_KEY
 	ld e, a
 .got_key
 	ld hl, wStageNumber
@@ -363,11 +385,18 @@ Mirage_PoolPointer:
 	ld bc, RUN_STAGE_ITEM_BAND
 	add hl, bc
 	pop bc
-	ld a, c
-	add a
-	add c ; * 3 bands
+	ld a, [wMiragePickBandUp]
+	and a
+	ld a, [hl] ; the band
+	jr z, .got_band
+	cp BAND_LATE
+	jr z, .got_band
+	inc a ; one band on
+.got_band
 	assert BAND_LATE == 2
-	add [hl]
+	add c
+	add c
+	add c ; + the pool * 3 bands
 	add a
 	ld hl, MirageItemPools
 	call Gen_AddAToHL
@@ -453,7 +482,7 @@ Mirage_TryAddItem:
 .add
 	ld h, d
 	ld l, e
-	jmp Mirage_AddPickItem
+	jr Mirage_AddPickItem
 
 Mirage_HLIsDE:
 ; z if hl = de. Keeps bc, de and hl.

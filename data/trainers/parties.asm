@@ -168,6 +168,15 @@ FalknerGroup: ;Gym Leader
 		moves SHADOW_BALL, PSYCHIC_M, MOONBLAST, CALM_MIND
 	end_party
 
+	party BOSS_FALKNER_4, "Falkner", SCALED
+	random_mons 4, STOP_MEADOW
+	end_party
+	party BOSS_FALKNER_5, "Falkner", SCALED
+	random_mons 5, STOP_MEADOW
+	end_party
+	party BOSS_FALKNER_6, "Falkner", SCALED
+	random_mons 6, STOP_MEADOW
+	end_party
 	end_list_items
 
 WhitneyGroup: ;Gym Leader
@@ -273,6 +282,15 @@ WhitneyGroup: ;Gym Leader
 		moves ROLLOUT, COSMIC_POWER, BODY_SLAM, MILK_DRINK
 	end_party
 
+	party BOSS_WHITNEY_4, "Whitney", SCALED
+	random_mons 4, STOP_MEADOW
+	end_party
+	party BOSS_WHITNEY_5, "Whitney", SCALED
+	random_mons 5, STOP_MEADOW
+	end_party
+	party BOSS_WHITNEY_6, "Whitney", SCALED
+	random_mons 6, STOP_MEADOW
+	end_party
 	end_list_items
 
 BugsyGroup: ;Gym Leader
@@ -373,6 +391,15 @@ BugsyGroup: ;Gym Leader
 		moves BULLET_PUNCH, VICEGRIP, KNOCK_OFF, SWORDS_DANCE
 	end_party
 
+	party BOSS_BUGSY_4, "Bugsy", SCALED
+	random_mons 4, STOP_FOREST
+	end_party
+	party BOSS_BUGSY_5, "Bugsy", SCALED
+	random_mons 5, STOP_FOREST
+	end_party
+	party BOSS_BUGSY_6, "Bugsy", SCALED
+	random_mons 6, STOP_FOREST
+	end_party
 	end_list_items
 
 MortyGroup: ;Gym Leader
@@ -486,6 +513,15 @@ MortyGroup: ;Gym Leader
 		moves PSYCHIC_M, THUNDERBOLT, SLUDGE_WAVE, SHADOW_BALL
 	end_party
 
+	party BOSS_MORTY_4, "Morty", SCALED
+	random_mons 4, STOP_RUINS
+	end_party
+	party BOSS_MORTY_5, "Morty", SCALED
+	random_mons 5, STOP_RUINS
+	end_party
+	party BOSS_MORTY_6, "Morty", SCALED
+	random_mons 6, STOP_RUINS
+	end_party
 	end_list_items
 
 PryceGroup: ;Gym Leader
@@ -587,6 +623,15 @@ PryceGroup: ;Gym Leader
 		moves DOUBLE_EDGE, ICICLE_CRASH, CRUNCH, SPIKES
 	end_party
 
+	party BOSS_PRYCE_4, "Pryce", SCALED
+	random_mons 4, STOP_SNOWFIELD
+	end_party
+	party BOSS_PRYCE_5, "Pryce", SCALED
+	random_mons 5, STOP_SNOWFIELD
+	end_party
+	party BOSS_PRYCE_6, "Pryce", SCALED
+	random_mons 6, STOP_SNOWFIELD
+	end_party
 	end_list_items
 
 JasmineGroup: ;Gym Leader
@@ -689,6 +734,15 @@ JasmineGroup: ;Gym Leader
 		moves HEAVY_SLAM, EARTHQUAKE, CRUNCH, COSMIC_POWER
 	end_party
 
+	party BOSS_JASMINE_4, "Jasmine", SCALED
+	random_mons 4, STOP_PEAK
+	end_party
+	party BOSS_JASMINE_5, "Jasmine", SCALED
+	random_mons 5, STOP_PEAK
+	end_party
+	party BOSS_JASMINE_6, "Jasmine", SCALED
+	random_mons 6, STOP_PEAK
+	end_party
 	end_list_items
 
 ChuckGroup: ;Gym Leader
@@ -791,6 +845,15 @@ ChuckGroup: ;Gym Leader
 		moves AQUA_JET, CURSE, CRABHAMMER, GUILLOTINE
 	end_party
 
+	party BOSS_CHUCK_4, "Chuck", SCALED
+	random_mons 4, STOP_CAVE
+	end_party
+	party BOSS_CHUCK_5, "Chuck", SCALED
+	random_mons 5, STOP_CAVE
+	end_party
+	party BOSS_CHUCK_6, "Chuck", SCALED
+	random_mons 6, STOP_CAVE
+	end_party
 	end_list_items
 
 ClairGroup: ;Gym Leader
@@ -872,6 +935,15 @@ ClairGroup: ;Gym Leader
 		moves DRAGON_DANCE, EXTREMESPEED, EARTHQUAKE, FIRE_PUNCH
 	end_party
 
+	party BOSS_CLAIR_4, "Clair", SCALED
+	random_mons 4, STOP_PEAK
+	end_party
+	party BOSS_CLAIR_5, "Clair", SCALED
+	random_mons 5, STOP_PEAK
+	end_party
+	party BOSS_CLAIR_6, "Clair", SCALED
+	random_mons 6, STOP_PEAK
+	end_party
 	end_list_items
 
 Rival1Group:
@@ -1399,6 +1471,15 @@ KarenGroup: ;Elite 4
 		moves CRUNCH, STONE_EDGE, EARTHQUAKE, DRAGON_DANCE
 	end_party
 
+	party BOSS_KAREN_4, "Karen", SCALED
+	random_mons 4, STOP_RUINS
+	end_party
+	party BOSS_KAREN_5, "Karen", SCALED
+	random_mons 5, STOP_RUINS
+	end_party
+	party BOSS_KAREN_6, "Karen", SCALED
+	random_mons 6, STOP_RUINS
+	end_party
 	end_list_items
 
 KogaGroup: ;Elite 4
@@ -1599,6 +1680,9 @@ ChampionGroup: ;Elite 4
 		moves OUTRAGE, EXTREMESPEED, FIRE_PUNCH, DRAGON_DANCE
 	end_party
 
+	party CHAMP_CHAMPION, "Lance", SCALED
+	random_mons 6, STOP_PEAK
+	end_party
 	end_list_items
 
 BrockGroup: ;Gym Leader
@@ -1715,6 +1799,15 @@ BrockGroup: ;Gym Leader
 		moves DRILL_PECK, DRAGON_CLAW, CRUNCH, STONE_EDGE
 	end_party
 
+	party BOSS_BROCK_4, "Brock", SCALED
+	random_mons 4, STOP_CAVE
+	end_party
+	party BOSS_BROCK_5, "Brock", SCALED
+	random_mons 5, STOP_CAVE
+	end_party
+	party BOSS_BROCK_6, "Brock", SCALED
+	random_mons 6, STOP_CAVE
+	end_party
 	end_list_items
 
 MistyGroup: ;Gym Leader
@@ -1824,6 +1917,15 @@ MistyGroup: ;Gym Leader
 		moves HYDRO_PUMP, PSYCHIC_M, ICE_BEAM, RECOVER
 	end_party
 
+	party BOSS_MISTY_4, "Misty", SCALED
+	random_mons 4, STOP_COAST
+	end_party
+	party BOSS_MISTY_5, "Misty", SCALED
+	random_mons 5, STOP_COAST
+	end_party
+	party BOSS_MISTY_6, "Misty", SCALED
+	random_mons 6, STOP_COAST
+	end_party
 	end_list_items
 
 LtSurgeGroup: ;Gym Leader
@@ -1937,6 +2039,15 @@ LtSurgeGroup: ;Gym Leader
 		moves THUNDER, HURRICANE, DRILL_PECK, AGILITY
 	end_party
 
+	party BOSS_LT_SURGE_4, "Lt.Surge", SCALED
+	random_mons 4, STOP_PEAK
+	end_party
+	party BOSS_LT_SURGE_5, "Lt.Surge", SCALED
+	random_mons 5, STOP_PEAK
+	end_party
+	party BOSS_LT_SURGE_6, "Lt.Surge", SCALED
+	random_mons 6, STOP_PEAK
+	end_party
 	end_list_items
 
 ScientistGroup:
@@ -2138,6 +2249,15 @@ ErikaGroup: ;Gym Leader
 		moves SOLARBEAM, SLUDGE_BOMB, WEATHER_BALL, SLEEP_POWDER
 	end_party
 
+	party BOSS_ERIKA_4, "Erika", SCALED
+	random_mons 4, STOP_FOREST
+	end_party
+	party BOSS_ERIKA_5, "Erika", SCALED
+	random_mons 5, STOP_FOREST
+	end_party
+	party BOSS_ERIKA_6, "Erika", SCALED
+	random_mons 6, STOP_FOREST
+	end_party
 	end_list_items
 
 YoungsterGroup:
@@ -3118,6 +3238,15 @@ JanineGroup: ;Gym Leader
 		moves EARTHQUAKE, GIGA_DRAIN, REST, SLUDGE_BOMB
 	end_party
 
+	party BOSS_JANINE_4, "Janine", SCALED
+	random_mons 4, STOP_FOREST
+	end_party
+	party BOSS_JANINE_5, "Janine", SCALED
+	random_mons 5, STOP_FOREST
+	end_party
+	party BOSS_JANINE_6, "Janine", SCALED
+	random_mons 6, STOP_FOREST
+	end_party
 	end_list_items
 
 CooltrainerMGroup:
@@ -4913,6 +5042,15 @@ BeautyGroup:
 	random_mons 4, ELITE_TOWER
 	end_party
 
+	party BOSS_BEAUTY_4, "Beauty", SCALED
+	random_mons 4, STOP_MEADOW
+	end_party
+	party BOSS_BEAUTY_5, "Beauty", SCALED
+	random_mons 5, STOP_MEADOW
+	end_party
+	party BOSS_BEAUTY_6, "Beauty", SCALED
+	random_mons 6, STOP_MEADOW
+	end_party
 	end_list_items
 
 PokemaniacGroup:
@@ -5921,6 +6059,15 @@ SabrinaGroup: ;Gym Leader
 		moves PSYCHIC_M, CALM_MIND, RECOVER, SHADOW_BALL
 	end_party
 
+	party BOSS_SABRINA_4, "Sabrina", SCALED
+	random_mons 4, STOP_RUINS
+	end_party
+	party BOSS_SABRINA_5, "Sabrina", SCALED
+	random_mons 5, STOP_RUINS
+	end_party
+	party BOSS_SABRINA_6, "Sabrina", SCALED
+	random_mons 6, STOP_RUINS
+	end_party
 	end_list_items
 
 BugCatcherGroup:
@@ -6887,6 +7034,8 @@ SailorGroup:
 
 	end_list_items
 
+SECTION "Enemy Trainer Parties 2.5", ROMX
+
 SuperNerdGroup:
 	party ERIC, "Eric" ; Goldenrod Underground
 	mon 4, MUK
@@ -7480,6 +7629,15 @@ HikerGroup:
 	party STOP_HIKER_4, "Boulder", SCALED
 	random_mons 4, STOP_CAVE
 	end_party
+	party BOSS_HIKER_4, "Hiker", SCALED
+	random_mons 4, STOP_CAVE
+	end_party
+	party BOSS_HIKER_5, "Hiker", SCALED
+	random_mons 5, STOP_CAVE
+	end_party
+	party BOSS_HIKER_6, "Hiker", SCALED
+	random_mons 6, STOP_CAVE
+	end_party
 	end_list_items
 
 BikerGroup:
@@ -7660,6 +7818,15 @@ BlaineGroup: ;Gym Leader
 		moves HURRICANE, SKY_ATTACK, SOLARBEAM, FIRE_BLAST
 	end_party
 
+	party BOSS_BLAINE_4, "Blaine", SCALED
+	random_mons 4, STOP_VOLCANO
+	end_party
+	party BOSS_BLAINE_5, "Blaine", SCALED
+	random_mons 5, STOP_VOLCANO
+	end_party
+	party BOSS_BLAINE_6, "Blaine", SCALED
+	random_mons 6, STOP_VOLCANO
+	end_party
 	end_list_items
 
 BurglarGroup:
@@ -10276,6 +10443,9 @@ RedGroup:
 		moves DRAGON_CLAW, THUNDERPUNCH, EARTHQUAKE, DRAGON_DANCE
 	end_party
 
+	party CHAMP_RED, "Red", SCALED
+	random_mons 6, STOP_PEAK
+	end_party
 	end_list_items
 
 BlueGroup: ;Gym Leader
@@ -12136,6 +12306,9 @@ StevenGroup:
 		moves METEOR_MASH, ZEN_HEADBUTT, EARTHQUAKE, AGILITY
 	end_party
 
+	party CHAMP_STEVEN, "Steven", SCALED
+	random_mons 6, STOP_PEAK
+	end_party
 	end_list_items
 
 
@@ -12824,6 +12997,9 @@ ExplorerGroup:
 		moves SHADOW_BALL, SLUDGE_WAVE, DARK_PULSE, HYPNOSIS
 	end_party
 
+	party CHAMP_AGATHA, "Agatha", SCALED
+	random_mons 6, STOP_PEAK
+	end_party
 	end_list_items
 
 
@@ -13515,6 +13691,9 @@ ExplorerGroup:
 		boss_mon BOSS_TD_WALLY
 	end_party
 
+	party CHAMP_WALLY, "Wally", SCALED
+	random_mons 6, STOP_PEAK
+	end_party
 	end_list_items
 
 
@@ -13845,6 +14024,9 @@ ExplorerGroup:
 		boss_mon BOSS_TD_GREEN
 	end_party
 
+	party CHAMP_GREEN, "Green", SCALED
+	random_mons 6, STOP_PEAK
+	end_party
 	end_list_items
 
 ElmGroup:
