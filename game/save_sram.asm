@@ -133,3 +133,4 @@ SECTION "SRAM Save Extension", SRAM, BANK[0]
 sSaveExtensionMagic:: ds 2 ; SAVE_EXTENSION_MAGIC_1, SAVE_EXTENSION_MAGIC_2 when sSaveExtension is valid
 sSaveExtension:: ds SAVE_EXTENSION_LENGTH ; wSaveExtension
 sSaveExtensionChecksum:: dw
+sRunBattleMark:: db ; TRUE during a battle of a classic Crystal Mirage run (not part of a save's checksums)

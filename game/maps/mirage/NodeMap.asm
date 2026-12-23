@@ -17,6 +17,8 @@ NodeMapScreenScript:
 ; item node to its pick; a
 ; wild boss to its raid. The map is a saved place, so Continue after a
 ; checkpoint comes back here; the stage's map is rebuilt from the seed.
+	special MirageBattleMarkCheck
+	iftrue .BattleLeft
 	special MirageBuildStage
 .Arrive:
 	special MirageSetStageLevel
@@ -38,6 +40,15 @@ NodeMapScreenScript:
 	ifequal NODE_ITEM, .Item
 	special MirageEnterStop
 	end
+
+.BattleLeft:
+; a classic run was left in the middle of a battle: it is lost
+	opentext
+	writetext NodeMapBattleLeftText
+	waitbutton
+	closetext
+	special MirageWhiteout
+	farsjump MirageRunLostScript
 
 .Skip:
 ; the node taken on the map is skipped with a Skip Ticket
@@ -141,6 +152,16 @@ NodeMapScreenScript:
 .Stay:
 	closetext
 	end
+
+NodeMapBattleLeftText:
+	text "Celebi: You left"
+	line "in the middle of"
+	cont "a battle…"
+
+	para "In a classic run,"
+	line "that battle is"
+	cont "lost."
+	done
 
 NodeMapCheckpointText:
 	text "Celebi will"

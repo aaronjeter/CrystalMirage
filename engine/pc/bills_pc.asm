@@ -331,6 +331,11 @@ NewStorageBoxPointer:
 	ld a, [wCurBox]
 	inc a
 	ld b, a
+	; (a run's is the run box, whichever box the PC showed last)
+	farcall MirageRunActive
+	jr nc, .got_first_box
+	ld b, RUN_BOX
+.got_first_box
 	ld d, NUM_BOXES
 .outer_loop
 	call IsNuzlockeGraveyardBox
@@ -1530,7 +1535,10 @@ StorageFlagAction:
 	predef_jump SmallFarFlagAction
 
 IsNuzlockeGraveyardBox::
-; Carry if box b is a graveyard box and Nuzlocke mode is on.
+; Carry if box b is a graveyard box and Nuzlocke mode is on, or the fallen box of a classic
+; Crystal Mirage run.
+	farcall MirageIsFallenBox
+	ret c
 	ld a, [wOptions2]
 	and 1 << NUZLOCKE_ON
 	ret z ; no carry
@@ -1554,6 +1562,44 @@ NuzlockeGraveyardSwapCheck::
 	and a
 	ret z
 	scf
+	ret
+
+MirageMovePartyMonToFallenBox::
+; Moves party mon c (1-indexed) to the first free slot of a run's fallen box, then removes
+; it from the party. Returns z if it was moved, nz if there was no room (it's removed from
+; the party either way, and its extras entry is free again).
+	push bc
+	ld b, 0
+	call GetStorageBoxMon
+	lb bc, RUN_FALLEN_BOX, 1
+.slot_loop
+	call GetStorageBoxPointer
+	ld a, e
+	and a
+	jr z, .found_slot
+	inc c
+	ld a, c
+	cp MONS_PER_BOX + 1
+	jr nz, .slot_loop
+	jr .no_room
+
+.found_slot
+	push bc
+	call NewStoragePointer
+	pop bc
+	jr c, .no_room
+	call AddStorageMon
+	call SetStorageBoxPointer
+	pop bc
+	call NuzlockeBuryPartyMon.RemoveFromParty
+	xor a
+	ret
+
+.no_room
+	farcall FreeBufferMonExtras
+	pop bc
+	call NuzlockeBuryPartyMon.RemoveFromParty
+	or 1
 	ret
 
 NuzlockeBuryPartyMon::

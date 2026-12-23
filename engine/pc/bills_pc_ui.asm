@@ -1338,7 +1338,7 @@ ManageBoxes:
 	cp $10
 	jr nc, .regular_right
 	call BillsPC_RunBoxOnly
-	jmp c, .loop
+	jr c, .run_box
 	ld a, [wCurBox]
 	inc a
 	jr .new_box
@@ -1354,7 +1354,16 @@ ManageBoxes:
 	cp $10
 	jr nc, .regular_left
 	call BillsPC_RunBoxOnly
-	jmp c, .loop
+	jr nc, .not_run
+.run_box
+	; a classic run has its fallen box too
+	farcall MirageClassicRun
+	jmp nc, .loop
+	assert RUN_BOX == 1 && RUN_FALLEN_BOX == 2
+	ld a, [wCurBox]
+	xor 1
+	jr .new_box
+.not_run
 	ld a, [wCurBox]
 	add NUM_BOXES - 1
 	; fallthrough
@@ -3172,8 +3181,8 @@ BillsPC_SwapStorage:
 	prompt
 
 .GraveyardOffLimits:
-	text "Graveyard Boxes"
-	line "are off limits!"
+	text "That box is off"
+	line "limits!"
 	prompt
 
 BillsPC_LastPartyMon:
@@ -3583,6 +3592,7 @@ ENDL
 BillsPC_LCDCode.End::
 
 BillsPC_RunBoxOnly:
-; carry in a Crystal Mirage run: the run box (box 1) is the only box shown
+; carry in a Crystal Mirage run: the run box (box 1) is the only box shown, with a classic
+; run's fallen box (box 2)
 	farcall MirageRunActive
 	ret

@@ -2,7 +2,8 @@
 
 MirageStartRun::
 ; special: starts a run. [wScriptVar] = 0 casual, 1 classic.
-; Clears the run state, the party, box 1, the Pack (but its key items) and the TMs,
+; Clears the run state, the party, boxes 1 and 2 (the run box and the fallen box, which
+; gets its name), the Pack (but its key items) and the TMs,
 ; gives the Trial Ball, rolls the run seed, then the run's own rolls (MirageRollRun).
 	ld a, [wScriptVar]
 	and a
@@ -50,12 +51,22 @@ MirageStartRun::
 	ld [wCurBox], a
 	ld c, MONS_PER_BOX
 .box
-	ld b, 1
+	ld b, RUN_BOX
+	push bc
+	farcall RemoveStorageBoxMon
+	pop bc
+	ld b, RUN_FALLEN_BOX
 	push bc
 	farcall RemoveStorageBoxMon
 	pop bc
 	dec c
 	jr nz, .box
+	ld hl, .FallenBoxName
+	ld de, wStringBuffer1
+	ld bc, BOX_NAME_LENGTH
+	rst CopyBytes
+	ld b, RUN_FALLEN_BOX
+	farcall SetBoxName
 
 	; the Pack's pockets but the key items, and the TMs
 	ld hl, .Pockets
@@ -79,6 +90,10 @@ MirageStartRun::
 	rst ByteFill
 	call MirageGiveTrialBall
 	jr MirageRollRun
+
+.FallenBoxName:
+	db "Fallen@@@"
+	assert @ - .FallenBoxName == BOX_NAME_LENGTH
 
 .Pockets:
 	dw wNumItems

@@ -187,6 +187,8 @@ DEF META_WINS_CLASSIC EQU 1
 	const STOP_LOADING_F          ; a stop trainer is loaded: the next party read is theirs (MirageBossPartyDone)
 
 DEF STOP_TWO_TRAINERS_STAGE EQU 3 ; a trainer stop has two trainers from this stage on
+DEF RUN_BOX EQU 1 ; the PC box of a run's Pokémon
+DEF RUN_FALLEN_BOX EQU 2 ; a classic run's fallen Pokémon (engine/events/mirage_fallen.asm)
 DEF STOP_TRAINER_TEAM_DROP EQU 2 ; a stop trainer has 2 Pokémon fewer than the boss (2-4)
 DEF STOP_DUO_TEAM EQU 3 ; at most 3 each when a stop's two trainers fight together
 

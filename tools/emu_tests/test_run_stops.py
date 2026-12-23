@@ -262,7 +262,7 @@ def win_double(g):
     turn = 0
     log = []
     own = [m for m in g.rd('wPartyMon1Moves', 4) if m]
-    for _ in range(700):
+    for _ in range(2500):  # (a foe can stall: immunities, Protect, healing)
         if not g.in_battle():
             break
         t = ' '.join(g.screen_text().split()[-8:])

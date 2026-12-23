@@ -1,6 +1,7 @@
 ; Core components of the battle engine.
 
 DoBattle:
+	farcall MirageSetBattleMark
 	xor a
 	ld [wBattleParticipantsNotFainted], a
 	ld [wBattleParticipantsIncludingFainted], a

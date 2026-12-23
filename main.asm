@@ -958,6 +958,7 @@ INCLUDE "engine/events/mirage_gen.asm"
 INCLUDE "engine/events/mirage_nodes.asm"
 INCLUDE "engine/events/mirage_map.asm"
 INCLUDE "engine/events/mirage_stops.asm"
+INCLUDE "engine/events/mirage_fallen.asm"
 INCLUDE "engine/events/mirage_picks.asm"
 
 

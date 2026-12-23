@@ -1804,6 +1804,7 @@ StatusHealer_Jumptable:
 	dw StatusHealer_ExitMenu
 
 RevivalHerbEffect:
+	call MirageRevive
 	ld b, PARTYMENUACTION_HEALING_ITEM
 	call UseItem_SelectMon
 	jmp c, StatusHealer_ExitMenu
@@ -1819,12 +1820,29 @@ RevivalHerbEffect:
 	jr StatusHealer_Jumptable
 
 ReviveEffect:
+	call MirageRevive
 	ld b, PARTYMENUACTION_HEALING_ITEM
 	call UseItem_SelectMon
 	jmp c, StatusHealer_ExitMenu
 
 	call RevivePokemon
 	jr StatusHealer_Jumptable
+
+MirageRevive:
+; Outside battle in a classic run, a reviving item brings back one of the fallen
+; (MirageReviveFallen) and is used up if it did; the caller isn't returned to. Elsewhere
+; it returns.
+	ld a, [wBattleMode]
+	and a
+	ret nz
+	farcall MirageClassicRun
+	ret nc
+	pop af ; not back to the caller
+	farcall MirageReviveFallen
+	ld a, [wItemEffectSucceeded]
+	and a
+	call nz, UseDisposableItem
+	jmp ClearPalettes
 
 RevivePokemon:
 	call IsMonFainted

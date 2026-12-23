@@ -41,6 +41,7 @@
 	engine_ram sPokemonData
 	engine_ram sPokemonIndexTable
 	engine_ram sRTCStatusFlags
+	engine_ram sRunBattleMark
 	engine_ram sSaveData
 	engine_ram sSaveDataEnd
 	engine_ram sSaveExtension

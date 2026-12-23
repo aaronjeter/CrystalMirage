@@ -223,6 +223,8 @@ SpecialsPointers::
 	add_special MirageLoadBoss
 	add_special MirageLoadWildBoss
 	add_special MirageStopIsDuo
+	add_special MirageBattleMarkCheck
+	add_special MirageWhiteout
 	add_special MirageGivePickName
 	add_special MirageGiveCharm
 	add_special MirageGiveAbility
