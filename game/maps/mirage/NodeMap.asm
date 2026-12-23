@@ -13,7 +13,7 @@ NodeMapScreenScene:
 	end
 
 NodeMapScreenScript:
-; The node map (a list menu until M3). A node leads to its stop (MirageEnterStop), an
+; The node map (MirageNodeMap). A node leads to its stop (MirageEnterStop), an
 ; item node to its pick; a
 ; wild boss to the placeholder stop until M6. The map is a saved place, so Continue after a
 ; checkpoint comes back here; the stage's map is rebuilt from the seed.
@@ -28,30 +28,24 @@ NodeMapScreenScript:
 	waitbutton
 	closetext
 .Menu:
-	opentext
-	writetext NodeMapWhereText
-	special MirageNodeMenu
+	special MirageNodeMap
 	ifequal 0, .GiveUp
 	ifequal RUNMENU_INFO, .Info
+	ifequal RUNMENU_SKIP, .Skip
 	ifequal NODE_BOSS, .Boss
-	special MirageCanSkip
-	iffalse .Go
-	writetext NodeMapSkipText
-	yesorno
-	iffalse .Go
-	special MirageUseSkipTicket
-	writetext NodeMapSkippedText
-	waitbutton
-	closetext
-	sjump .Next
-
-.Go:
-	special MirageNodeName
-	closetext
 	ifequal NODE_WILD_BOSS, .WildBoss
 	ifequal NODE_ITEM, .Item
 	special MirageEnterStop
 	end
+
+.Skip:
+; the node taken on the map is skipped with a Skip Ticket
+	special MirageUseSkipTicket
+	opentext
+	writetext NodeMapSkippedText
+	waitbutton
+	closetext
+	sjump .Next
 
 .Item:
 ; an item node has no stop: its pick, then the next nodes
@@ -68,6 +62,7 @@ NodeMapScreenScript:
 	end
 
 .Info:
+	opentext
 	special MirageRunInfo
 	writetext NodeMapInfoText
 	waitbutton
@@ -78,6 +73,7 @@ NodeMapScreenScript:
 ; a stand-in boss (MirageLoadBoss) until M6's illusions; then a heal, the PC and a
 ; Power pick one band on
 	special MirageNodeName
+	opentext
 	writetext NodeMapBossText
 	waitbutton
 	closetext
@@ -122,6 +118,7 @@ NodeMapScreenScript:
 	end
 
 .GiveUp:
+	opentext
 	writetext NodeMapGiveUpText
 	yesorno
 	iffalse .Stay
@@ -141,16 +138,6 @@ NodeMapCheckpointText:
 	text "Celebi will"
 	line "remember this"
 	cont "moment."
-	done
-
-NodeMapWhereText:
-	text "The island waits."
-	line "Where to?"
-	done
-
-NodeMapSkipText:
-	text "Use a Skip Ticket"
-	line "to skip it?"
 	done
 
 NodeMapSkippedText:

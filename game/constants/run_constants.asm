@@ -156,8 +156,9 @@ DEF RUN_NODE_SLOT_SHIFT EQU 3 ; the slot in bits 3-4
 DEF RUN_NODE_AT_F EQU 7 ; at a node (else at the stage's start)
 ; wRunStageDone: the stage's trail, the slot taken in each column (2 bits a column)
 
-; MirageNodeMenu's wScriptVar besides a node type
+; MirageNodeMap's wScriptVar besides a node type
 DEF RUNMENU_INFO EQU $10
+DEF RUNMENU_SKIP EQU $11 ; a node was taken with a Skip Ticket
 
 ; wMetaCounters (the rest is laid out at M8)
 DEF META_WINS_CASUAL EQU 0 ; Champion wins, up to 255

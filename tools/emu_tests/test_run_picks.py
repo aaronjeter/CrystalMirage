@@ -351,13 +351,8 @@ def session2(g, menu, band):
     g.wr('wSkipTickets', 1)
     i = g.rd('wRunChoices')
     g.wr(f'wStageNodes+{i}', NODE_ITEM << 4)
-    g.press('A', after=120)
-    t = ''
-    for _ in range(10):
-        t += ' '.join(g.screen_text().split())
-        if 'Skip' in g.screen_text():
-            break
-        g.frames(20)
+    g.press('SEL', after=60)
+    t = ' '.join(g.screen_text().split())
     g.press('A', after=120)  # Yes
     loop.to_menu(g)
     check('a Skip Ticket skips the node: used, still on the node map, the next column offered',

@@ -1,60 +1,6 @@
-; Crystal Mirage's node choice (a list menu until the M3 node-map screen), stage
+; Crystal Mirage's node choice (taken on the node map, mirage_map.asm), stage
 ; progress and the run's end. The stage map is in WRAMX bank 2 (mirage_gen.asm); the
 ; saved run state in WRAMX bank 5.
-
-MirageNodeMenu::
-; special: lists the nodes the player can take next (from the current node's links, or
-; the stage's first column), then "Run info". Sets wScriptVar: 0 if B was pressed,
-; RUNMENU_INFO, or the type of the node taken (its position and trail are saved).
-	call Mirage_FindChoices
-	ld [wStringBuffer5], a ; the count
-	ld de, wStringBuffer5 + 1 ; their node bytes
-	ld c, 0
-.copy
-	ld a, c
-	ld hl, wRunChoices
-	call Gen_AddAToHL
-	call Mirage_ReadStage
-	cp -1
-	jr z, .none
-	ld hl, wStageNodes
-	call Gen_AddAToHL
-	call Mirage_ReadStage
-	jr .got
-
-.none
-	xor a
-.got
-	ld [de], a
-	inc de
-	inc c
-	ld a, c
-	cp 4
-	jr nz, .copy
-
-	call Mirage_BuildMenu
-	ld hl, wStringBuffer1
-	call LoadMenuHeader
-	call VerticalMenu
-	push af
-	call CloseWindow
-	call UpdateSprites
-	pop af
-	jr c, .cancel
-	ld a, [wStringBuffer5]
-	ld b, a
-	ld a, [wMenuCursorY]
-	dec a
-	cp b
-	jr c, Mirage_TakeChoice
-	ld a, RUNMENU_INFO
-	ld [wScriptVar], a
-	ret
-
-.cancel
-	xor a
-	ld [wScriptVar], a
-	ret
 
 Mirage_TakeChoice:
 ; Takes choice a (0-3): saves the position and the trail; wScriptVar = its type.
@@ -206,60 +152,6 @@ Mirage_FindChoices:
 	pop hl
 	and a
 	ret
-
-Mirage_BuildMenu:
-; A vertical menu in wStringBuffer1-4, from the count in wStringBuffer5 and the node
-; bytes after it: their names, then "Run info". Sized to fit above the textbox.
-	ld a, [wStringBuffer5]
-	inc a
-	ld b, a ; the items
-	ld hl, wStringBuffer1
-	ld a, MENU_BACKUP_TILES
-	ld [hli], a
-	ld a, b
-	add a
-	cpl
-	inc a
-	add TEXTBOX_Y - 2 ; the top: 2 rows per item and the frame, above the textbox
-	ld [hli], a
-	xor a
-	ld [hli], a ; left
-	ld a, TEXTBOX_Y - 1
-	ld [hli], a ; bottom
-	ld a, 12
-	ld [hli], a ; right
-	ld de, wStringBuffer1 + 8
-	ld a, e
-	ld [hli], a
-	ld a, d
-	ld [hli], a
-	ld a, 1
-	ld [hli], a ; the default option
-	ld a, STATICMENU_CURSOR
-	ld [hli], a
-	ld a, b
-	ld [hli], a
-	ld de, wStringBuffer5 + 1
-	ld a, [wStringBuffer5]
-	and a
-	jr z, .info
-	ld c, a
-.node
-	ld a, [de]
-	inc de
-	push de
-	push bc
-	call Mirage_NodeNameToHL
-	pop bc
-	pop de
-	dec c
-	jr nz, .node
-.info
-	ld de, .RunInfo
-	jmp Mirage_CopyString
-
-.RunInfo:
-	db "Run info@"
 
 MirageNodeName::
 ; special: wStringBuffer3 = the current node's name (events shown as what they are);

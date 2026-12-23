@@ -7,7 +7,7 @@ checks what's in them), checking that:
   - the menu lists the nodes the stage map links to (the first column at a stage's start);
   - the game saves only at hard nodes (a stage's start and after a wild boss), not after
     other stops;
-  - a Center's nurse heals; Run info shows the stage and mode; B asks to give up (No stays);
+  - a Center's nurse heals; Run info shows the stage and mode; Give up asks first (No stays);
   - Continue (from the save made at stage 2's start) comes back to stage 2's start with
     the same stage map;
   - beating the Champion wins the run: back on the hub, saved, a classic win counted.
@@ -46,8 +46,25 @@ def sram(g):
     return zlib.crc32(bytes(g.cart_ram())[0x600:])
 
 
+NODEMAP_READY = 11  # wNodeMapReady (mirage_map.asm)
+
+
 def at_menu(g):
-    return 'Run info' in g.screen_text()
+    """The node map is open and takes input (its header: "Stage N" or "Champion"), with no menu
+    over it; not while it opens or closes."""
+    return g.rd(f'wStringBuffer5+{NODEMAP_READY}') == 1 and bool(g.rd('hInMenu')) \
+        and g.screen_text().split('\n')[0].startswith(('Stage ', 'Champion'))
+
+
+MENU_PARTY, MENU_PACK, MENU_CHARMS, MENU_INFO, MENU_GIVE_UP = range(5)
+
+
+def menu_entry(g, entry, after=150):
+    """On the node map: START's menu, its entry (MENU_*)."""
+    g.press('START', after=60)
+    for _ in range(entry):
+        g.press('D', after=20)
+    g.press('A', after=after)
 
 
 def to_menu(g, limit=300):
@@ -82,16 +99,23 @@ def lone(g):
     g.wr('wPartySpecies+1', 0xff)
 
 
-def node_level(g):
-    """The party's level at this point of the stage (Mirage_NodeLevel): the stage's level, plus
-    an equal part of the way to the next stage's for each column of nodes behind the player."""
+def node_level_past(g, column):
+    """The party's level once the column's node is behind it (Mirage_LevelPastColumn): the
+    stage's level, plus an equal part of the way to the next stage's for each column of nodes
+    up to that one."""
     b, a = g.sym['RunShape']
-    stage, pos = g.rd('wRunStage'), g.rd('wRunNode')
+    stage = g.rd('wRunStage')
     levels = [g.rom()[b * 0x4000 + a - 0x4000 + s * 13] for s in range(9)]
-    if stage >= 9 or not pos & 0x80:
-        return levels[stage - 1]
     first = min(i for i, n in enumerate(g.rd('wStageNodes', 20)) if n) // 4
-    return levels[stage - 1] + ((pos & 7) + 1 - first) * (levels[stage] - levels[stage - 1]) // (5 - first)
+    if stage >= 9 or column < first:
+        return levels[stage - 1]
+    return levels[stage - 1] + (column + 1 - first) * (levels[stage] - levels[stage - 1]) // (5 - first)
+
+
+def node_level(g):
+    """The party's level at this point of the stage (Mirage_NodeLevel)."""
+    pos = g.rd('wRunNode')
+    return node_level_past(g, pos & 7 if pos & 0x80 else -1)
 
 
 def start_run(g, classic, alone=True):
@@ -126,11 +150,13 @@ def farsjump(g, label):
 def leave_stop(g):
     """At a stop (M4): the Center's nurse heals and its door leads out; any other stop
     is left through Mew, its trainers marked beaten."""
-    for _ in range(30):
+    for _ in range(60):
         if where(g) != NODE_MAP:
             break
         g.frames(10)
     m = where(g)
+    if m != NODE_MAP:
+        g.frames(150)  # the stop's map fades in
     if m == STOP_CENTER:
         g.wr('hLastTalked', 1)
         farsjump(g, 'StopCenterNurseScript')
@@ -194,21 +220,19 @@ def main():
           (choices(g), expected_choices(g)))
 
     # Run info
-    for _ in range(len(choices(g)[0])):
-        g.press('D', after=20)
-    g.press('A', after=150)
+    menu_entry(g, MENU_INFO)
     t = ' '.join(g.screen_text().split())
     g.press('A', after=120)
     t += ' ' + ' '.join(g.screen_text().split())
     check('Run info shows the stage and mode', 'Stage 1 of 8' in t and 'Classic' in t, t[-80:])
     to_menu(g)
 
-    # B: give up? No stays
-    g.press('B', after=90)
+    # Give up? No stays
+    menu_entry(g, MENU_GIVE_UP)
     asked = 'Give up' in g.screen_text()
     g.press('B', after=90)
     to_menu(g)
-    check('B on the menu asks to give up; No stays', asked and at_menu(g) and g.rd('wRunFlags') & RUN_ACTIVE)
+    check('Give up on the map\'s menu asks first; No stays', asked and at_menu(g) and g.rd('wRunFlags') & RUN_ACTIVE)
 
     # step through the run
     bad_menu, bad_save, bad_heal, stages_seen = [], [], [], set()
@@ -284,7 +308,7 @@ def main():
     start_run(g, classic=False)
     to_menu(g)
     check('casual run started', g.rd('wRunFlags') == RUN_ACTIVE, g.rd('wRunFlags'))
-    g.press('B', after=120)
+    menu_entry(g, MENU_GIVE_UP)
     g.press('A', after=150)  # Yes
     to_menu(g)
     g.frames(300)

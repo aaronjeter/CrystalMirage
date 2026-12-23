@@ -205,7 +205,7 @@ SpecialsPointers::
 	add_special MirageCheckpoint
 	add_special MirageRollRun
 	add_special MirageBuildStage
-	add_special MirageNodeMenu
+	add_special MirageNodeMap
 	add_special MirageNodeName
 	add_special MirageRunInfo
 	add_special MirageStageCleared
@@ -219,7 +219,6 @@ SpecialsPointers::
 	add_special MirageSetStageLevel
 	add_special MirageOfferStarters
 	add_special MirageItemPick
-	add_special MirageCanSkip
 	add_special MirageUseSkipTicket
 	add_special MirageLoadBoss
 	add_special MirageGivePickName

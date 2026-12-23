@@ -657,9 +657,24 @@ Mirage_StageTheme:
 	jmp MirageStageTheme
 
 Mirage_NodeLevel:
-; a = the party's level at this point of the stage: the stage's level, and for each
-; column of nodes behind the player an equal part of the way to the next stage's level
-; (the stage's last column is its boss). The Champion's stage stays at its level.
+; a = the party's level at this point of the stage: Mirage_LevelPastColumn for the column
+; of the node the player is at (the stage's level at its start).
+	ld hl, wRunNode
+	call Mirage_ReadRun
+	bit RUN_NODE_AT_F, a
+	jr nz, .at_node
+	ld a, -1
+	jr Mirage_LevelPastColumn
+.at_node
+	and RUN_NODE_COLUMN_MASK
+	; fallthrough
+Mirage_LevelPastColumn:
+; a = the party's level once column a's node is behind it (-1, or a column before the
+; stage's first: no node yet): the stage's level, and for each column of nodes up to that
+; one an equal part of the way to the next stage's level (the stage's last column is its
+; boss). The Champion's stage stays at its level.
+	inc a
+	push af ; the columns behind, counted from column 0
 	call Mirage_StageRow
 	ld d, [hl] ; RUN_STAGE_LEVEL
 	ld bc, RUN_STAGE_LENGTH
@@ -670,14 +685,11 @@ Mirage_NodeLevel:
 	ld hl, wStageNumber
 	call Mirage_ReadStage
 	cp CHAMPION_STAGE
-	jr nc, .stage_level
-	ld hl, wRunNode
-	call Mirage_ReadRun
-	bit RUN_NODE_AT_F, a
+	jr nc, .no_node
+	pop af
+	and a
 	jr z, .stage_level
-	and RUN_NODE_COLUMN_MASK
-	inc a
-	ld b, a ; the columns behind, counted from column 0
+	ld b, a
 	; the stage's first column with a node
 	ld hl, wStageNodes
 	ld c, 0
@@ -694,12 +706,18 @@ Mirage_NodeLevel:
 	ld a, d
 	ret
 
+.no_node
+	pop af
+	jr .stage_level
+
 .first_found
 	srl c
 	srl c ; its column
 	assert STAGE_SLOTS == 4
 	ld a, b
 	sub c
+	jr c, .stage_level
+	jr z, .stage_level
 	ld b, a ; the columns behind
 	ld a, STAGE_COLUMNS
 	sub c

@@ -84,6 +84,12 @@ GetMovePictureEntry:
 	ld a, MOVE_TYPE
 	call GetMoveAttribute
 	and TYPE_MASK
+	call TypePictureColors
+	ld a, ITEMPIC_TM_HM
+	ret
+
+TypePictureColors::
+; hl = type a's two colours in ItemPictureTypeColors.
 	cp UNUSED_TYPES
 	jr c, .got_type
 	sub UNUSED_TYPES_END - UNUSED_TYPES
@@ -101,7 +107,6 @@ GetMovePictureEntry:
 	ld h, 0
 	ld de, ItemPictureTypeColors
 	add hl, de
-	ld a, ITEMPIC_TM_HM
 	ret
 
 NoItemPicture:

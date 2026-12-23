@@ -1057,7 +1057,38 @@ StartMenu_Pokemon:
 	jr z, .return
 
 	call FadeToMenu
+	call PartyMenuLoop
+	jr c, .quit
 
+.return
+	call CloseSubmenu
+	xor a
+	ret
+
+.quit
+	push af
+	call ExitAllMenus
+	pop af
+	ret
+
+PackFromScreen::
+; The Pack for a full-screen menu, which draws itself again afterwards. An item that
+; would leave the menu for the map isn't followed up.
+	call Pack
+	xor a
+	ld [wPackUsedItem], a
+	ret
+
+PartyMenuFromScreen::
+; The Start menu's party menu for a full-screen menu, which draws itself again
+; afterwards. An action that would leave the menu for the map isn't followed up.
+	ld a, [wPartyCount]
+	and a
+	ret z
+	; fallthrough
+PartyMenuLoop:
+; The Start menu's party menu, from a blank screen. No carry once the player backs out;
+; carry if an action leaves the menu for the map, a = its code for the Start menu.
 .choosemenu
 	; "Choose a Pokémon", and Select picks a Pokémon up to move it
 	ld a, 1 << PARTYMENU_REORDER_F
@@ -1092,8 +1123,7 @@ StartMenu_Pokemon:
 	jr z, .select
 
 .return
-	call CloseSubmenu
-	xor a
+	and a
 	ret
 
 .refresh
@@ -1102,7 +1132,5 @@ StartMenu_Pokemon:
 
 .quit
 	ld a, b
-	push af
-	call ExitAllMenus
-	pop af
+	scf
 	ret

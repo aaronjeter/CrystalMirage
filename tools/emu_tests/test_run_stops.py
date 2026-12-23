@@ -442,7 +442,7 @@ def main():
     # a trainer stop, stage 4: two trainers, 3 Pokemon each
     g.load(menu)
     g.wr('wRunStage', 4)
-    g.press('B', after=60)  # give up? No: the node map's scene runs again, building stage 4
+    loop.menu_entry(g, loop.MENU_GIVE_UP)  # No: the node map's scene runs again, building stage 4
     g.press('B', after=60)
     g.frames(120)
     check('stage 4: the stage-up\'s moves and evolution lead back to the node menu',

@@ -1002,20 +1002,8 @@ Mirage_BossBooster:
 	scf
 	ret
 
-MirageCanSkip::
-; special: wScriptVar = TRUE if the player has a Skip Ticket (the node just chosen can be
-; skipped; bosses can't).
-	ld hl, wSkipTickets
-	call Mirage_ReadRun
-	and a
-	jr z, .no
-	ld a, TRUE
-.no
-	ld [wScriptVar], a
-	ret
-
 MirageUseSkipTicket::
-; special: a Skip Ticket is used (the node chosen counts as done).
+; special: a Skip Ticket is used (the node taken with it on the node map counts as done).
 	ld hl, wSkipTickets
 	call Mirage_ReadRun
 	dec a

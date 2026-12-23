@@ -98,7 +98,7 @@ def advance(g, done, limit=500):
                 if at == want: break
                 g.press('R' if at % 2 != want % 2 and i % 2 == 0 else 'D', hold=3, after=14)
             g.press('A', after=30)
-        elif 'ickname' in t or 'PC first' in t or 'Skip Ticket' in t: g.press('B', after=30)
+        elif 'ickname' in t or 'PC first' in t: g.press('B', after=30)
         elif 'Delete an older' in t or 'make room' in t: g.press('A' if taught[0] else 'B', after=30)
         elif 'Leave the ability' in t: g.press('A', after=30)
         elif 'has' in t and 'Replace' in t: g.press('A', after=30)
@@ -155,7 +155,7 @@ def play(seed):
         k = rng.randrange(len(idx))
         for j, i in enumerate(idx):  # charms and abilities when they come up: they're rare
             if kinds[j] == 3 and g.rd(f'wStageNodes+{i}') & 15 in (5, 6): k = j
-        for _ in range(k): g.press('D', after=10)
+        for _ in range(k): g.press('D', after=20)
         kind = kinds[k]
         param = g.rd(f'wStageNodes+{idx[k]}') & 15
         trail.append(KINDS[kind] + (f'({("rec","evo","pow","util","mov","charm","abil","cache")[param]})' if kind == 3 else ''))
