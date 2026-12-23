@@ -551,7 +551,12 @@ Continue_DisplayGameTime:
 	jmp PrintNum
 
 OakSpeech:
-	farcall InitClock
+	; the clock isn't asked about: it starts at 10:00 in the morning
+	ld a, 10
+	ld [wStringBuffer2 + 1], a
+	xor a
+	ld [wStringBuffer2 + 2], a
+	call InitTimeOfDay
 	ld c, 31
 	call FadeToBlack
 	call ClearTilemap
