@@ -3460,6 +3460,9 @@ wStopTrainer:: db ; the stop trainer being talked to (0 or 1)
 wStageUpLevels:: ds PARTY_LENGTH ; MirageSetStageLevel: each party Pokémon's old level if it was raised, else 0
 wStageUpLearned:: db ; MirageSetStageLevel: the level-up moves that went in empty slots
 wStageUpNew:: db ; and those left out
+wRunBossDraws:: db ; TRUE from MirageLoadBoss to the next node map: wildcards are drawn from the BOSS stream
+wRunBossGimmick:: db ; the loaded boss's gimmicks (BOSS_GIMMICK_*_F)
+wRunBossMega:: db ; TRUE: the loaded boss has its Mega in its ace's place
 wGivePick:: db ; the charm or ability being given to a party Pokémon
 wGiveSlot:: db ; the slot it goes in (engine/events/mirage_charms.asm)
 	assert HIGH(wRunChoices) == HIGH(wRunChoices + 4), "wRunChoices crosses a page"

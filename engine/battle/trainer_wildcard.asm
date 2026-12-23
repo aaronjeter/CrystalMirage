@@ -10,6 +10,7 @@ TrainerWildcardPick::
 ; An entry whose species is already in the OT party is drawn again (for a scaled
 ; party: the species it would evolve into at wCurPartyLevel); after
 ; WILDCARD_MAX_DRAWS draws a repeat is accepted.
+	farcall MirageStopList
 	ld c, b
 	ld e, a
 	ld d, 0
@@ -100,5 +101,9 @@ TrainerWildcardPick::
 
 TrainerWildcardRandom:
 ; a = a number of entries -> a = one of them (0 to a - 1). Every wildcard draw
-; comes from here.
+; comes from here; a Crystal Mirage boss's from the run's seed (MirageBossDraw).
+	ld c, a
+	farcall MirageBossDraw
+	ret c
+	ld a, c
 	jmp RandomRange

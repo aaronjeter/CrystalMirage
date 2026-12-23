@@ -902,10 +902,15 @@ BossCatchPhase:
 	call CopyName1
 	ld hl, BossBallUsedText
 	call PrintText
+	ld a, [wCurItem]
+	call GetItemIndexFromID
+	cphl16 TRIAL_BALL
+	jr z, .kept ; the Trial Ball isn't used up
 	ld hl, wNumItems
 	ld a, 1
 	ld [wItemQuantityChange], a
 	call TossItem
+.kept
 ; (the other balls have no animation of their own: PokeBallEffect)
 	ld a, [wCurItem]
 	ld [wBattleAnimParam], a

@@ -224,10 +224,12 @@ if want('menus'):
           f"stage 4: two slots to choose from; the second is its extras entry ({slots}, {table(g, 1)})")
     g.press('A', after=220); g.press('B', after=200); g.press('B', after=80)
     open_entry(g, 'Party')
-    def charm_entry():
+    def mon_entry(item, after):
+        """The party menu's list for the Pokémon under the cursor, its entry MONMENUITEM_*."""
         g.press('A', after=60)
-        for _ in range(2): g.press('D', after=20)
-        g.press('A', after=80)
+        for _ in range(list(g.rd('wMonSubmenuItems', 9)).index(item)): g.press('D', after=20)
+        g.press('A', after=after)
+    def charm_entry(): mon_entry(24, 80)  # MONMENUITEM_CHARM
     charm_entry(); t = flat(g)
     g.press('A', after=200); pick_list(g, 1); g.frames(150)
     check('Empty slot' in t and 'Bug Pin' in t and g.rd('wPartyMon1Charm') == B_, f"the party menu's Charm: an empty slot opens the list ({g.rd('wPartyMon1Charm')})")
@@ -236,7 +238,7 @@ if want('menus'):
     charm_entry(); g.press('A', after=80); g.press('A', after=200); pick_list(g, 2); g.frames(150)
     check(g.rd('wPartyMon1Charm') == C_, f"Swap puts another charm on ({g.rd('wPartyMon1Charm')})")
     g.wr('wRunExtras', [PICKS[0], 0, USED | A])
-    g.press('A', after=60); g.press('A', after=250); g.press('R', after=130); g.press('R', after=130)
+    mon_entry(15, 250); g.press('R', after=130); g.press('R', after=130)  # MONMENUITEM_STATS
     more = 'more' in flat(g)
     g.press('A', after=130); dvs = 'Hid.Power' in flat(g)
     g.press('A', after=130)  # (no EVs page: stats don't read them)

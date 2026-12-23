@@ -108,6 +108,7 @@ DoBattle:
 
 	call SetPlayerTurn
 	call SpikesDamage
+	farcall MirageBattleStart
 
 	ld a, [wLinkMode]
 	and a

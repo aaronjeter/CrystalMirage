@@ -365,6 +365,15 @@ MACRO mon
 	assert (\1) >= 0 && (\1) <= TRAINER_LEVEL_MASK, "{_pm_where}: the level must be 0-{d:TRAINER_LEVEL_MASK}"
 ENDM
 
+MACRO ace
+; ace LEVEL, SPECIES: a mon line for a team's last Pokemon after wildcards whose lists
+; don't hold its species (so the wildcards can't draw it)
+	DEF _ace_wildcards = _party_wildcards
+	DEF _party_wildcards = 0
+	mon \1, \2
+	DEF _party_wildcards = _ace_wildcards
+ENDM
+
 MACRO wildcard
 ; wildcard LEVEL, POOL, LIST: one random entry of random_list LIST, at LEVEL
 ; (added to wBaseLevel; the entry's own level isn't used)

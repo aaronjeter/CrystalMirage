@@ -141,60 +141,578 @@ MirageStopLoadTrainer::
 	ret
 
 MirageLoadBoss::
-; special: loads the stage's stand-in boss for startbattle (until M6's illusions): the
-; boss type's leader class (MirageBossStandins) with a team of the stage's team size
-; from its theme's list, a level above the party's (wBaseLevel, as the node map set
-; it); the Champion (MirageChampionStandins) with 6, two levels above.
+; special: loads the stage's boss for startbattle: one of its boss type's bosses
+; (Mirage_StageBoss), a level above the party's (wBaseLevel, as the node map set it; its
+; ace one more); the Champion (MirageChampions) two levels above. The boss's wildcards
+; are drawn from the BOSS stream (wRunBossDraws, MirageBossDraw), after its gimmick
+; (Mirage_RollGimmick; the Champion: Mew's meddling, a field set-up of
+; MirageBattleStart). Its name goes in wStringBuffer3.
 	ld hl, wBaseLevel
 	inc [hl]
-	call Mirage_StageRow
-	ld bc, RUN_STAGE_TEAM_SIZE
-	add hl, bc
-	ld e, [hl]
+	xor a
+	ld hl, wRunBossGimmick
+	call Mirage_WriteStage
+	ld hl, wRunBossMega
+	call Mirage_WriteStage
 	ld hl, wStageNumber
 	call Mirage_ReadStage
 	cp CHAMPION_STAGE
 	jr z, .champion
-	dec a
-	ld hl, wRunBossTypes
-	call Gen_AddAToHL
-	call Mirage_ReadStage
-	ld c, a
-	ld hl, MirageBossStandins
-.find
-	ld a, [hli]
-	cp -1
-	jr z, .champion ; (every boss type has a stand-in)
-	cp c
-	jr z, .found
+	call Mirage_StageBoss
+	push hl
 	inc hl
 	inc hl
-	jr .find
-.found
+	ld a, [hl] ; TRUE: it has a Mega
+	call Mirage_RollGimmick
+	pop hl
 	ld a, [hli]
 	ld [wOtherTrainerClass], a
-	ld a, e
-	sub 4 ; the 4-Pokémon party comes first
-	add [hl]
+	ld b, [hl]
+	ld hl, wRunBossMega
+	call Mirage_ReadStage
+	add b ; the party after it is the one with its Mega
 	jr .got_id
 
 .champion
 	ld hl, wBaseLevel
 	inc [hl]
+	; Mew meddles: Stealth Rock on the player's side, or a tailwind behind the Champion
+	ld c, a
+	ld b, RUN_STREAM_BOSS
+	ld d, 0
+	ld e, 0
+	call MirageSeedStream
+	ld c, 2
+	call MirageRandomRange
+	and a
+	ld a, 1 << BOSS_GIMMICK_HAZARDS_F
+	jr z, .meddling
+	ld a, 1 << BOSS_GIMMICK_SIDE_F
+.meddling
+	ld hl, wRunBossGimmick
+	call Mirage_WriteStage
 	ld hl, wRunChampion
 	call Mirage_ReadStage
 	add a
-	ld hl, MirageChampionStandins
+	ld hl, MirageChampions
 	call Gen_AddAToHL
 	ld a, [hli]
 	ld [wOtherTrainerClass], a
 	ld a, [hl]
 .got_id
 	ld [wOtherTrainerID], a
+	ld b, a
+	ld a, [wOtherTrainerClass]
+	ld c, a
+	farcall GetTrainerName
+	ld hl, wStringBuffer1
+	ld de, wStringBuffer3
+	ld bc, NAME_LENGTH
+	rst CopyBytes
+	ld a, TRUE
+	ld hl, wRunBossDraws
+	call Mirage_WriteStage
 	ld a, (1 << 7) | 1
 	ld [wBattleScriptFlags], a
 	ld a, BATTLETYPE_NORMAL
 	ld [wBattleType], a
+	ret
+
+Mirage_StageBoss:
+; hl = the stage's boss in MirageBosses (its class, its party, its Mega flag): one of the bosses of the
+; stage's boss type, drawn from the BOSS stream, which is left seeded for the boss's
+; team. Not for the Champion's stage.
+	call Mirage_StageBossType
+	ld e, a
+	ld hl, MirageBosses
+.find
+	ld a, [hli]
+	cp e
+	jr z, .found
+	cp -1
+	jr z, .first ; (every boss type has bosses)
+	ld a, [hli]
+	ld c, a
+	add a
+	add c
+	call Gen_AddAToHL
+	jr .find
+
+.first
+	ld hl, MirageBosses + 1
+.found
+	ld a, [hli] ; the number of bosses
+	push hl
+	push af
+	ld b, RUN_STREAM_BOSS
+	ld d, 0
+	ld e, 0
+	call MirageSeedStream
+	pop af
+	ld c, a
+	call MirageRandomRange
+	pop hl
+	ld c, a
+	add a
+	add c
+	jmp Gen_AddAToHL
+
+DEF WILD_BOSS_KEY EQU $40 ; the NODE stream's extra key byte: a wild boss node's species
+
+MirageLoadWildBoss::
+; special: loads the node's wild boss for startbattle: a raid (LoadRaidRandomStyle)
+; against one of the stage theme's wild bosses (MirageWildBosses: the late band's from
+; that band on, now and then one of its legendary Pokémon then), drawn from the NODE
+; stream, a level above the party's. The raid's rank is
+; the stage band's (1 to 3). Its name goes in wStringBuffer3.
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld a, [hl]
+	push af
+	call Mirage_CurrentNode
+	ld d, e
+	ld e, WILD_BOSS_KEY
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	ld c, a
+	ld b, RUN_STREAM_NODE
+	call MirageSeedStream
+	call Mirage_StageTheme
+	ld c, a
+	add a
+	add c
+	add a
+	ld hl, MirageWildBosses
+	call Gen_AddAToHL
+	pop af
+	push af
+	assert BAND_LATE == 2
+	cp BAND_LATE
+	jr nz, .got_list
+	inc hl
+	inc hl
+	ld c, 100
+	call MirageRandomRange
+	cp LEGENDARY_WILD_BOSS_PERCENT
+	jr nc, .got_list
+	inc hl
+	inc hl
+.got_list
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, [hli]
+	ld c, a
+	call MirageRandomRange
+	add a
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	call GetPokemonIDFromIndex
+	ld [wTempWildMonSpecies], a
+	ld [wNamedObjectIndex], a
+	call GetPokemonName
+	ld hl, wStringBuffer1
+	ld de, wStringBuffer3
+	ld bc, MON_NAME_LENGTH
+	rst CopyBytes
+	ld a, 1 << 7
+	ld [wBattleScriptFlags], a
+	ld a, BATTLETYPE_NORMAL
+	ld [wBattleType], a
+	pop af
+	inc a ; the rank
+	ld [wScriptVar], a
+	farcall LoadRaidRandomStyle
+	ld a, [wBaseLevel]
+	inc a
+	ld [wCurPartyLevel], a
+	ret
+
+Mirage_StageBossType:
+; a = the stage's boss type, c = the stage. Not for the Champion's stage.
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	ld c, a
+	dec a
+	ld hl, wRunBossTypes
+	call Gen_AddAToHL
+	jmp Mirage_ReadStage
+
+Mirage_RollGimmick:
+; The stage's boss's gimmicks (wRunBossGimmick, BOSS_GIMMICK_*_F bits), from the BOSS
+; stream as Mirage_StageBoss left it. By the stage's band: early, one of the early list
+; (its ace's item, an extra bar or, for a boss type in MirageFieldTypes, its field); mid,
+; one of the mid list; late, one of each. a = TRUE if the boss has a Mega: then the mid
+; list has one more, its Mega in its ace's place (wRunBossMega = TRUE).
+	assert BOSS_GIMMICK_ITEM_F == 0 && BOSS_GIMMICK_FIELD_F == 2
+	push af
+	call Mirage_StageBossType
+	ld e, a
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld d, [hl]
+	ld b, 0 ; the bits
+	ld a, d
+	cp BAND_MID
+	jr z, .mid
+	ld c, NUM_EARLY_GIMMICKS - 1
+	ld hl, MirageFieldTypes
+.field
+	ld a, [hli]
+	cp -1
+	jr z, .roll
+	cp e
+	jr nz, .field
+	inc c
+.roll
+	call MirageRandomRange
+	call .Bit
+	ld b, a
+	ld a, d
+	assert BAND_EARLY == 0
+	and a
+	jr z, .done
+.mid
+	pop af
+	push af
+	assert TRUE == 1
+	add NUM_MID_GIMMICKS
+	ld c, a
+	call MirageRandomRange
+	cp NUM_MID_GIMMICKS
+	jr z, .mega
+	add NUM_EARLY_GIMMICKS
+	push bc
+	call .Bit
+	pop bc
+	or b
+	ld b, a
+.done
+	pop af
+	ld a, b
+	ld hl, wRunBossGimmick
+	jmp Mirage_WriteStage
+
+.mega
+	ld a, TRUE
+	ld hl, wRunBossMega
+	call Mirage_WriteStage
+	jr .done
+
+.Bit:
+; a = 1 << a
+	inc a
+	ld c, a
+	xor a
+	scf
+.shift
+	rla
+	dec c
+	jr nz, .shift
+	ret
+
+MirageBossPartyDone::
+; After a trainer's party is read: a run's boss (wRunBossDraws) gets its gimmicks
+; (wRunBossGimmick). On its ace, the party's last Pokémon: its boss type's item
+; (BOSS_GIMMICK_ITEM_F, MirageBossTypeItems), a charm (BOSS_GIMMICK_CHARM_F,
+; MirageAceCharms), and with BOSS_GIMMICK_BAR_F, _FIELD_F or _STATS_F it is the trainer's
+; boss, with the BOSS_RUN_* record of those three (BOSS_RUN_LATE_* in the late band).
+; BOSS_GIMMICK_MIRROR_F: the party's
+; first Pokémon becomes a copy of one of the player's, healed.
+	call MirageRunActive
+	ret nc
+	ld hl, wRunBossDraws
+	call Mirage_ReadStage
+	and a
+	ret z
+	ld hl, wRunBossGimmick
+	call Mirage_ReadStage
+	and a
+	ret z
+	ld d, a
+	bit BOSS_GIMMICK_ITEM_F, d
+	call nz, .Item
+	bit BOSS_GIMMICK_CHARM_F, d
+	call nz, .Charm
+	bit BOSS_GIMMICK_MIRROR_F, d
+	call nz, .Mirror
+	assert BOSS_RUN_STATS == BOSS_RUN_FIELD + 1 && BOSS_RUN_FIELD_STATS == BOSS_RUN_FIELD + 2
+	assert BOSS_RUN_BAR == BOSS_RUN_FIELD + 3 && BOSS_RUN_BAR_FIELD_STATS == BOSS_RUN_BAR + 3
+	ld a, BOSS_RUN_FIELD - 1
+	bit BOSS_GIMMICK_FIELD_F, d
+	jr z, .no_field
+	inc a
+.no_field
+	bit BOSS_GIMMICK_STATS_F, d
+	jr z, .no_stats
+	add 2
+.no_stats
+	bit BOSS_GIMMICK_BAR_F, d
+	jr z, .no_bar
+	add 4
+	; in the late band, the records whose bar break starts a phase
+	assert BOSS_RUN_LATE_BAR == BOSS_RUN_BAR + 4
+	push af
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld a, [hl]
+	cp BAND_LATE
+	jr nz, .not_late
+	pop af
+	add 4
+	push af
+.not_late
+	pop af
+.no_bar
+	cp BOSS_RUN_FIELD
+	ret c
+	ld [wBossID], a
+	ld a, [wOTPartyCount]
+	dec a
+	ld [wBossSlot], a
+	farjp BossSetBars
+
+.AceField:
+; hl = the ace's party struct field bc. Keeps de.
+	ld a, [wOTPartyCount]
+	dec a
+	ld hl, wOTPartyMon1
+	add hl, bc
+	ld bc, PARTYMON_STRUCT_LENGTH
+	rst AddNTimes
+	ret
+
+.Item:
+	push de
+	call Mirage_StageBossType
+	ld e, a
+	ld hl, MirageBossTypeItems
+.find
+	ld a, [hli]
+	cp -1
+	jr z, .item_done
+	cp e
+	jr z, .found
+	inc hl
+	inc hl
+	jr .find
+
+.found
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	call GetItemIDFromIndex
+	push af
+	ld bc, MON_ITEM
+	call .AceField
+	pop af
+	ld [hl], a
+.item_done
+	pop de
+	ret
+
+.Charm:
+	push de
+	ld c, MirageAceCharms.End - MirageAceCharms
+	call MirageRandomRange
+	ld hl, MirageAceCharms
+	call Gen_AddAToHL
+	ld a, [hl]
+	push af
+	ld bc, MON_CHARM
+	call .AceField
+	pop af
+	ld [hl], a
+	pop de
+	ret
+
+.Mirror:
+	push de
+	ld a, [wPartyCount]
+	ld c, a
+	call MirageRandomRange
+	ld e, a
+	ld d, 0
+	ld hl, wPartySpecies
+	add hl, de
+	ld a, [hl]
+	cp EGG
+	jr z, .mirror_done
+	ld [wOTPartySpecies], a
+	ld a, e
+	ld hl, wPartyMon1
+	ld bc, PARTYMON_STRUCT_LENGTH
+	rst AddNTimes
+	push de
+	ld de, wOTPartyMon1
+	ld bc, PARTYMON_STRUCT_LENGTH
+	rst CopyBytes
+	pop de
+	xor a
+	ld [wOTPartyMon1Status], a
+	ld hl, wOTPartyMon1MaxHP
+	ld a, [hli]
+	ld [wOTPartyMon1HP], a
+	ld a, [hl]
+	ld [wOTPartyMon1HP + 1], a
+	ld a, e
+	ld hl, wPartyMonNicknames
+	ld bc, MON_NAME_LENGTH
+	rst AddNTimes
+	ld de, wOTPartyMonNicknames
+	ld bc, MON_NAME_LENGTH
+	rst CopyBytes
+.mirror_done
+	pop de
+	ret
+
+MirageBattleStart::
+; At the start of a single battle, once the leads are out: a run's boss's gimmicks that
+; set the field up. BOSS_GIMMICK_HAZARDS_F: Stealth Rock on the player's side.
+; BOSS_GIMMICK_SIDE_F, by its boss type: Ice, snow and Aurora Veil on its side; a type in
+; MirageTrickRoomTypes, Trick Room; any other, and the Champion, a tailwind behind its
+; side. The Champion's is Mew's meddling, with a text.
+	call MirageRunActive
+	ret nc
+	ld hl, wRunBossDraws
+	call Mirage_ReadStage
+	and a
+	ret z
+	ld hl, wRunBossGimmick
+	call Mirage_ReadStage
+	ld d, a
+	and 1 << BOSS_GIMMICK_HAZARDS_F | 1 << BOSS_GIMMICK_SIDE_F
+	ret z
+	call SetEnemyTurn
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	cp CHAMPION_STAGE
+	jr nz, .not_champion
+	push de
+	ld hl, .MeddlingText
+	call BattleTextbox
+	pop de
+.not_champion
+	bit BOSS_GIMMICK_HAZARDS_F, d
+	jr z, .no_hazards
+	push de
+	xor a
+	farcall ReadSideHazards
+	set HAZARD_STEALTH_ROCK_F, a
+	ld c, a
+	xor a
+	farcall WriteSideHazards
+	ld hl, StealthRockText
+	call StdBattleTextbox
+	pop de
+.no_hazards
+	bit BOSS_GIMMICK_SIDE_F, d
+	jr z, .done
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	cp CHAMPION_STAGE
+	jr z, .tailwind
+	call Mirage_StageBossType
+	cp ICE
+	jr z, .veil
+	ld e, a
+	ld hl, MirageTrickRoomTypes
+.room
+	ld a, [hli]
+	cp -1
+	jr z, .tailwind
+	cp e
+	jr nz, .room
+	ld a, TRICK_ROOM_TURNS
+	ld [wTrickRoomCount], a
+	ld hl, TrickRoomText
+	jr .text
+
+.tailwind
+	ld a, [wTailwindCounts]
+	and $f
+	or TAILWIND_TURNS << 4
+	ld [wTailwindCounts], a
+	ld hl, TailwindEnemyText
+	jr .text
+
+.veil
+	ld a, WEATHER_SNOW
+	ld [wBattleWeather], a
+	ld a, BOSS_WEATHER_TURNS
+	ld [wWeatherCount], a
+	ld hl, ItStartedToSnowText
+	call StdBattleTextbox
+	ld hl, wEnemyScreens
+	set SCREENS_AURORA_VEIL, [hl]
+	ld a, 5
+	ld [wEnemyAuroraVeilCount], a
+	ld hl, AuroraVeilEnemyText
+.text
+	call StdBattleTextbox
+.done
+	jmp SetPlayerTurn
+
+.MeddlingText:
+	text "Mew is meddling!"
+	prompt
+
+MirageStopList::
+; a = a random list -> in a run, a stop trainers' list (STOP_FOREST to STOP_PEAK) becomes
+; the one of the stage's band (STOP_<THEME>_MID, STOP_<THEME>_LATE). Keeps bc and de.
+	assert STOP_PEAK - STOP_FOREST + 1 == NUM_STAGE_THEMES
+	assert STOP_FOREST_MID == STOP_FOREST + NUM_STAGE_THEMES
+	assert STOP_FOREST_LATE == STOP_FOREST_MID + NUM_STAGE_THEMES
+	assert BAND_EARLY == 0 && BAND_MID == 1 && BAND_LATE == 2
+	cp STOP_FOREST
+	ret c
+	cp STOP_PEAK + 1
+	ret nc
+	push bc
+	push af
+	call MirageRunActive
+	jr nc, .same
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld b, [hl]
+	pop af
+	inc b
+.band
+	dec b
+	jr z, .done
+	add NUM_STAGE_THEMES
+	jr .band
+
+.same
+	pop af
+.done
+	pop bc
+	ret
+
+MirageBossDraw::
+; For TrainerWildcardRandom: with a run's boss loaded (wRunBossDraws), carry and a = 0 to
+; c - 1 from the BOSS stream; else no carry. Keeps bc, de and hl.
+	push hl
+	call MirageRunActive
+	jr nc, .no
+	ld hl, wRunBossDraws
+	call Mirage_ReadStage
+	and a
+	jr z, .no
+	pop hl
+	call MirageRandomRange
+	scf
+	ret
+
+.no
+	pop hl
+	and a
 	ret
 
 MirageStopTrainerWon::
@@ -246,6 +764,8 @@ MirageSetStageLevel::
 	call Mirage_NodeLevel
 	ld [wBaseLevel], a
 	xor a
+	ld hl, wRunBossDraws
+	call Mirage_WriteStage
 	ld [wCurPartyMon], a
 	ld [wEvolvableFlags], a
 	assert PARTY_LENGTH <= 8
@@ -869,4 +1389,6 @@ Mirage_WriteStage:
 
 INCLUDE "game/data/run/stop_maps.asm"
 INCLUDE "game/data/run/stop_pools.asm"
-INCLUDE "game/data/run/boss_standins.asm"
+INCLUDE "game/data/run/bosses.asm"
+INCLUDE "game/data/run/boss_gimmicks.asm"
+INCLUDE "game/data/run/wild_bosses.asm"

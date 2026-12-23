@@ -155,6 +155,7 @@ def play(seed):
         k = rng.randrange(len(idx))
         for j, i in enumerate(idx):  # charms and abilities when they come up: they're rare
             if kinds[j] == 3 and g.rd(f'wStageNodes+{i}') & 15 in (5, 6): k = j
+        if kinds[k] == 6: k = next(j for j in range(len(kinds)) if kinds[j] != 6)  # a raid isn't played
         for _ in range(k): g.press('D', after=20)
         kind = kinds[k]
         param = g.rd(f'wStageNodes+{idx[k]}') & 15

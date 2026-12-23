@@ -15,9 +15,10 @@ NodeMapScreenScene:
 NodeMapScreenScript:
 ; The node map (MirageNodeMap). A node leads to its stop (MirageEnterStop), an
 ; item node to its pick; a
-; wild boss to the placeholder stop until M6. The map is a saved place, so Continue after a
+; wild boss to its raid. The map is a saved place, so Continue after a
 ; checkpoint comes back here; the stage's map is rebuilt from the seed.
 	special MirageBuildStage
+.Arrive:
 	special MirageSetStageLevel
 	checkevent EVENT_RUN_CHECKPOINT_PENDING
 	iffalse .Menu
@@ -58,8 +59,16 @@ NodeMapScreenScript:
 	sjump .Menu
 
 .WildBoss:
-	warp STOP_PLACEHOLDER, 9, 9
-	end
+; the node's wild boss (MirageLoadWildBoss, which names it): a raid; then a checkpoint
+	special MirageLoadWildBoss
+	opentext
+	writetext NodeMapWildBossText
+	waitbutton
+	closetext
+	startbattle
+	reloadmapafterbattle
+	setevent EVENT_RUN_CHECKPOINT_PENDING
+	sjump .Arrive
 
 .Info:
 	opentext
@@ -70,15 +79,14 @@ NodeMapScreenScript:
 	end
 
 .Boss:
-; a stand-in boss (MirageLoadBoss) until M6's illusions; then a heal, the PC and a
-; Power pick one band on
-	special MirageNodeName
+; the stage's boss (MirageLoadBoss, which names it); then a heal, the PC and a Power
+; pick one band on
+	special MirageLoadBoss
 	opentext
 	writetext NodeMapBossText
 	waitbutton
 	closetext
 	winlosstext NodeMapBossWinText, 0
-	special MirageLoadBoss
 	startbattle
 	reloadmapafterbattle
 	special HealParty
@@ -156,10 +164,21 @@ NodeMapInfoText:
 	done
 
 NodeMapBossText:
-	text "The boss:"
+	text "Mew's illusion:"
 	line "@"
 	text_ram wStringBuffer3
 	text "!"
+	done
+
+NodeMapWildBossText:
+	text "A wild @"
+	text_ram wStringBuffer3
+	text ""
+	line "blocks the way!"
+
+	para "Your first three"
+	line "#mon face it"
+	cont "together."
 	done
 
 NodeMapBossWinText:

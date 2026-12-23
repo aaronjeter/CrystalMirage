@@ -265,13 +265,19 @@ EvolveAfterBattle_MasterLoop:
 	ld a, [hl]
 	sbc b
 	ld b, a
+	; its HP rises with its maximum, unless it has fainted
 	ld hl, wTempMonHP + 1
+	ld a, [hld]
+	or [hl]
+	jr z, .fainted
+	inc hl
 	ld a, [hl]
 	add c
 	ld [hld], a
 	ld a, [hl]
 	adc b
 	ld [hl], a
+.fainted
 
 	ld hl, wTempMonSpecies
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -281,7 +287,23 @@ EvolveAfterBattle_MasterLoop:
 	ld [wTempSpecies], a
 	xor a
 	ld [wMonType], a
+	; in a run nothing is asked: the new species' moves of this level go in empty move
+	; slots, and with any left out the Pokémon is marked for the party menu's Moves
+	farcall MirageRunActive
+	jr nc, .ask_moves
+	ld a, [wTempSpecies]
+	ld [wCurPartySpecies], a
+	call LearnLevelMovesQuietly
+	ld a, c
+	and a
+	jr z, .moves_done
+	ld a, MON_FLAGS
+	call GetPartyParamLocation
+	set MON_NEW_MOVES_F, [hl]
+	jr .moves_done
+.ask_moves
 	call LearnLevelMoves
+.moves_done
 	ld a, [wTempSpecies]
 	call SetSeenAndCaughtMon
 

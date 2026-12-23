@@ -194,7 +194,43 @@ BossRecords:
 	boss 3, BOSS_RAID, RaidRattataAura, RaidRattataPhases, WILDAI_BOSS, ABILITY_STRONG_JAW ; BOSS_RAID_RATTATA
 	boss 2, BOSS_RAID | BOSS_CATCH, RaidDelibirdAura, RaidDelibirdPhases, WILDAI_BOSS, ABILITY_SNOW_WARNING ; BOSS_RAID_DELIBIRD
 	boss 3, BOSS_RAID | BOSS_CATCH, RaidIronbundleAura, RaidIronbundlePhases ; BOSS_RAID_IRONBUNDLE
+	; BOSS_RUN_FIELD, BOSS_RUN_STATS, BOSS_RUN_FIELD_STATS: no extra bar (Hard mode's
+	; one aside)
+	for _aura, 3
+		db 0, 0
+		dw RunAuras.aura{d:_aura}, 0
+		db WILDAI_BOSS, 0
+	endr
+	boss 1, 0, 0, 0 ; BOSS_RUN_BAR
+	boss 1, 0, RunAuras.aura0, 0 ; BOSS_RUN_BAR_FIELD
+	boss 1, 0, RunAuras.aura1, 0 ; BOSS_RUN_BAR_STATS
+	boss 1, 0, RunAuras.aura2, 0 ; BOSS_RUN_BAR_FIELD_STATS
+	boss 1, 0, 0, RunLatePhases ; BOSS_RUN_LATE_BAR
+	boss 1, 0, RunAuras.aura0, RunLatePhases ; BOSS_RUN_LATE_BAR_FIELD
+	boss 1, 0, RunAuras.aura1, RunLatePhases ; BOSS_RUN_LATE_BAR_STATS
+	boss 1, 0, RunAuras.aura2, RunLatePhases ; BOSS_RUN_LATE_BAR_FIELD_STATS
 	assert_table_length NUM_BOSSES - 1
+
+RunLatePhases:
+	dw .bar1
+.bar1
+	boss_weather BOSS_TYPE_FIELD, BOSS_WEATHER_TURNS
+	boss_stat BOSS_OWN_ATTACK, 1
+	boss_end
+
+RunAuras:
+.aura0
+	boss_weather BOSS_TYPE_FIELD, BOSS_WEATHER_TURNS
+	boss_end
+.aura1
+	boss_stat BOSS_OWN_ATTACK, 1
+	boss_stat BOSS_WEAKER_DEFENSE, 1
+	boss_end
+.aura2
+	boss_weather BOSS_TYPE_FIELD, BOSS_WEATHER_TURNS
+	boss_stat BOSS_OWN_ATTACK, 1
+	boss_stat BOSS_WEAKER_DEFENSE, 1
+	boss_end
 
 ; Phase tables: one entry per extra bar in the record, in break order.
 

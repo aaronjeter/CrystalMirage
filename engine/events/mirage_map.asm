@@ -988,8 +988,8 @@ NodeMap_ClearInfo:
 
 NodeMap_Info:
 ; The info box for the node under the cursor: its name, two lines about it, and the party's
-; level now and once the node is done. The boss: its type (the Champion: the name) and its
-; team's level.
+; level now and once the node is done. The boss: its name, its type (the Champion: the
+; name) and its team's level.
 	call NodeMap_ClearInfo
 	ld a, [wNodeMapCursor]
 	call NodeMap_NodeExists
@@ -1036,6 +1036,16 @@ NodeMap_Info:
 	jr .number
 
 .boss
+	; its name
+	call Mirage_StageBoss
+	ld c, [hl]
+	inc hl
+	ld b, [hl]
+	farcall GetTrainerName
+	hlcoord 1, 14
+	ld de, wStringBuffer1
+	rst PlaceString
+	; its type
 	ld hl, wRunStage
 	call Mirage_ReadRun
 	dec a
@@ -1044,7 +1054,7 @@ NodeMap_Info:
 	call Mirage_ReadStage
 	ld [wNamedObjectIndex], a
 	farcall GetTypeName
-	hlcoord 1, 14
+	hlcoord 1, 15
 	ld de, wStringBuffer1
 	rst PlaceString
 	ld h, b

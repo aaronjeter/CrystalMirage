@@ -521,6 +521,22 @@ def main():
     # every stop map's weather
     g.load(menu)
     take(g, NODE_EVENT)
+
+    # the stop trainers' list by stage band (MirageStopList)
+    table = rom_at(g, 'RandomPartyLists', 2 * 80)
+    ptrs = [table[i] | table[i + 1] << 8 for i in range(0, len(table), 2)]
+    first, mid, late = (ptrs.index(g.sym[f'RandomList_STOP_FOREST{x}'][1]) for x in ('', '_MID', '_LATE'))
+
+    def stop_list(stage, lst):
+        g.wr('wStageNumber', stage)
+        asm(g, f'\tld a, {lst}\n\tfarcall MirageStopList\n\tld [wScriptVar], a\n', farcalls=('MirageStopList',),
+            labels=('wScriptVar',))
+        return g.rd('wScriptVar')
+    stage = g.rd('wStageNumber')
+    got = [stop_list(st, first + 3) for st in (1, 3, 4, 6, 7, 8, 9)] + [stop_list(8, first - 1), stop_list(8, first + 8)]
+    g.wr('wStageNumber', stage)
+    check("stop trainers draw from their theme's list of the stage's band; other lists stay",
+          got == [first + 3] * 2 + [mid + 3] * 2 + [late + 3] * 3 + [first - 1, first + 8], (got, first, mid, late))
     weathers = rom_at(g, 'MirageStopWeathers', 8)
     pairs = rom_at(g, 'BossTypeThemes', 64)
     themes = ('FOREST', 'MEADOW', 'COAST', 'CAVE', 'VOLCANO', 'SNOWFIELD', 'RUINS', 'PEAK')

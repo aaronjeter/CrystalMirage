@@ -10,7 +10,7 @@ Checks that:
   - the cursor: Up and Down go over the nodes the player can take, Left and Right look at
     the other columns (then Up and Down over the column), B goes back; A takes only a node
     the player can take;
-  - the info box: a node's name, the party's level now and after it; the boss's type and
+  - the info box: a node's name, the party's level now and after it; the boss's name, type and
     its team's level (the level MirageLoadBoss then gives it);
   - SELECT: nothing without a Skip Ticket or on the boss; with one it asks, B keeps the
     ticket, A skips the node (the ticket used, the next column, the party's level raised);
@@ -248,8 +248,8 @@ def main():
         g.press('R', after=30)
     t = info(g)
     lv_boss = loop.node_level_past(g, 3) + 1
-    check('Right ends on the boss: its type and its team\'s level',
-          cursor(g) == boss and t[0] == 'Boss' and t[1].endswith(' type') and t[3] == f'Its team: Lv{lv_boss}',
+    check('Right ends on the boss: its name, its type and its team\'s level',
+          cursor(g) == boss and t[0] == 'Boss' and t[1].strip() and t[2].endswith(' type') and t[3] == f'Its team: Lv{lv_boss}',
           (cursor(g), t))
     g.press('SEL', after=60)
     check('SELECT does nothing on the boss', loop.at_menu(g) and 'Skip' not in ' '.join(info(g)))

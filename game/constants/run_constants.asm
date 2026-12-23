@@ -49,6 +49,21 @@ DEF NUM_RUN_STAGES EQU CHAMPION_STAGE
 	const RUN_STREAM_REROLL ; a rerolled offer
 	const RUN_STREAM_BOSS   ; a boss's team and gimmick
 
+; a boss's gimmicks (wRunBossGimmick's bits; game/data/run/boss_gimmicks.asm)
+	const_def
+; the early list
+	const BOSS_GIMMICK_ITEM_F    ; its ace holds its type's item
+	const BOSS_GIMMICK_BAR_F     ; its ace has an extra bar
+	const BOSS_GIMMICK_FIELD_F   ; its ace brings its types' weather or terrain
+; the mid list
+	const BOSS_GIMMICK_STATS_F   ; its ace comes in with raised stats
+	const BOSS_GIMMICK_MIRROR_F  ; its first Pokémon is a copy of one of the player's
+	const BOSS_GIMMICK_HAZARDS_F ; Stealth Rock on the player's side from the start
+	const BOSS_GIMMICK_SIDE_F    ; from the start: a tailwind, Trick Room or snow and Aurora Veil, by its type
+	const BOSS_GIMMICK_CHARM_F   ; its ace wears a charm
+DEF NUM_EARLY_GIMMICKS EQU BOSS_GIMMICK_FIELD_F + 1
+DEF NUM_MID_GIMMICKS   EQU BOSS_GIMMICK_CHARM_F + 1 - NUM_EARLY_GIMMICKS
+
 ; node types (a node byte's high nibble)
 	const_def
 	const NODE_NONE

@@ -93,6 +93,20 @@ DEF BOSS_PIPS_PER_TILE EQU 2
 	const BOSS_RAID_RATTATA    ; Joey's (Route 30)
 	const BOSS_RAID_DELIBIRD   ; Ice Path B3F
 	const BOSS_RAID_IRONBUNDLE ; Mossdeep Space Center
+; a Crystal Mirage boss's ace by its gimmicks (MirageBossPartyDone): FIELD its types'
+; weather or terrain as it comes in, STATS raised stats then, BAR an extra bar
+	const BOSS_RUN_FIELD
+	const BOSS_RUN_STATS
+	const BOSS_RUN_FIELD_STATS
+	const BOSS_RUN_BAR
+	const BOSS_RUN_BAR_FIELD
+	const BOSS_RUN_BAR_STATS
+	const BOSS_RUN_BAR_FIELD_STATS
+; the BAR ones in the late band: breaking the bar starts a phase
+	const BOSS_RUN_LATE_BAR
+	const BOSS_RUN_LATE_BAR_FIELD
+	const BOSS_RUN_LATE_BAR_STATS
+	const BOSS_RUN_LATE_BAR_FIELD_STATS
 DEF NUM_BOSSES EQU const_value
 
 ; boss record flags

@@ -34,6 +34,7 @@ ReadTrainerParty:
 .loop
 	call ReadTrainerMon
 	jr nc, .loop
+	farcall MirageBossPartyDone
 	jmp ComputeTrainerReward
 
 GetTrainerBadgeTier:

@@ -23,6 +23,8 @@ RandomPartyLists::
 	dw RandomList_STOP_SNOWFIELD
 	dw RandomList_STOP_RUINS
 	dw RandomList_STOP_PEAK
+INCLUDE "game/data/run/stop_list_pointers.asm"
+INCLUDE "game/data/run/boss_pool_pointers.asm"
 	assert_table_length NUM_RANDOM_PARTY_LISTS
 
 	random_list PSYCHIC_EASY
@@ -1080,3 +1082,6 @@ RandomPartyLists::
 	mon 0, MURKROW
 	mon 0, TRAPINCH
 	end_random_list
+
+INCLUDE "game/data/run/stop_lists.asm"
+INCLUDE "game/data/run/boss_pools.asm"
