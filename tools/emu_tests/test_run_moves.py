@@ -5,7 +5,7 @@ Checks that:
   - a level-up asks nothing: a Pokémon with empty move slots gets the moves of the levels it
     crossed, lowest level first, with their PP; one with four moves keeps them and is marked
     (MON_NEW_MOVES_F), and the others aren't;
-  - one text gives both numbers, and one press after it the node map is back;
+  - one text gives both numbers, and one press after it the node map is back, its menu open;
   - a level-up with no moves for anyone shows no text;
   - the party menu's list starts with Moves; its list has the highest levels' moves first, and
     opening it takes the mark away;
@@ -108,12 +108,15 @@ def main():
           nums is not None and nums[0] == empty and nums[1] >= len(first), (t, empty, first))
     g.press('A', after=30)
     back = False
-    for _ in range(40):
+    for _ in range(60):
         g.frames(10)
-        if loop.at_menu(g):
+        if 'Give up' in g.screen_text():
             back = True
             break
-    check('one press after the text, the node map is back', back, g.screen_text()[:60])
+    g.frames(20)
+    g.press('A', after=60)  # Map
+    check('one press after the text, the node map is back (its menu open; Map closes it)',
+          back and loop.at_menu(g), g.screen_text()[:60])
 
     # the party menu's Moves
     loop.menu_entry(g, loop.MENU_PARTY)

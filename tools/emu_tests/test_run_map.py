@@ -14,8 +14,8 @@ Checks that:
     its team's level (the level MirageLoadBoss then gives it);
   - SELECT: nothing without a Skip Ticket or on the boss; with one it asks, B keeps the
     ticket, A skips the node (the ticket used, the next column, the party's level raised);
-  - START's menu: the party, the Pack and the charms open and come back to the map; Run
-    info; Give up asks first.
+  - START's menu: Map closes it; the party, the Pack and the charms open and come back (to
+    the menu, then the map); Run info; Give up asks first; the map comes up with the menu open.
 
 usage: test_run_map.py ROM SYM STATE [SEEDS]   (STATE: an overworld state, as boot.py makes)
 """
@@ -319,9 +319,22 @@ def main():
     g.load(after)
     g.press('START', after=60)
     t = ' '.join(g.screen_text().split())
-    check('START opens the menu', all(w in t for w in ('Party', 'Pack', 'Charms', 'Run info', 'Give up')), t[:60])
+    check('START opens the menu', all(w in t for w in ('Map', 'Party', 'Pack', 'Charms', 'Run info', 'Give up')), t[:60])
     g.press('B', after=60)
     check('B closes it', loop.at_menu(g))
+    # the menu is open when the map comes up (here: back from Run info), on Map
+    loop.menu_entry(g, loop.MENU_INFO)
+    up = False
+    for _ in range(40):
+        t = ' '.join(g.screen_text().split())
+        if 'Give up' in t and 'Map' in t:
+            up = True
+            break
+        g.press('B', after=40)
+    g.frames(30)
+    was_open = up and not loop.at_menu(g) and g.rd('wMenuCursorY') == 1
+    g.press('A', after=60)
+    check('the map comes up with its menu open on Map; A closes it', was_open and loop.at_menu(g), (up, was_open))
     for entry, word, name in ((loop.MENU_PARTY, '0123456789', 'the party'), (loop.MENU_PACK, 'Cancel', 'the Pack'),
                               (loop.MENU_CHARMS, 'Cancel', 'the charms')):
         loop.menu_entry(g, entry, after=200)

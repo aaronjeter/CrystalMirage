@@ -56,7 +56,7 @@ def at_menu(g):
         and g.screen_text().split('\n')[0].startswith(('Stage ', 'Champion'))
 
 
-MENU_PARTY, MENU_PACK, MENU_CHARMS, MENU_INFO, MENU_GIVE_UP = range(5)
+MENU_MAP, MENU_PARTY, MENU_PACK, MENU_CHARMS, MENU_INFO, MENU_GIVE_UP = range(6)
 
 
 def menu_entry(g, entry, after=150):
@@ -68,8 +68,8 @@ def menu_entry(g, entry, after=150):
 
 
 def to_menu(g, limit=300):
-    """Presses A through texts until the node list menu shows (or the hub is reached). A
-    stage-up's moves take about 12 presses each."""
+    """Presses A through texts until the node map takes input (or the hub is reached). The map
+    comes up with its menu open on Map: an A closes it."""
     for _ in range(limit):
         if at_menu(g) or (where(g) == HUB and not g.rd('wScriptRunning')):
             return True

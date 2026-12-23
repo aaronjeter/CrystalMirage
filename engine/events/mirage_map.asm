@@ -78,8 +78,9 @@ MirageNodeMap::
 ; special: the node map. The cursor starts on the first node the player can take; Up and
 ; Down go over those, Left and Right look at the other columns (then Up and Down over the
 ; whole column; B goes back). A takes the node under the cursor, SELECT takes it with a
-; Skip Ticket (not a boss), START opens a menu: the party, the Pack, the charms, Run info
-; and Give up.
+; Skip Ticket (not a boss), START opens a menu: Map (closes it), the party, the Pack, the
+; charms, Run info and Give up. The menu is open when the screen comes up, and again after
+; the party, the Pack or the charms.
 ; out: wScriptVar = the type of the node taken (its position and trail are saved),
 ; RUNMENU_SKIP if it was taken to be skipped, RUNMENU_INFO, or 0 for Give up
 	call FadeToMenu
@@ -102,6 +103,7 @@ MirageNodeMap::
 	call GetJoypad
 	ld a, TRUE
 	ld [wNodeMapReady], a
+	jmp .opened ; the menu is open when the screen comes up
 .loop
 	call JoyTextDelay
 	ldh a, [hJoyPressed]
@@ -173,11 +175,12 @@ MirageNodeMap::
 
 .menu
 	call PlayClickSFX
+.opened
 	ld hl, .MenuHeader
 	call LoadMenuHeader
 	; the menu's box in the text palette (closing it puts the map's back)
 	hlcoord 0, 0, wAttrmap
-	lb bc, 12, 11
+	lb bc, 14, 11
 	ld a, PAL_BG_TEXT
 	farcall FillBoxCGB
 	farcall ApplyAttrmap
@@ -185,8 +188,10 @@ MirageNodeMap::
 	push af
 	call CloseWindow
 	pop af
-	jr c, .moved
+	jmp c, .moved
 	ld a, [wMenuCursorY]
+	dec a
+	jmp z, .moved ; Map
 	dec a
 	jr z, .party
 	dec a
@@ -217,13 +222,14 @@ MirageNodeMap::
 
 .MenuHeader:
 	db MENU_BACKUP_TILES
-	menu_coords 0, 0, 10, 11
+	menu_coords 0, 0, 10, 13
 	dw .MenuData
 	db 1 ; default option
 
 .MenuData:
 	db STATICMENU_CURSOR
-	db 5 ; items
+	db 6 ; items
+	db "Map@"
 	db "Party@"
 	db "Pack@"
 	db "Charms@"
