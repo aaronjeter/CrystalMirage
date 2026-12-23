@@ -82,7 +82,8 @@
 	const MONMENUITEM_FIELD      ; 22: a sub-list of the field moves
 	const MONMENUITEM_UNFOLLOW   ; 23
 	const MONMENUITEM_CHARM      ; 24
-	const MONMENUITEM_ERROR      ; 25
+	const MONMENUITEM_MOVES      ; 25
+	const MONMENUITEM_ERROR      ; 26
 DEF NUM_MONMENUITEMS EQU const_value - 1
 
 ; MonMenuOptions categories

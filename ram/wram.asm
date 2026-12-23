@@ -3458,6 +3458,8 @@ wRunChoices:: ds 4 ; the node list menu's nodes (indexes into wStageNodes; -1 fo
 wStopState:: db ; the stop the player is in: STOP_*_F bits (MirageEnterStop clears them)
 wStopTrainer:: db ; the stop trainer being talked to (0 or 1)
 wStageUpLevels:: ds PARTY_LENGTH ; MirageSetStageLevel: each party Pokémon's old level if it was raised, else 0
+wStageUpLearned:: db ; MirageSetStageLevel: the level-up moves that went in empty slots
+wStageUpNew:: db ; and those left out
 wGivePick:: db ; the charm or ability being given to a party Pokémon
 wGiveSlot:: db ; the slot it goes in (engine/events/mirage_charms.asm)
 	assert HIGH(wRunChoices) == HIGH(wRunChoices + 4), "wRunChoices crosses a page"

@@ -34,7 +34,7 @@ DEF PCD_STATUS rb ; 0, or 1 + an index into PartyCardStatusStrings
 DEF PCD_HP     rw ; big endian, as in the party struct
 DEF PCD_MAXHP  rw
 DEF PCD_ITEM   rb ITEM_NAME_LENGTH
-DEF PCD_FLAGS  rb ; bit 0: egg, bit 1: shiny, bit 2: alpha
+DEF PCD_FLAGS  rb ; bit 0: egg, bit 1: shiny, bit 2: alpha, bit 3: new moves
 DEF PCD_MODE   rb 12 ; the text in place of the HP bar (TMs, stones, gender), or "@"
 DEF PCD_BARPX  rb
 DEF PCV_W      rb ; canvas width in tiles
@@ -61,7 +61,7 @@ DEF PCS_STATE  rb PARTY_LENGTH ; per card: bit 7 present, bits 4-5 HP color, bit
 	const_def
 	const PCH_PROMPT ; the prompt's text
 	const PCH_START  ; "START Info"
-	const PCH_SELECT ; "SELECT Move"
+	const PCH_SELECT ; "SELECT Switch"
 	const PCH_BACK   ; "B Back"
 
 	const_def
@@ -467,6 +467,18 @@ PartyCards_Gather:
 	or 1 << 2
 	call PartyCards_Store
 .not_alpha
+	; moves left out at a level-up?
+	pop hl
+	push hl
+	ld bc, MON_FLAGS
+	add hl, bc
+	bit MON_NEW_MOVES_F, [hl]
+	jr z, .no_new_moves
+	ld c, PCD_FLAGS
+	call PartyCards_Load
+	or 1 << 3
+	call PartyCards_Store
+.no_new_moves
 	; the gender (after the name)
 	xor a ; PARTYMON
 	ld [wMonType], a
@@ -725,9 +737,8 @@ PC_DrawInfoLine:
 	ld [PC_DATA + PCV_COLOR], a
 	ld a, [PC_DATA + PCD_GENDER]
 	and a
-	jr z, .hp
 	ld d, 37
-	call PC_GenderSign
+	call .AfterGender
 	jr .hp
 
 .level
@@ -745,7 +756,7 @@ PC_DrawInfoLine:
 	call PC_TinyString
 	inc d
 	inc d
-	call PC_GenderSign
+	call .AfterGender
 
 .hp
 	ld a, 3
@@ -769,6 +780,31 @@ PC_DrawInfoLine:
 	ld e, 10
 	ld hl, PC_DATA + PCV_NUM
 	jmp PC_TinyString
+
+.AfterGender:
+; The gender sign at x d, if any, and after it the new moves mark, if any.
+	ld a, [PC_DATA + PCD_GENDER]
+	and a
+	jr z, .no_gender
+	call PC_GenderSign
+	ld a, d
+	add 8
+	ld d, a
+.no_gender
+	ld a, [PC_DATA + PCD_FLAGS]
+	bit 3, a
+	ret z
+	ld e, 10
+	ld hl, .NewMoves
+	ld b, 5
+	jmp PC_BlitRows
+
+.NewMoves:
+	db %00100000
+	db %01110000
+	db %11111000
+	db %00100000
+	db %00100000
 
 PC_GenderSign:
 ; The gender sign at x d, y 9 (6x7 pixels), if any.
@@ -1242,13 +1278,13 @@ PartyCardPrompts:
 .use_on:   db "Use on which Pokémon?@"
 .which:    db "Which Pokémon?@"
 .teach:    db "Teach which Pokémon?@"
-.move_to:  db "Move to where?@"
+.move_to:  db "Switch with?@"
 .to_which: db "To which Pokémon?@"
 .none:     db "You have no Pokémon!@"
 
 PartyCards_HintMode:
 ; The bar's contents for prompt de, as PCH_* flags in a: the prompt itself (except the plain
-; "Pick a Pokémon."), "START Info" (except while moving a Pokémon), "SELECT Move" (on the
+; "Pick a Pokémon."), "START Info" (except while moving a Pokémon), "SELECT Switch" (on the
 ; plain prompt where Select picks a Pokémon up), "B Back" (when the menu can be left; c = 1).
 	ld b, 0
 	ld a, c
@@ -1451,7 +1487,7 @@ PC_BarContents:
 .SelectLabel: db "SELECT@"
 .BLabel:      db "B@"
 .Info:        db "Info@"
-.Move:        db "Move@"
+.Move:        db "Switch@"
 .Back:        db "Back@"
 
 PC_VWFStrip:
@@ -2242,7 +2278,7 @@ PartyCards_HasCancel:
 	ret
 
 PartyCards_MoveMode:
-; Select on a card: "Move to where?" with that card held. A or Select on another card swaps
+; Select on a card: "Switch with?" with that card held. A or Select on another card swaps
 ; the two; B, or A or Select on the held card, puts it back.
 	ld de, SFX_READ_TEXT_2
 	call PlaySFX

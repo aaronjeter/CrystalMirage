@@ -127,12 +127,19 @@ GetMonSubmenuItems:
 	ld a, [wLinkMode]
 	and a
 	jr nz, .skip_moves
-	; the field moves, or one Field entry when the menu can't hold them all
+	; in a run, Moves comes first; then one Field entry for the field moves (the menu
+	; can't hold them beside its fixed entries)
+	assert NUM_MONMENU_ITEMS == NUM_FIXED_MONMENU_ITEMS
 	call AddFieldMoves
 	ld a, [wMonSubmenuCount]
-	cp NUM_MONMENU_ITEMS - NUM_FIXED_MONMENU_ITEMS + 1
-	jr c, .skip_moves
+	push af
 	call ResetMonSubmenu
+	farcall MirageRunActive
+	ld a, MONMENUITEM_MOVES
+	call c, AddMonMenuItem
+	pop af
+	and a
+	jr z, .skip_moves
 	ld a, MONMENUITEM_FIELD
 	call AddMonMenuItem
 
@@ -145,13 +152,15 @@ GetMonSubmenuItems:
 	ld a, MONMENUITEM_ITEM
 	call AddMonMenuItem
 	farcall MirageRunActive
+	jr nc, .no_run
 	ld a, MONMENUITEM_CHARM
-	call c, AddMonMenuItem
+	call AddMonMenuItem
+.no_run
 	ld a, MONMENUITEM_NICKNAME
 	call AddMonMenuItem
 
 .skip2
-	ld a, MONMENUITEM_SWITCH ; "Move"
+	ld a, MONMENUITEM_SWITCH
 	call AddMonMenuItem
 	ld a, [wLinkMode]
 	and a
@@ -176,7 +185,7 @@ GetMonSubmenuItems:
 	call AddMonMenuItem
 	jr TerminateMonSubmenu
 
-DEF NUM_FIXED_MONMENU_ITEMS EQU 7 ; Stats, Item, Charm, Nickname, Move, Follow, Cancel
+DEF NUM_FIXED_MONMENU_ITEMS EQU 8 ; Moves, Stats, Item, Charm, Nickname, Switch, Follow, Cancel
 
 AddFieldMoves:
 ; Add wCurPartyMon's field moves to the submenu.

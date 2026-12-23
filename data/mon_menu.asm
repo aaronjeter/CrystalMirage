@@ -27,12 +27,13 @@ MonMenuOptions:
 	dbbw MONMENU_MENUOPTION, MONMENUITEM_FIELD,      .field
 	dbbw MONMENU_MENUOPTION, MONMENUITEM_UNFOLLOW,   .unfollow
 	dbbw MONMENU_MENUOPTION, MONMENUITEM_CHARM,      .charm
+	dbbw MONMENU_MENUOPTION, MONMENUITEM_MOVES,      .moves
 	dbbw MONMENU_MENUOPTION, MONMENUITEM_ERROR,      .error
 	assert_table_length NUM_MONMENUITEMS
 	db -1
 
 .stats:  db "Stats@"
-.switch: db "Move@"
+.switch: db "Switch@"
 .item:   db "Item@"
 .cancel: db "Cancel@"
 .follow: db "Follow@"
@@ -41,4 +42,5 @@ MonMenuOptions:
 .field:  db "Field@"
 .unfollow: db "Unfollow@"
 .charm:  db "Charm@"
+.moves:  db "Moves@"
 .error:  db "Error!@"

@@ -485,6 +485,89 @@ LearnLevelMoves:
 	ld [wTempSpecies], a
 	ret
 
+LearnLevelMovesQuietly:
+; Party Pokémon wCurPartyMon (species wCurPartySpecies) and the level-up moves of level
+; wCurPartyLevel it doesn't know: each goes in an empty move slot while it has one, with
+; no text. Returns b = the moves it learned, c = the moves left out.
+	ld a, [wCurPartySpecies]
+	call GetPokemonIndexFromID
+	ld b, h
+	ld c, l
+	ld hl, EvosAttacksPointers
+	ld a, BANK(EvosAttacksPointers)
+	call LoadDoubleIndirectPointer
+	call SkipEvolutions
+	ld a, b
+	ldh [hTemp], a
+	lb bc, 0, 0
+.find_move
+	call GetNextEvoAttackByte
+	and a
+	ret z
+	ld d, a
+	call GetNextEvoAttackByte
+	ld e, a
+	call GetNextEvoAttackByte
+	push hl
+	ld h, a
+	ld l, e
+	ld a, [wCurPartyLevel]
+	cp d
+	jr nz, .next
+	call GetMoveIDFromIndex
+	ld d, a
+	call .Learn
+.next
+	pop hl
+	jr .find_move
+
+.Learn:
+; move d
+	push bc
+	ld hl, wPartyMon1Moves
+	ld a, [wCurPartyMon]
+	ld bc, PARTYMON_STRUCT_LENGTH
+	rst AddNTimes
+	pop bc
+	push hl
+	ld e, NUM_MOVES
+.known
+	ld a, [hli]
+	cp d
+	jr z, .has_move
+	dec e
+	jr nz, .known
+	pop hl
+	ld e, NUM_MOVES
+.slot
+	ld a, [hl]
+	and a
+	jr z, .put
+	inc hl
+	dec e
+	jr nz, .slot
+	inc c
+	ret
+
+.put
+	ld [hl], d
+	push bc
+	ld bc, MON_PP - MON_MOVES
+	add hl, bc
+	pop bc
+	push hl
+	ld l, d
+	ld a, MOVE_PP
+	call GetMoveAttribute
+	pop hl
+	ld [hl], a
+	inc b
+	ret
+
+.has_move
+	pop hl
+	ret
+
 FillMoves:
 ; Fill in moves at de for wCurPartySpecies at wCurPartyLevel
 

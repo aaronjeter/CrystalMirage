@@ -309,7 +309,7 @@ Mirage_CopyString:
 	ld a, [de]
 	inc de
 	ld [hli], a
-	cp "@"
+	cp '@'
 	jr nz, Mirage_CopyString
 	ret
 
@@ -341,7 +341,7 @@ MirageRunInfo::
 	call Mirage_CopyString
 	dec hl
 	ld a, b
-	add "0"
+	add '0'
 	ld [hli], a
 	ld de, .OfEight
 	call Mirage_CopyString
@@ -371,7 +371,7 @@ MirageRunInfo::
 	ld hl, wStringBuffer2
 	call Mirage_CopyString
 	dec hl
-	ld a, " "
+	ld a, ' '
 	ld [hli], a
 	; the seed in hex, top byte first
 	ld de, wRunSeed + 3
@@ -392,19 +392,19 @@ MirageRunInfo::
 	dec de
 	dec b
 	jr nz, .seed
-	ld [hl], "@"
+	ld [hl], '@'
 	ret
 
 .Hex:
 	and $f
 	cp 10
 	jr c, .digit
-	add "A" - 10
+	add 'A' - 10
 	ld [hli], a
 	ret
 
 .digit
-	add "0"
+	add '0'
 	ld [hli], a
 	ret
 

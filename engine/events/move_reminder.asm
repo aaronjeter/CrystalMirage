@@ -160,7 +160,7 @@ MoveReminderFree:
 	call IsAPokemon
 	ld hl, MoveReminderNotaMonText
 	jr c, .say
-	call GetRemindableMoves
+	call MoveReminder_NewestFirst
 	ld hl, MoveReminderNoMovesText
 	jr z, .say
 	ld hl, MoveReminderWhichMoveText
@@ -180,6 +180,62 @@ MoveReminderFree:
 	call PrintText
 	call PromptButton
 	jr .again
+
+MoveReminderForPartyMon:
+; The party menu's Moves: party Pokémon wCurPartyMon picks from its level-up moves
+; until the player backs out or none are left.
+	call MoveReminder_NewestFirst
+	jr z, .none
+.again
+	call ChooseMoveToLearn
+	ret c
+	ld a, [wMenuSelection]
+	ld [wNamedObjectIndex], a
+	call GetMoveName
+	call CopyName1
+	predef LearnMove
+	call MoveReminder_NewestFirst
+	jr nz, .again
+	ret
+
+.none
+	ld hl, MoveReminderNoMovesText
+	call PrintText
+	jmp PromptButton
+
+MoveReminder_NewestFirst:
+; GetRemindableMoves for party Pokémon wCurPartyMon, with the list turned around (the
+; highest levels' moves first). Its MON_NEW_MOVES_F is cleared. z if there are none.
+	ld a, MON_FLAGS
+	call GetPartyParamLocation
+	res MON_NEW_MOVES_F, [hl]
+	call GetRemindableMoves
+	ret z
+	ld a, [wd002]
+	ld b, a
+	ld hl, wd002 + 1
+	ld d, h
+	ld e, l
+	dec a
+	add e
+	ld e, a
+	adc d
+	sub e
+	ld d, a
+	srl b
+	jr z, .done
+.swap
+	ld a, [de]
+	ld c, [hl]
+	ld [hli], a
+	ld a, c
+	ld [de], a
+	dec de
+	dec b
+	jr nz, .swap
+.done
+	or 1
+	ret
 
 ; Compares the value of "MoveCost" to
 ; the amount of money the player has.

@@ -238,9 +238,11 @@ MirageSetStageLevel::
 ; is raised to it (its Exp. and stats with it; the HP it gains added, unless it has
 ; fainted). A box Pokémon
 ; catches up once it's in the party. Then, if any was raised, on a menu screen: each
-; learns the level-up moves of the levels it crossed (asking to forget one when it has
-; four), its happiness goes to the top (happiness evolutions happen at a stage-up), and
-; those that can evolve do (the evolution screen; B stops it, as does an Everstone).
+; gets the level-up moves of the levels it crossed while it has an empty move slot (the
+; rest are left for the party menu's Moves, and the Pokémon is marked: .QuietMoves), a
+; text gives the numbers of both, its happiness goes to the top (happiness evolutions
+; happen at a stage-up), and those that can evolve do (the evolution screen; B stops it,
+; as does an Everstone).
 	call Mirage_NodeLevel
 	ld [wBaseLevel], a
 	xor a
@@ -278,6 +280,10 @@ MirageSetStageLevel::
 	call SetDefaultBGPAndOBP
 	xor a
 	ld [wCurPartyMon], a
+	ld hl, wStageUpLearned
+	call Mirage_WriteStage
+	ld hl, wStageUpNew
+	call Mirage_WriteStage
 .learn
 	ld a, [wCurPartyMon]
 	ld hl, wPartyCount
@@ -298,7 +304,7 @@ MirageSetStageLevel::
 	ld [wCurPartySpecies], a
 	ld a, [wBaseLevel]
 	ld [wCurPartyLevel], a
-	farcall LearnMovesSinceTempLevel
+	call .QuietMoves
 	ld a, MON_HAPPINESS
 	call GetPartyParamLocation
 	ld [hl], $ff
@@ -322,12 +328,70 @@ MirageSetStageLevel::
 	jr .learn
 
 .evolve
+	ld hl, wStageUpLearned
+	call Mirage_ReadStage
+	ld [wStringBuffer2], a
+	ld b, a
+	ld hl, wStageUpNew
+	call Mirage_ReadStage
+	ld [wStringBuffer2 + 1], a
+	or b
+	jr z, .no_moves
+	ld hl, .MovesText
+	call PrintText
+.no_moves
 	xor a
 	ld [wForceEvolution], a
 	farcall EvolveAfterBattle
 	ld a, [wBaseLevel]
 	ld [wCurPartyLevel], a
 	jmp ExitAllMenus
+
+.MovesText:
+	text "Moves learned: @"
+	text_decimal wStringBuffer2, 1, 2
+	text_start
+	line "More in Moves: @"
+	text_decimal wStringBuffer2 + 1, 1, 2
+	text_start
+	prompt
+
+.QuietMoves:
+; Party Pokémon wCurPartyMon and the level-up moves of the levels from wTempLevel + 1 to
+; wBaseLevel (LearnLevelMovesQuietly): those that went in empty slots are added to
+; wStageUpLearned, those left out to wStageUpNew, and with any left out its
+; MON_NEW_MOVES_F is set.
+	ld a, [wTempLevel]
+.level
+	ld hl, wBaseLevel
+	cp [hl]
+	ret nc
+	inc a
+	push af
+	ld [wCurPartyLevel], a
+	farcall LearnLevelMovesQuietly
+	ld hl, wStageUpLearned
+	ld a, b
+	call .Add
+	ld hl, wStageUpNew
+	ld a, c
+	call .Add
+	ld a, c
+	and a
+	jr z, .none_left
+	ld a, MON_FLAGS
+	call GetPartyParamLocation
+	set MON_NEW_MOVES_F, [hl]
+.none_left
+	pop af
+	jr .level
+
+.Add:
+; [hl] in the stage's RAM += a
+	ld d, a
+	call Mirage_ReadStage
+	add d
+	jmp Mirage_WriteStage
 
 .Raise:
 ; Raises party Pokémon wCurPartyMon to wBaseLevel if it's below. a = 1 if it was raised

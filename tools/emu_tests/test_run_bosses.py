@@ -7,7 +7,7 @@ Checks that:
   - after the boss is beaten: the party is healed, the PC is offered (No skips it), then a
     pick of Power items from one band on; the chosen one is packed; on to the next stage;
   - the next stage's start raises the party to its level: a Charmander raised from 10 to
-    18 learns its level 11-18 moves and evolves into Charmeleon.
+    18 keeps its moves (the level 11-18 moves are left for the Moves list) and evolves into Charmeleon.
 
 usage: test_run_bosses.py ROM SYM STATE   (STATE: an overworld state, as boot.py makes)
 """
@@ -199,7 +199,7 @@ def main():
         took |= 'took' in t
         if loop.at_menu(g):
             break
-        if 'trying to' in t and readable is None:
+        if ('trying to' in t or 'Moves learned' in t) and readable is None:
             pal = g.rd('wBGPals2', 64)
             readable = all(pal[p * 8:p * 8 + 2] != pal[p * 8 + 6:p * 8 + 8] for p in (0, 7))
         if 'Stop learning' in t or 'stop learning' in t:
@@ -216,7 +216,9 @@ def main():
     want = {const_index('constants/move_constants.asm', m) for m in ('SCARY_FACE', 'FLAME_CHARGE')}
     check('stage 2: raised to 18 and evolved into Charmeleon', lv == 18 and sp == species_index('CHARMELEON'),
           (lv, sp))
-    check('the level 11-18 moves were learned', bool(want & moves) and moves != old_moves, (old_moves, moves, want))
+    flags = g.rd('wPartyMon1Flags')
+    check('the level 11-18 moves are left for the Moves list: the moves kept, the Pokémon marked',
+          not want & moves and flags & 1 << 6, (old_moves, moves, want, flags))
 
     check("the stage-up's move texts can be read (the text palettes aren't blank)", readable, readable)
 

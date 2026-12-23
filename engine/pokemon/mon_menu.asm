@@ -165,6 +165,15 @@ PokemonActionSubmenu:
 	dbw MONMENUITEM_NICKNAME,   MonMenu_Nickname
 	dbw MONMENUITEM_UNFOLLOW,   MonMenu_Follow
 	dbw MONMENUITEM_CHARM,      MonMenu_Charm
+	dbw MONMENUITEM_MOVES,      MonMenu_Moves
+
+MonMenu_Moves:
+	call LoadStandardMenuHeader
+	call ClearSprites
+	farcall MoveReminderForPartyMon
+	call ExitMenu
+	xor a
+	ret
 
 MonMenu_Charm:
 	farcall MonCharmMenu

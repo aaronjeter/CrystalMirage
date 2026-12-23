@@ -107,10 +107,12 @@ MirageOfferStarters::
 	cp e
 	jr z, .no
 	; one of this pick's offers: another type
-	ld a, [wStringBuffer2 + 1]
-	dec a
-	cp c
-	jr nc, .next_offered
+	push hl
+	ld hl, wStringBuffer2 + 1
+	ld a, c
+	cp [hl]
+	pop hl
+	jr c, .next_offered
 	dec hl
 	ld a, [hli]
 	call .Type

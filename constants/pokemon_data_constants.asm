@@ -162,6 +162,7 @@ DEF REDMON_STRUCT_LENGTH EQU 44
 ; MON_FLAGS bits
 DEF MON_ALPHA_F EQU 0 ; caught as an alpha (engine/events/alphas.asm)
 DEF MON_EXTRAS_MASK EQU %00111110 ; its extras entry, 1 to NUM_RUN_EXTRAS (0: none; engine/battle/extras.asm)
+DEF MON_NEW_MOVES_F EQU 6 ; a level-up move was left out since its Moves list was last opened (MirageSetStageLevel)
 
 ; MON_MARKS bits
 DEF MON_FAVORITE_F EQU 0 ; follows the player (one party Pokémon at most; cleared when boxed)
