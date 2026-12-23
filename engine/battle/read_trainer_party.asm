@@ -37,6 +37,15 @@ ReadTrainerParty:
 	farcall MirageBossPartyDone
 	jmp ComputeTrainerReward
 
+ReadTrainerPartyAppend::
+; The party of trainer class c, ID b joins the OT party after the Pokemon it has.
+	call FindTrainerParty
+	call FindTrainerTeam
+.loop
+	call ReadTrainerMon
+	jr nc, .loop
+	ret
+
 GetTrainerBadgeTier:
 ; a = the badge tier (1-3) that scaled parties and `tier` Pokemon go by: 2 from
 ; TIER2_BADGES, 3 from TIER3_BADGES (GetLevelScalingProgress); 1 in a Crystal Mirage

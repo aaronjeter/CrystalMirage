@@ -121,23 +121,60 @@ MirageStopPickTrainer::
 
 MirageStopLoadTrainer::
 ; special: loads the talked-to stop trainer for startbattle (as loadtrainer does): the
-; theme's class, with STOP_TRAINER_TEAM_DROP Pokémon fewer than the stage's boss.
+; class drawn for them (Mirage_StopTrainerClass), with STOP_TRAINER_TEAM_DROP Pokémon
+; fewer than the stage's boss. At a stop with two trainers they fight together, with at
+; most STOP_DUO_TEAM Pokémon each: the other's team joins this one's when the party is
+; read (STOP_LOADING_F, MirageBossPartyDone), in a double battle.
 	ld hl, wStopTrainer
 	call Mirage_ReadStage
-	call Mirage_StopTrainerClass
+	call Mirage_StopTrainerParty
 	ld a, c
 	ld [wOtherTrainerClass], a
-	call Mirage_StageRow
-	ld bc, RUN_STAGE_TEAM_SIZE
-	add hl, bc
-	ld a, [hl]
-	sub STOP_TRAINER_TEAM_DROP + 2 ; the first party has 2 Pokémon
-	add d
+	ld a, b
 	ld [wOtherTrainerID], a
+	ld hl, wStopState
+	call Mirage_ReadStage
+	set STOP_LOADING_F, a
+	call Mirage_WriteStage
 	ld a, (1 << 7) | 1
 	ld [wBattleScriptFlags], a
 	ld a, BATTLETYPE_NORMAL
 	ld [wBattleType], a
+	ret
+
+Mirage_StopTrainerParty:
+; Stop trainer a (0 or 1): c = its class, b = its party's ID.
+	call Mirage_StopTrainerClass
+	push bc
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_TEAM_SIZE
+	add hl, bc
+	ld a, [hl]
+	sub STOP_TRAINER_TEAM_DROP
+	ld e, a ; its team's size
+	call Mirage_StopTrainerCount
+	dec a
+	jr z, .got_size
+	ld a, e
+	cp STOP_DUO_TEAM + 1
+	jr c, .got_size
+	ld e, STOP_DUO_TEAM
+.got_size
+	pop bc
+	ld a, e
+	sub 2 ; the first party has 2 Pokémon
+	add d
+	ld b, a
+	ret
+
+MirageStopIsDuo::
+; special: wScriptVar = TRUE at a stop with two trainers (they fight together).
+	call Mirage_StopTrainerCount
+	dec a
+	jr z, .got
+	ld a, TRUE
+.got
+	ld [wScriptVar], a
 	ret
 
 MirageLoadBoss::
@@ -264,7 +301,9 @@ MirageLoadWildBoss::
 ; against one of the stage theme's wild bosses (MirageWildBosses: the late band's from
 ; that band on, now and then one of its legendary Pokémon then), drawn from the NODE
 ; stream, a level above the party's. The raid's rank is
-; the stage band's (1 to 3). Its name goes in wStringBuffer3.
+; the stage band's (1 to 3). From the mid band on it's a pack leader, which calls allies
+; (its partner in RaidSpecies, or one of the theme's wild Pokémon: MirageWildSpawnMon),
+; WILD_BOSS_PACK_PERCENT times in 100 whatever its species. Its name goes in wStringBuffer3.
 	call Mirage_StageRow
 	ld bc, RUN_STAGE_ITEM_BAND
 	add hl, bc
@@ -322,10 +361,29 @@ MirageLoadWildBoss::
 	ld [wBattleScriptFlags], a
 	ld a, BATTLETYPE_NORMAL
 	ld [wBattleType], a
+	ld c, 100
+	call MirageRandomRange
+	ld e, a
 	pop af
+	push af
+	push de
 	inc a ; the rank
 	ld [wScriptVar], a
 	farcall LoadRaidRandomStyle
+	pop de
+	pop af
+	; from the mid band on, now and then it's a pack leader whatever its species
+	assert BAND_EARLY == 0
+	and a
+	jr z, .got_style
+	ld d, a
+	ld a, e
+	cp WILD_BOSS_PACK_PERCENT
+	jr nc, .got_style
+	ld a, d
+	add FIRST_STYLE_BOSS + RAID_STYLE_PACK_LEADER_F * NUM_RAID_RANKS
+	ld [wBossID], a
+.got_style
 	ld a, [wBaseLevel]
 	inc a
 	ld [wCurPartyLevel], a
@@ -416,15 +474,21 @@ Mirage_RollGimmick:
 	ret
 
 MirageBossPartyDone::
-; After a trainer's party is read: a run's boss (wRunBossDraws) gets its gimmicks
+; After a trainer's party is read: a stop trainer's goes to Mirage_StopPartyDone; a run's
+; boss (wRunBossDraws) gets its gimmicks
 ; (wRunBossGimmick). On its ace, the party's last Pokémon: its boss type's item
 ; (BOSS_GIMMICK_ITEM_F, MirageBossTypeItems), a charm (BOSS_GIMMICK_CHARM_F,
 ; MirageAceCharms), and with BOSS_GIMMICK_BAR_F, _FIELD_F or _STATS_F it is the trainer's
-; boss, with the BOSS_RUN_* record of those three (BOSS_RUN_LATE_* in the late band).
+; boss, with the BOSS_RUN_* record of those three (in the late band BOSS_RUN_LATE_*, or
+; BOSS_RUN_ROOM_* for a boss type of MirageTrickRoomTypes).
 ; BOSS_GIMMICK_MIRROR_F: the party's
 ; first Pokémon becomes a copy of one of the player's, healed.
 	call MirageRunActive
 	ret nc
+	ld hl, wStopState
+	call Mirage_ReadStage
+	bit STOP_LOADING_F, a
+	jmp nz, Mirage_StopPartyDone
 	ld hl, wRunBossDraws
 	call Mirage_ReadStage
 	and a
@@ -463,6 +527,20 @@ MirageBossPartyDone::
 	ld a, [hl]
 	cp BAND_LATE
 	jr nz, .not_late
+	pop af
+	add 4
+	push af
+	; a boss type of MirageTrickRoomTypes: the phase toggles Trick Room
+	assert BOSS_RUN_ROOM_BAR == BOSS_RUN_LATE_BAR + 4
+	call Mirage_StageBossType
+	ld e, a
+	ld hl, MirageTrickRoomTypes
+.room
+	ld a, [hli]
+	cp -1
+	jr z, .not_late
+	cp e
+	jr nz, .room
 	pop af
 	add 4
 	push af
@@ -569,6 +647,68 @@ MirageBossPartyDone::
 	rst CopyBytes
 .mirror_done
 	pop de
+	ret
+
+Mirage_StopPartyDone:
+; A stop trainer's party was read (STOP_LOADING_F, cleared here). At a stop with two
+; trainers the other one's team joins it and the battle is a double battle. Then the held
+; items: in the mid band the last Pokémon gets MirageStopTrainerItems' first, in the late
+; band each Pokémon the one of its place.
+	res STOP_LOADING_F, a
+	call Mirage_WriteStage
+	call Mirage_StopTrainerCount
+	dec a
+	jr z, .items
+	ld hl, wStopTrainer
+	call Mirage_ReadStage
+	xor 1
+	call Mirage_StopTrainerParty
+	farcall ReadTrainerPartyAppend
+	ld hl, wOtherTrainerType
+	set TRAINERTYPE_DOUBLE_F, [hl]
+.items
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld a, [hl]
+	assert BAND_EARLY == 0
+	and a
+	ret z
+	cp BAND_LATE
+	jr z, .late
+	ld a, [wOTPartyCount]
+	dec a
+	ld c, 0
+	jr .Give
+
+.late
+	ld a, [wOTPartyCount]
+.late_loop
+	dec a
+	push af
+	ld c, a
+	call .Give
+	pop af
+	jr nz, .late_loop
+	ret
+
+.Give:
+; party Pokémon a holds entry c of MirageStopTrainerItems
+	push af
+	ld a, c
+	add a
+	ld hl, MirageStopTrainerItems
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	call GetItemIDFromIndex
+	ld e, a
+	pop af
+	ld hl, wOTPartyMon1Item
+	ld bc, PARTYMON_STRUCT_LENGTH
+	rst AddNTimes
+	ld [hl], e
 	ret
 
 MirageBattleStart::
@@ -716,10 +856,18 @@ MirageBossDraw::
 	ret
 
 MirageStopTrainerWon::
-; special: the talked-to stop trainer is beaten (a loss ends the run instead).
+; special: the talked-to stop trainer is beaten (a loss ends the run instead); at a stop
+; with two trainers, both.
 	ld hl, wStopTrainer
 	call Mirage_ReadStage
 	call Mirage_StopTrainerBit
+	push bc
+	call Mirage_StopTrainerCount
+	pop bc
+	dec a
+	jr z, .got_bits
+	ld b, 1 << STOP_TRAINER_1_BEATEN_F | 1 << STOP_TRAINER_2_BEATEN_F
+.got_bits
 	ld hl, wStopState
 	call Mirage_ReadStage
 	or b
@@ -1006,10 +1154,16 @@ MirageSetStageLevel::
 MirageWildSpawnMon::
 ; ChooseWildSpawnMon in a run's stop map: carry, with wTempWildMonSpecies and
 ; wCurPartyLevel: a family of the stage theme's pool (its rarity drawn by the stage's
-; band), evolved along its level evolutions to fit the party's level (wBaseLevel). No
-; carry on any other map.
+; band), evolved along its level evolutions to fit the party's level (wBaseLevel). The
+; same in a run's raid (a wild boss calling an ally). No carry anywhere else.
 	call Mirage_InStop
+	jr c, .run
+	call MirageRunActive
 	ret nc
+	ld a, [wRaidFlags]
+	and RAID_BATTLE
+	ret z
+.run
 	call Mirage_StageRow
 	ld a, [wBaseLevel]
 	ld [wCurPartyLevel], a
@@ -1331,21 +1485,52 @@ Mirage_StageRow:
 	rst AddNTimes
 	ret
 
+DEF STOP_TRAINERS_KEY EQU $50 ; the NODE stream's extra key byte: a stop's trainer classes
+
 Mirage_StopTrainerClass:
-; Stop trainer a (0 or 1) of the stage theme: c = its class, d = its first party's ID,
-; a = its sprite.
+; Stop trainer a (0 or 1): c = its class, d = its first party's ID, a = its sprite. The
+; stop's two trainers are two different ones of the stage theme's STOP_THEME_TRAINERS
+; (MirageStopTrainers), drawn from the NODE stream.
 	push af
+	call Mirage_CurrentNode
+	ld d, e
+	ld e, STOP_TRAINERS_KEY
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	ld c, a
+	ld b, RUN_STREAM_NODE
+	call MirageSeedStream
+	ld c, STOP_THEME_TRAINERS
+	call MirageRandomRange
+	ld b, a ; the first trainer
+	pop af
+	and a
+	jr z, .got_trainer
+	; the second: one of the others
+	ld c, STOP_THEME_TRAINERS - 1
+	call MirageRandomRange
+	inc a
+	add b
+	cp STOP_THEME_TRAINERS
+	jr c, .wrapped
+	sub STOP_THEME_TRAINERS
+.wrapped
+	ld b, a
+.got_trainer
+	push bc
 	call Mirage_StageTheme
 	ld c, a
 	add a
 	add c
-	add a ; * 2 trainers * 3 bytes
+	add a
+	add a ; * STOP_THEME_TRAINERS * 3 bytes
+	assert STOP_THEME_TRAINERS == 4
 	ld hl, MirageStopTrainers
 	call Gen_AddAToHL
-	pop af
-	ld c, a
+	pop bc
+	ld a, b
 	add a
-	add c
+	add b
 	call Gen_AddAToHL
 	ld a, [hli]
 	ld c, a

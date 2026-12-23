@@ -1,6 +1,6 @@
 """Plays Crystal Mirage runs start to finish, the way a player would: real battles (the
 player's battler at 999 HP each turn, so a run doesn't end early), a catch at every wild stop,
-every pick taken and given, the stand-in bosses and the Champion. Prints each stage's length
+every pick taken and given, the bosses and the Champion. Prints each stage's length
 in game time (walking not included) and checks the run as it goes: nothing gets stuck, each
 Pokemon is at the stage level, extras entries and owned charms stay consistent.
 
@@ -66,13 +66,14 @@ def fight(g, ball=False):
         if VERBOSE: print('     turn', turns, MOVES[index[slot]][0], 'foe', foe, hp, flush=True)
         g.wr('wBattleMonMaxHP', [3, 0xe7]); g.wr('wBattleMonHP', [3, 0xe7]); g.wr('wBattleMonStatus', 0)
         turns += 1
-        if turns > 150: raise RuntimeError('battle too long')
+        if turns > 150: g.save('stuck_battle.state'); raise RuntimeError('battle too long: ' + flat(g))
         g.wr('wCurMoveNum', slot)
         # the menu remembers Pack after a ball
         if g.rd('wMenuCursorY') != 1: g.press('U', hold=3, after=10)
         if g.rd('wMenuCursorX') != 1: g.press('L', hold=3, after=10)
         g.press('A', after=26)
         g.press('A', after=14)
+        if g.rd('wDoubleBattle'): g.press('A', after=14)  # the target: the first foe that's left
         for _ in range(1500):
             if not g.in_battle() or battle_menu(g): break
             battle_step(g)

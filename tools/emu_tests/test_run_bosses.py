@@ -97,7 +97,8 @@ def decline(g):
     return did
 
 
-def win_battle(g):
+def win_battle(g, watch=None):
+    """Wins the battle that's starting. watch(g) is called before each turn and between button presses."""
     for _ in range(80):
         if battle_menu(g) or not g.in_battle():
             break
@@ -107,6 +108,8 @@ def win_battle(g):
     bug = rom_at(g, 'MirageBosses', 1, 2 + 3 * n)[0]  # the table's second type
 
     def pre(gg):
+        if watch:
+            watch(gg)
         gg.wr('wEnemyMonHP', [0, 1])
         gg.wr('wBattleMonMaxHP', [3, 0xe7])
         gg.wr('wBattleMonHP', [3, 0xe7])
@@ -122,6 +125,8 @@ def win_battle(g):
             if battle_menu(g) or not g.in_battle():
                 break
             g.wr('wBattleMonHP', g.rd('wBattleMonMaxHP', 2))
+            if watch:
+                watch(g)
             if not decline(g):
                 g.press('B', hold=3, after=10)
         if not g.in_battle():
@@ -287,6 +292,32 @@ def main():
             bad.append((gim, g.rd('wBossID'), want))
     check("a late boss has one gimmick of each list; its ace's record is theirs together (a late one with a bar)",
           counts == {(1, 1)} and not bad, (counts, bad))
+
+    # the late bar's phase: Stealth Rock on the player's side, or Trick Room for a type of
+    # MirageTrickRoomTypes
+    got = {}
+    for btype, name in ((electric, 'rocks'), (rock, 'room')):
+        for seed in range(1, 40):
+            gim = boss_battle(seed, 7, btype)
+            if gim & BAR and not gim & (HAZARDS | SIDE) and not g.rd('wRunBossMega'):
+                break
+        want = rec['FIELD'] - 1 + (1 if gim & FIELD else 0) + (2 if gim & STATS else 0) + (12 if name == 'room' else 8)
+        seen = {'rocks': 0, 'room': 0, 'id': g.rd('wBossID'), 'want': want, 'gim': gim}
+
+        def watch(gg, seen=seen):
+            seen['rocks'] |= gg.rd('wSideHazards') >> 4 & 1
+            seen['room'] = max(seen['room'], gg.rd('wTrickRoomCount'))
+            seen['bars'] = min(seen.get('bars', 9), gg.rd('wBossBarsLeft'))
+            t = ' '.join(gg.screen_text().split()[-6:])
+            if '-v' in sys.argv and seen.get('last') != t:
+                seen['last'] = t
+                print(t)
+        win_battle(g, watch)
+        got[name] = seen
+    check("a late boss's bar break lays Stealth Rock; a Trick Room type's starts Trick Room instead (its own records)",
+          got['rocks']['id'] == got['rocks']['want'] and got['room']['id'] == got['room']['want']
+          and (got['rocks']['rocks'], got['rocks']['room']) == (1, 0)
+          and got['room']['rocks'] == 0 and got['room']['room'] > 0, got)
     g.load(now)
     exp = g.rd('wPartyMon1Exp', 3)
     win_battle(g)

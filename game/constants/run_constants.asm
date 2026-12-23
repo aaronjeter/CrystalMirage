@@ -184,9 +184,11 @@ DEF META_WINS_CLASSIC EQU 1
 	const STOP_TRAINER_1_BEATEN_F ; the stop's first trainer is beaten
 	const STOP_TRAINER_2_BEATEN_F ; its second trainer is beaten
 	const STOP_CAUGHT_F           ; a Pokémon was caught here (one catch a stop)
+	const STOP_LOADING_F          ; a stop trainer is loaded: the next party read is theirs (MirageBossPartyDone)
 
 DEF STOP_TWO_TRAINERS_STAGE EQU 3 ; a trainer stop has two trainers from this stage on
 DEF STOP_TRAINER_TEAM_DROP EQU 2 ; a stop trainer has 2 Pokémon fewer than the boss (2-4)
+DEF STOP_DUO_TEAM EQU 3 ; at most 3 each when a stop's two trainers fight together
 
 ; a stop map's objects whose sprites MirageStopSetup sets (wVariableSprites)
 DEF SPRITE_STOP_TRAINER_1 EQU SPRITE_FUCHSIA_GYM_1

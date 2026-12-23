@@ -107,6 +107,11 @@ DEF BOSS_PIPS_PER_TILE EQU 2
 	const BOSS_RUN_LATE_BAR_FIELD
 	const BOSS_RUN_LATE_BAR_STATS
 	const BOSS_RUN_LATE_BAR_FIELD_STATS
+; the same for a boss type of MirageTrickRoomTypes: the phase toggles Trick Room
+	const BOSS_RUN_ROOM_BAR
+	const BOSS_RUN_ROOM_BAR_FIELD
+	const BOSS_RUN_ROOM_BAR_STATS
+	const BOSS_RUN_ROOM_BAR_FIELD_STATS
 DEF NUM_BOSSES EQU const_value
 
 ; boss record flags
@@ -136,6 +141,8 @@ DEF BOSS_CATCH       EQU 1 << BOSS_CATCH_F
 	const BOSSCMD_MOVES   ; boss_moves MovesLabel (BOSS_RAID bosses)
 	const BOSSCMD_MOVE    ; boss_move MOVE (BOSS_RAID bosses)
 	const BOSSCMD_SLEEP   ; boss_sleep turns
+	const BOSSCMD_ROOM    ; boss_room
+	const BOSSCMD_HAZARD  ; boss_hazard
 
 DEF BOSS_NO_GUARD EQU 100 ; wBossGuard: the boss takes normal damage
 

@@ -162,7 +162,11 @@ def leave_stop(g):
         farsjump(g, 'StopCenterNurseScript')
         for _ in range(12):
             g.press('A', after=90)
-        g.press('D', hold=20, after=300)
+        for _ in range(4):  # (healing a full party can outlast the presses above)
+            g.press('D', hold=20, after=300)
+            if where(g) != STOP_CENTER:
+                break
+            g.press('B', after=60)
     elif FIRST_STOP <= m < STOP_CENTER:
         g.wr('wStopState', 3)  # both trainers beaten
         farsjump(g, 'MirageStopExitScript')

@@ -2049,6 +2049,17 @@ ScientistGroup:
 	mon 7, PORYGON2
 	end_party
 
+	party STOP_SCIENTIST_2, "Tesla", SCALED
+	random_mons 2, STOP_PEAK
+	end_party
+	party STOP_SCIENTIST_3, "Volt", SCALED
+	random_mons 3, STOP_PEAK
+	end_party
+	party STOP_SCIENTIST_4, "Ion", SCALED
+	random_mons 4, STOP_PEAK
+	end_party
+
+
 	end_list_items
 
 SECTION "Enemy Trainer Parties 1.5", ROMX
@@ -3027,6 +3038,17 @@ LassGroup:
 	mon 0, RATICATE
 	mon 0, NOCTOWL
 	end_party
+
+	party STOP_LASS_2, "Posy", SCALED
+	random_mons 2, STOP_MEADOW
+	end_party
+	party STOP_LASS_3, "Tansy", SCALED
+	random_mons 3, STOP_MEADOW
+	end_party
+	party STOP_LASS_4, "Bluebell", SCALED
+	random_mons 4, STOP_MEADOW
+	end_party
+
 
 	end_list_items
 
@@ -4027,6 +4049,17 @@ CooltrainerMGroup:
 		ability THICK_FAT
 		moves CURSE, BODY_SLAM, EARTHQUAKE, CRUNCH
 	end_party
+
+	party STOP_COOLTRAINERM_2, "Storm", SCALED
+	random_mons 2, STOP_PEAK
+	end_party
+	party STOP_COOLTRAINERM_3, "Ridge", SCALED
+	random_mons 3, STOP_PEAK
+	end_party
+	party STOP_COOLTRAINERM_4, "Bolt", SCALED
+	random_mons 4, STOP_PEAK
+	end_party
+
 
 	end_list_items
 
@@ -5075,6 +5108,17 @@ PokemaniacGroup:
 	mon 5, PORYGON2
 	end_party
 
+	party STOP_POKEMANIAC_2, "Moss", SCALED
+	random_mons 2, STOP_FOREST
+	end_party
+	party STOP_POKEMANIAC_3, "Thorn", SCALED
+	random_mons 3, STOP_FOREST
+	end_party
+	party STOP_POKEMANIAC_4, "Briar", SCALED
+	random_mons 4, STOP_FOREST
+	end_party
+
+
 	end_list_items
 
 GruntMGroup:	
@@ -5832,6 +5876,17 @@ TeacherGroup:
 		boss_mon BOSS_TD_JESS
 	end_party
 
+	party STOP_TEACHER_2, "Wynn", SCALED
+	random_mons 2, STOP_SNOWFIELD
+	end_party
+	party STOP_TEACHER_3, "Crystal", SCALED
+	random_mons 3, STOP_SNOWFIELD
+	end_party
+	party STOP_TEACHER_4, "Aurora", SCALED
+	random_mons 4, STOP_SNOWFIELD
+	end_party
+
+
 	end_list_items
 
 SabrinaGroup: ;Gym Leader
@@ -6556,6 +6611,17 @@ SwimmerMGroup:
 	mon 8, WAILORD
 	end_party
 
+	party STOP_SWIMMERM_2, "Finn", SCALED
+	random_mons 2, STOP_COAST
+	end_party
+	party STOP_SWIMMERM_3, "Kai", SCALED
+	random_mons 3, STOP_COAST
+	end_party
+	party STOP_SWIMMERM_4, "Murray", SCALED
+	random_mons 4, STOP_COAST
+	end_party
+
+
 	end_list_items
 
 SwimmerFGroup:
@@ -6906,6 +6972,17 @@ SailorGroup:
 		ability THICK_FAT
 		moves AQUA_JET, PLAY_ROUGH, WATERFALL, SUPERPOWER
 	end_party
+
+	party STOP_SAILOR_2, "Skip", SCALED
+	random_mons 2, STOP_COAST
+	end_party
+	party STOP_SAILOR_3, "Morgan", SCALED
+	random_mons 3, STOP_COAST
+	end_party
+	party STOP_SAILOR_4, "Brine", SCALED
+	random_mons 4, STOP_COAST
+	end_party
+
 
 	end_list_items
 
@@ -7303,6 +7380,17 @@ GuitaristGroup:
 		ability THICK_FAT
 		moves AQUA_JET, PLAY_ROUGH, WATERFALL, BELLY_DRUM
 	end_party
+
+	party STOP_GUITARIST_2, "Flare", SCALED
+	random_mons 2, STOP_VOLCANO
+	end_party
+	party STOP_GUITARIST_3, "Riff", SCALED
+	random_mons 3, STOP_VOLCANO
+	end_party
+	party STOP_GUITARIST_4, "Scorch", SCALED
+	random_mons 4, STOP_VOLCANO
+	end_party
+
 
 	end_list_items
 
@@ -7717,6 +7805,17 @@ BurglarGroup:
 	mon 8, MAGMORTAR
 	mon 5, WEEZING
 	end_party
+
+	party STOP_BURGLAR_2, "Soot", SCALED
+	random_mons 2, STOP_VOLCANO
+	end_party
+	party STOP_BURGLAR_3, "Char", SCALED
+	random_mons 3, STOP_VOLCANO
+	end_party
+	party STOP_BURGLAR_4, "Smoke", SCALED
+	random_mons 4, STOP_VOLCANO
+	end_party
+
 
 	end_list_items
 
@@ -9051,6 +9150,17 @@ CamperGroup:
 	mon 0, POLIWAG
 	end_party
 
+	party STOP_CAMPER_2, "Tad", SCALED
+	random_mons 2, STOP_MEADOW
+	end_party
+	party STOP_CAMPER_3, "Miles", SCALED
+	random_mons 3, STOP_MEADOW
+	end_party
+	party STOP_CAMPER_4, "Barley", SCALED
+	random_mons 4, STOP_MEADOW
+	end_party
+
+
 	end_list_items
 
 ExecutiveFGroup:
@@ -9506,6 +9616,17 @@ SageGroup:
 	random_mons 4, ELITE_TOWER
 	end_party
 
+	party STOP_SAGE_2, "Koan", SCALED
+	random_mons 2, STOP_RUINS
+	end_party
+	party STOP_SAGE_3, "Zen", SCALED
+	random_mons 3, STOP_RUINS
+	end_party
+	party STOP_SAGE_4, "Eon", SCALED
+	random_mons 4, STOP_RUINS
+	end_party
+
+
 	end_list_items
 
 MediumGroup:
@@ -9837,6 +9958,17 @@ PokefanMGroup:
 	mon 7, CLEFABLE
 	mon 7, KLEAVOR
 	end_party
+
+	party STOP_POKEFANM_2, "Yule", SCALED
+	random_mons 2, STOP_SNOWFIELD
+	end_party
+	party STOP_POKEFANM_3, "Berg", SCALED
+	random_mons 3, STOP_SNOWFIELD
+	end_party
+	party STOP_POKEFANM_4, "North", SCALED
+	random_mons 4, STOP_SNOWFIELD
+	end_party
+
 
 	end_list_items
 
@@ -12258,6 +12390,17 @@ BattleGirlGroup:
 	random_mons 4, ELITE_TOWER
 	end_party
 
+	party STOP_BATTLE_GIRL_2, "Kira", SCALED
+	random_mons 2, STOP_CAVE
+	end_party
+	party STOP_BATTLE_GIRL_3, "Tessa", SCALED
+	random_mons 3, STOP_CAVE
+	end_party
+	party STOP_BATTLE_GIRL_4, "Nova", SCALED
+	random_mons 4, STOP_CAVE
+	end_party
+
+
 	end_list_items
 
 
@@ -12546,6 +12689,17 @@ RangerFGroup:
 	random_mons 4, ELITE_TOWER
 	end_party
 
+	party STOP_RANGERF_2, "Ivy", SCALED
+	random_mons 2, STOP_FOREST
+	end_party
+	party STOP_RANGERF_3, "Willow", SCALED
+	random_mons 3, STOP_FOREST
+	end_party
+	party STOP_RANGERF_4, "Hazel", SCALED
+	random_mons 4, STOP_FOREST
+	end_party
+
+
 	end_list_items
 
 ExplorerGroup:
@@ -12651,6 +12805,17 @@ ExplorerGroup:
 	mon 7, GLISCOR
 	mon 8, MAGNEZONE
 	end_party
+
+	party STOP_EXPLORER_2, "Rocco", SCALED
+	random_mons 2, STOP_CAVE
+	end_party
+	party STOP_EXPLORER_3, "Delve", SCALED
+	random_mons 3, STOP_CAVE
+	end_party
+	party STOP_EXPLORER_4, "Cairn", SCALED
+	random_mons 4, STOP_CAVE
+	end_party
+
 
 	end_list_items
 
@@ -12763,6 +12928,17 @@ ExplorerGroup:
 	mon 0, CLAYDOL
 		item LEFTOVERS
 	end_party
+
+	party STOP_PSYCHIC_F_2, "Luna", SCALED
+	random_mons 2, STOP_RUINS
+	end_party
+	party STOP_PSYCHIC_F_3, "Mira", SCALED
+	random_mons 3, STOP_RUINS
+	end_party
+	party STOP_PSYCHIC_F_4, "Astra", SCALED
+	random_mons 4, STOP_RUINS
+	end_party
+
 
 	end_list_items
 

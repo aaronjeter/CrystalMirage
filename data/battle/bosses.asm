@@ -88,6 +88,16 @@ MACRO boss_sleep
 	db BOSSCMD_SLEEP, \1, 0
 ENDM
 
+MACRO boss_room
+; Trick Room starts (TRICK_ROOM_TURNS turns), or ends if it's on
+	db BOSSCMD_ROOM, 0, 0
+ENDM
+
+MACRO boss_hazard
+; Stealth Rock on the player's side; if it's there already, a layer of Spikes
+	db BOSSCMD_HAZARD, 0, 0
+ENDM
+
 MACRO boss_ally
 ; species, level: a boss_call's ally (the level is scaled like loadwildmon's)
 	dw \1
@@ -209,6 +219,10 @@ BossRecords:
 	boss 1, 0, RunAuras.aura0, RunLatePhases ; BOSS_RUN_LATE_BAR_FIELD
 	boss 1, 0, RunAuras.aura1, RunLatePhases ; BOSS_RUN_LATE_BAR_STATS
 	boss 1, 0, RunAuras.aura2, RunLatePhases ; BOSS_RUN_LATE_BAR_FIELD_STATS
+	boss 1, 0, 0, RunRoomPhases ; BOSS_RUN_ROOM_BAR
+	boss 1, 0, RunAuras.aura0, RunRoomPhases ; BOSS_RUN_ROOM_BAR_FIELD
+	boss 1, 0, RunAuras.aura1, RunRoomPhases ; BOSS_RUN_ROOM_BAR_STATS
+	boss 1, 0, RunAuras.aura2, RunRoomPhases ; BOSS_RUN_ROOM_BAR_FIELD_STATS
 	assert_table_length NUM_BOSSES - 1
 
 RunLatePhases:
@@ -216,6 +230,15 @@ RunLatePhases:
 .bar1
 	boss_weather BOSS_TYPE_FIELD, BOSS_WEATHER_TURNS
 	boss_stat BOSS_OWN_ATTACK, 1
+	boss_hazard
+	boss_end
+
+RunRoomPhases:
+	dw .bar1
+.bar1
+	boss_weather BOSS_TYPE_FIELD, BOSS_WEATHER_TURNS
+	boss_stat BOSS_OWN_ATTACK, 1
+	boss_room
 	boss_end
 
 RunAuras:

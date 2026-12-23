@@ -18,7 +18,13 @@ MirageStopTrainerScript:
 	special MirageStopPickTrainer
 	iftrue .Beaten
 	opentext
+	special MirageStopIsDuo
+	iftrue .Duo
 	writetext MirageStopTrainerSeenText
+	sjump .Seen
+.Duo:
+	writetext MirageStopDuoSeenText
+.Seen:
 	waitbutton
 	closetext
 	winlosstext MirageStopTrainerWinText, 0
@@ -126,6 +132,14 @@ MirageRunLostScript::
 MirageStopTrainerSeenText:
 	text "Mew dreamed me up"
 	line "to test you!"
+	done
+
+MirageStopDuoSeenText:
+	text "Mew dreamed us up"
+	line "to test you!"
+
+	para "We fight as a"
+	line "pair!"
 	done
 
 MirageStopTrainerWinText:

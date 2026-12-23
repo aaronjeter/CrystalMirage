@@ -459,6 +459,8 @@ BossRunCommands:
 	dw .Moves
 	dw .Move
 	dw .Sleep
+	dw .Room
+	dw .Hazard
 
 .Stat:
 	ld a, [hli]
@@ -716,6 +718,51 @@ BossRunCommands:
 	ld [wEnemyMonStatus], a
 	push hl
 	farcall UpdateEnemyHUD
+	pop hl
+	jmp BossRunCommands
+
+.Room:
+; Trick Room starts, or ends if it's on
+	inc hl
+	inc hl
+	push hl
+	ld hl, wTrickRoomCount
+	ld a, [hl]
+	and a
+	ld [hl], TRICK_ROOM_TURNS
+	ld de, TrickRoomText
+	jr z, .room_text
+	ld [hl], 0
+	ld de, TrickRoomEndText
+.room_text
+	ld h, d
+	ld l, e
+	call StdBattleTextbox
+	pop hl
+	jmp BossRunCommands
+
+.Hazard:
+; Stealth Rock on the player's side; if it's there, a layer of Spikes (none past the third)
+	inc hl
+	inc hl
+	push hl
+	xor a
+	farcall ReadSideHazards
+	ld c, a
+	ld hl, StealthRockText
+	bit HAZARD_STEALTH_ROCK_F, c
+	set HAZARD_STEALTH_ROCK_F, c
+	jr z, .lay
+	and HAZARD_SPIKES_MASK
+	cp HAZARD_SPIKES_MASK
+	jr z, .hazard_done
+	inc c
+	ld hl, SpikesText
+.lay
+	xor a
+	farcall WriteSideHazards
+	call StdBattleTextbox
+.hazard_done
 	pop hl
 	jmp BossRunCommands
 

@@ -4,6 +4,7 @@
 ; (engine/events/mirage_stops.asm, MirageLoadWildBoss).
 
 DEF LEGENDARY_WILD_BOSS_PERCENT EQU 5
+DEF WILD_BOSS_PACK_PERCENT EQU 25 ; from the mid band on: a pack leader, whatever its species
 
 MirageWildBosses:
 	table_width 6

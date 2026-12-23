@@ -222,6 +222,7 @@ SpecialsPointers::
 	add_special MirageUseSkipTicket
 	add_special MirageLoadBoss
 	add_special MirageLoadWildBoss
+	add_special MirageStopIsDuo
 	add_special MirageGivePickName
 	add_special MirageGiveCharm
 	add_special MirageGiveAbility

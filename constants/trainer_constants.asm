@@ -157,6 +157,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const MAUVILLE_JAMES
 	const MAUVILLE_JEFFREY
 	const MAUVILLE_BRUCE
+	const STOP_SCIENTIST_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_SCIENTIST_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_SCIENTIST_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass ERIKA ; 15
 	const ERIKA1
@@ -244,6 +247,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const FACILITY_KANTO_2 ; challenge facility intro
 	const FACILITY_JOHTO_2 ; challenge facility intro
 	const TESTROOM_TRIPLES ; the Test Room's triple battle
+	const STOP_LASS_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_LASS_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_LASS_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass JANINE ; 1a
 	const JANINE1
@@ -299,6 +305,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const CHAOS_VR
 	const KYLE_TD
 	const KYLE_VR
+	const STOP_COOLTRAINERM_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_COOLTRAINERM_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_COOLTRAINERM_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass COOLTRAINERF ; 1c
 	const GWEN
@@ -386,6 +395,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const ROUTE119_TAYLOR
 	const ROUTE119_BRENT
 	const ROUTE120_JEFFREY
+	const STOP_POKEMANIAC_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_POKEMANIAC_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_POKEMANIAC_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass GRUNTM ; 1f
 	const GRUNTM_EASY
@@ -457,6 +469,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const FACILITY_JOHTO_3 ; challenge facility intro
 	const FACILITY_HOENN_3 ; challenge facility intro
 	const JESS_TD
+	const STOP_TEACHER_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_TEACHER_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_TEACHER_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass SABRINA ; 23
 	const SABRINA1
@@ -539,6 +554,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const ROUTE108_DARRIN
 	const ROUTE124_DECLAN
 	const ROUTE125_LAMAR
+	const STOP_SWIMMERM_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_SWIMMERM_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_SWIMMERM_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass SWIMMERF ; 27
 	const ELAINE
@@ -577,6 +595,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const ROUTE125_RUDY
 	const ACCAD_TD
 	const ACCAD_VR
+	const STOP_SAILOR_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_SAILOR_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_SAILOR_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass SUPER_NERD ; 29
 	const ERIC
@@ -608,6 +629,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const FACILITY_HOENN_4 ; challenge facility (intermediate)
 	const BARTO_TD
 	const BARTO_VR
+	const STOP_GUITARIST_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_GUITARIST_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_GUITARIST_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass HIKER ; 2c
 	const ANTHONY
@@ -653,6 +677,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const DUNCAN
 	const EDDIE
 	const COREY
+	const STOP_BURGLAR_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_BURGLAR_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_BURGLAR_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass FIREBREATHER ; 30
 	const OTIS
@@ -778,6 +805,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const DESERT_BEAU
 	const DESERT_BRANDEN
 	const FACILITY_KANTO_3 ; challenge facility intro
+	const STOP_CAMPER_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_CAMPER_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_CAMPER_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass EXECUTIVEF ; 37
 	const EXECUTIVEF_1
@@ -802,6 +832,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const MASA
 	const KOJI
 	const TOWER_ELITE_9 ; Battle Tower (random team)
+	const STOP_SAGE_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_SAGE_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_SAGE_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass MEDIUM ; 39
 	const MARTHA
@@ -838,6 +871,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const ALEX
 	const ROUTE117_ISAAC
 	const ROUTE110_EDWIN
+	const STOP_POKEFANM_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_POKEFANM_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_POKEFANM_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass KIMONO_GIRL ; 3c
 	const NAOKO
@@ -991,6 +1027,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const ROUTE120_CALLIE
 	const FACILITY_HOENN_5 ; challenge facility (intermediate)
 	const TOWER_ELITE_10 ; Battle Tower (random team)
+	const STOP_BATTLE_GIRL_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_BATTLE_GIRL_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_BATTLE_GIRL_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass RANGERM
 	const AARON1
@@ -1021,6 +1060,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const ROUTE120_JENNA
 	const FACILITY_HOENN_8 ; challenge facility (hard)
 	const TOWER_ELITE_12 ; Battle Tower (random team)
+	const STOP_RANGERF_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_RANGERF_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_RANGERF_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass EXPLORER
 	const ROUTE105_FOSTER
@@ -1033,6 +1075,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const DESERT_BRYAN
 	const ROUTE120_CHIP
 	const ROUTE120_DALE
+	const STOP_EXPLORER_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_EXPLORER_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_EXPLORER_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass PSYCHIC_F
 	const MOSSDEEP_MAURA
@@ -1042,6 +1087,9 @@ DEF NUM_NONTRAINER_PHONECONTACTS EQU const_value - 1
 	const MOSSDEEP_SYLVIA
 	const MOSSDEEP_HANNAH
 	const FACILITY_HOENN_7 ; challenge facility (hard)
+	const STOP_PSYCHIC_F_2 ; a Crystal Mirage stop trainer (2 Pokémon)
+	const STOP_PSYCHIC_F_3 ; a Crystal Mirage stop trainer (3 Pokémon)
+	const STOP_PSYCHIC_F_4 ; a Crystal Mirage stop trainer (4 Pokémon)
 
 	trainerclass AGATHA
 	const AGATHA1

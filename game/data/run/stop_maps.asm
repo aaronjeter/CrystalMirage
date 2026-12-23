@@ -37,18 +37,36 @@ MACRO stop_trainers
 	db \3, STOP_\3_2, \4
 ENDM
 
+DEF STOP_THEME_TRAINERS EQU 4
+
 MirageStopTrainers:
-; each stage theme's two stop trainer classes (data/trainers/parties.asm)
-	table_width 6
+; each stage theme's stop trainer classes (data/trainers/parties.asm): a stop has two of
+; them, drawn for the node (Mirage_StopTrainerClass)
+	table_width 3 * STOP_THEME_TRAINERS
 	stop_trainers BUG_CATCHER, SPRITE_BUG_CATCHER, RANGERM, SPRITE_COOLTRAINER_M ; forest
+	stop_trainers POKEMANIAC, SPRITE_SUPER_NERD, RANGERF, SPRITE_COOLTRAINER_F
 	stop_trainers PICNICKER, SPRITE_LASS, BIRD_KEEPER, SPRITE_YOUNGSTER ; meadow
+	stop_trainers CAMPER, SPRITE_YOUNGSTER, LASS, SPRITE_LASS
 	stop_trainers SWIMMERF, SPRITE_SWIMMER_GIRL, FISHER, SPRITE_FISHER ; coast
+	stop_trainers SWIMMERM, SPRITE_SWIMMER_GUY, SAILOR, SPRITE_SAILOR
 	stop_trainers HIKER, SPRITE_POKEFAN_M, BLACKBELT_T, SPRITE_BLACK_BELT ; cave
+	stop_trainers EXPLORER, SPRITE_COOLTRAINER_M, BATTLE_GIRL, SPRITE_COOLTRAINER_F
 	stop_trainers FIREBREATHER, SPRITE_ROCKER, BIKER, SPRITE_BIKER ; volcano
+	stop_trainers BURGLAR, SPRITE_PHARMACIST, GUITARIST, SPRITE_ROCKER
 	stop_trainers SKIER, SPRITE_COOLTRAINER_F, BOARDER, SPRITE_COOLTRAINER_M ; snowfield
+	stop_trainers TEACHER, SPRITE_TEACHER, POKEFANM, SPRITE_POKEFAN_M
 	stop_trainers MEDIUM, SPRITE_GRANNY, PSYCHIC_T, SPRITE_SAGE ; ruins
+	stop_trainers SAGE, SPRITE_SAGE, PSYCHIC_F, SPRITE_LASS
 	stop_trainers COOLTRAINERF, SPRITE_COOLTRAINER_F, SUPER_NERD, SPRITE_SUPER_NERD ; peak
+	stop_trainers COOLTRAINERM, SPRITE_COOLTRAINER_M, SCIENTIST, SPRITE_SCIENTIST
 	assert_table_length NUM_STAGE_THEMES
+
+MirageStopTrainerItems:
+; the items a stop trainer's Pokémon hold in the late band, in party order (in the mid band
+; only its last Pokémon holds one, the first of these)
+	table_width 2
+	dw SITRUS_BERRY, LUM_BERRY, LEFTOVERS, QUICK_CLAW, FOCUS_BAND, SCOPE_LENS
+	assert_table_length PARTY_LENGTH
 
 MirageStopWeathers:
 ; each stage theme's overworld weather on its stop maps (OW_WEATHER_*)

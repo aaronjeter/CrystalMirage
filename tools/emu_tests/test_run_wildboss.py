@@ -12,6 +12,7 @@ Checks that:
 usage: test_run_wildboss.py ROM SYM STATE   (STATE: an overworld state, as boot.py makes)
 """
 import os
+import re
 import sys
 
 import battle_test as bt
@@ -27,6 +28,33 @@ NODE_WILD_BOSS = 6
 RAID_F = 1 << 0  # wRaidFlags: a raid
 
 
+def pack_leader_1():
+    """The value of BOSS_PACK_LEADER_1 (the first const list of boss_constants.asm)."""
+    n = 0
+    for line in open(f'{stops.CSE}/constants/boss_constants.asm', encoding='utf-8', errors='replace'):
+        m = re.match(r'\s*const(_skip)?\s+(\w+)?', line)
+        if m and m.group(2) == 'BOSS_PACK_LEADER_1':
+            return n
+        if m:
+            n += 1
+    raise KeyError('BOSS_PACK_LEADER_1')
+
+
+def pack_species():
+    """The species indexes that are pack leaders in RaidSpecies (they have partners of their own)."""
+    index = {name: n for n, name in stops.NAMES.items()}
+    out = set()
+    for line in open(f'{stops.CSE}/data/battle/raid_styles.asm', encoding='utf-8', errors='replace'):
+        m = re.match(r'\s*raid_species (\w+),([^,]*),', line)
+        if m and 'RAID_PACK_LEADER' in m.group(2):
+            out.add(index[m.group(1)])
+    return out
+
+
+PACK_LEADER_1 = pack_leader_1()
+PACK_SPECIES = pack_species()
+
+
 def boss_list(g, theme, which):
     """The species indexes of a theme's wild bosses (MirageWildBosses): which = 0 before the late
     band, 1 from it, 2 its legendary Pokémon."""
@@ -37,9 +65,11 @@ def boss_list(g, theme, which):
     return [RAW[off + 1 + 2 * i] | RAW[off + 2 + 2 * i] << 8 for i in range(n)]
 
 
-def to_raid(g, stage, state):
+def to_raid(g, stage, state, seed=None):
     """From the node map: the first node as a wild boss of stage `stage`, up to the battle."""
     g.load(state)
+    if seed is not None:
+        g.wr('wRunSeed', [seed, 3, 1, 4])
     g.wr('wRunStage', stage)
     g.wr('wStageNumber', stage)
     stops.take(g, NODE_WILD_BOSS)
@@ -57,7 +87,8 @@ def to_raid(g, stage, state):
 
 
 def fight(g, plan):
-    b = WildBattle(g, [])
+    # each of the four move slots for a few actions in turn: a starter's first move may be a status move
+    b = WildBattle(g, [('move', (i // 6) % 4, 0) for i in range(240)])
     tr.Picker(b, g, plan)
     err = None
     try:
@@ -132,8 +163,8 @@ def main():
     stops.take(g, 4)  # NODE_EVENT
     g.frames(120)
     load = '\tfarcall MirageLoadWildBoss\n'
-    counts = {}
-    for stage in (5, 8):
+    counts, packs = {}, {}
+    for stage in (2, 5, 8):
         g.wr('wStageNumber', stage)
         theme = stops.theme_of_stage(g, stage)
         lists = [boss_list(g, theme, w) for w in range(3)]
@@ -142,8 +173,33 @@ def main():
             g.wr('wRunSeed', [seed & 255, stage, seed >> 8, 77])
             stops.asm(g, load, farcalls=('MirageLoadWildBoss',))
             sp = to_index(g, 'mon', g.rd('wTempWildMonSpecies'))
-            n[next((w for w in (2, 1, 0) if sp in lists[w]), 3)] += 1
+            # (a species can be in a theme's mid list and its late one)
+            n[next((w for w in ((0, 2, 1) if stage < 8 else (2, 1, 0)) if sp in lists[w]), 3)] += 1
+            if sp not in PACK_SPECIES and PACK_LEADER_1 <= g.rd('wBossID') < PACK_LEADER_1 + 3:
+                packs[stage] = packs.get(stage, 0) + 1
         counts[stage] = n
+    check('from the mid band a wild boss of any species is a pack leader now and then, never earlier',
+          packs.get(2, 0) == 0 and 25 <= packs.get(5, 0) <= 110 and 25 <= packs.get(8, 0) <= 110, packs)
+
+    # a pack leader without a partner of its own calls one of the theme's wild Pokemon
+    said, most, lv, tried = '', 0, 0, 0
+    for seed in range(1, 60):
+        to_raid(g, 5, state, seed)
+        tried += 1
+        sp = to_index(g, 'mon', g.rd('wEnemyMonSpecies'))
+        if sp in PACK_SPECIES or not PACK_LEADER_1 <= g.rd('wBossID') < PACK_LEADER_1 + 3:
+            continue
+        for _ in range(60):
+            if not g.in_battle():
+                break
+            said += ' ' + ' '.join(g.screen_text().split())
+            if g.rd('wOTPartyCount') > most:
+                most = g.rd('wOTPartyCount')
+                lv = g.rd('wOTPartyMon2Level')
+            g.press('A', after=30)
+        break
+    check('its call brings an ally at the party\'s level or below',
+          'called for help' in said and most >= 2 and 1 <= lv <= g.rd('wBaseLevel') + 1, (tried, most, lv, said[-300:]))
     check('stage 5: only its theme\'s mid wild bosses; stage 8: its late ones, a legendary one now and then',
           counts[5][1:] == [0, 0, 0] and counts[8][0] == counts[8][3] == 0 and 2 <= counts[8][2] <= 30, counts)
 
