@@ -234,9 +234,9 @@
 	tilecoll 01, 01, 01, 01 ; e9
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; ea
 	tilecoll TALL_GRASS, TALL_GRASS, TALL_GRASS, TALL_GRASS ; eb
-	tilecoll 01, 01, 01, 01 ; ec
-	tilecoll 01, 01, 01, 01 ; ed
-	tilecoll 01, 01, 01, 01 ; ee
+	tilecoll TALL_GRASS, TALL_GRASS, TALL_GRASS, TALL_GRASS ; ec
+	tilecoll WALL, WALL, WALL, WALL ; ed
+	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; ee
 	tilecoll TALL_GRASS, TALL_GRASS, TALL_GRASS, TALL_GRASS ; ef
 	tilecoll 01, 01, 01, 01 ; f0
 	tilecoll 01, 01, 01, 01 ; f1
