@@ -3,9 +3,9 @@
 ; (1 to NUM_RUN_EXTRAS; 0: none) is in its MON_FLAGS (MON_EXTRAS_MASK), which boxes store,
 ; so the entry follows it between the party and the box. An entry is taken when a Pokémon
 ; first gets an extra (RUN_EXTRA_USED_F) and freed when it's released.
-; In battle the player's battler's entry is copied to wBattleMonExtras when it's sent out
-; (not in a double or triple battle); wEnemyMonExtras is the enemy battler's (always none
-; for now). The ability checks (home/battle_vars.asm) read them through VarHasExtraAbility
+; In battle the player's battler's entry is copied to wBattleMonExtras when it's sent out;
+; wEnemyMonExtras is the enemy battler's (always none for now). In a double or triple
+; battle or a raid each battler slot keeps its own in wSlotExtras (SlotExtrasCopy). The ability checks (home/battle_vars.asm) read them through VarHasExtraAbility
 ; and NthExtraAbility.
 
 VarHasExtraAbility::
@@ -271,18 +271,127 @@ endr
 	pop hl
 	ret
 
-LoadBattleExtras::
-; wBattleMonExtras = the extras of party Pokémon wCurPartyMon, which is being sent out:
-; none in a double or triple battle. Preserves bc, de and hl.
+SlotExtrasCopy::
+; BattlerSlotCopy's part for a battler's extras. c: the slot in bits 0-2; bit 7 set: the
+; slot's stored extras (wSlotExtras) to the live ones of the side in bit 4, else the live
+; ones to the slot's. Preserves bc.
+	push bc
+	ld a, c
+	call SlotExtrasAddress
+	ld de, wBattleMonExtras
+	bit 4, c
+	jr z, .got_live
+	ld de, wEnemyMonExtras
+.got_live
+	bit 7, c
+	jr nz, .copy
+	push hl
+	ld h, d
+	ld l, e
+	pop de
+.copy
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wSlotExtras)
+	ldh [rSVBK], a
+	ld b, RUN_EXTRA_LENGTH
+.loop
+	ld a, [hli]
+	ld [de], a
+	inc de
+	dec b
+	jr nz, .loop
+	pop af
+	ldh [rSVBK], a
+	pop bc
+	ret
+
+SlotExtrasAddress:
+; hl = the stored extras of slot a (flags above the slot are ignored). Preserves bc, de.
+	slot_bits
+	cp BATTLER_SLOT_E1
+	jr c, .got_index
+	dec a ; (no slot between the sides)
+.got_index
+	ld l, a
+	add a
+	add l
+	assert RUN_EXTRA_LENGTH == 3
+	add LOW(wSlotExtras)
+	ld l, a
+	adc HIGH(wSlotExtras)
+	sub l
+	ld h, a
+	ret
+
+SlotExtras:
+; hl = the extras of the battler in slot c: the live ones of the area it's loaded in, else
+; its stored ones. Preserves bc and de.
+	ld a, c
+	slot_bits
+	ld hl, wAreaSlots
+	cp [hl]
+	ld hl, wBattleMonExtras
+	ret z
+	ld hl, wAreaSlots + 1
+	cp [hl]
+	ld hl, wEnemyMonExtras
+	ret z
+	jr SlotExtrasAddress
+
+SlotHasExtraAbility::
+; z if ability b is the second charm's or an extra ability of the battler in slot c (not
+; an empty slot). Preserves bc, de and hl.
 	push hl
 	push de
 	push bc
-	ld a, [wDoubleBattle]
-	and a
-	ld a, 0
-	jr nz, .got_entry
+	call SlotExtras
+	call ReadExtras
+	ld a, c
+	cp b
+	jr z, .done
+	ld a, d
+	cp b
+	jr z, .done
+	ld a, e
+	call CharmAbility
+	cp b
+.done
+	pop bc
+	pop de
+	pop hl
+	ret
+
+SlotNthExtraAbility::
+; a = ability a (2: its second charm's; 3 and 4: its extra abilities) of the battler in
+; slot c (not an empty slot), or NO_ABILITY. Preserves bc, de and hl.
+	push hl
+	push de
+	push bc
+	ld b, a
+	call SlotExtras
+	call ReadExtras
+	ld a, b
+	cp 3
+	ld a, c
+	jr z, .done
+	ld a, d
+	jr nc, .done
+	ld a, e
+	call CharmAbility
+.done
+	pop bc
+	pop de
+	pop hl
+	ret
+
+LoadBattleExtras::
+; wBattleMonExtras = the extras of party Pokémon wCurPartyMon, which is being sent out.
+; Preserves bc, de and hl.
+	push hl
+	push de
+	push bc
 	call PartyMonExtrasEntry
-.got_entry
 	ld de, wBattleMonExtras
 	call CopyExtrasEntry
 	pop bc

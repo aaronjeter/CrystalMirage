@@ -1803,6 +1803,7 @@ endc
 	jr .entry
 
 .done
+	farcall SlotExtrasCopy ; the battler's extras (engine/battle/extras.asm)
 	pop af
 	ldh [rSVBK], a
 	ret
@@ -1942,27 +1943,69 @@ SlotCharmAbility:
 	jmp CharmAbility
 
 SlotHasAbility::
-; z if the battler in slot c (loaded or stored) has ability a, its own or its charm's; nz if
-; the slot is empty. Preserves a, bc, de and hl.
+; z if the battler in slot c (loaded or stored) has ability a: its own, a charm's or an
+; extra one (SlotHasExtraAbility); nz if the slot is empty. Preserves a, bc, de and hl.
 	push bc
 	ld b, a
 	call SlotAbility
 	cp b
 	call nz, SlotCharmAbility
 	cp b
+	jr z, .done
+	call SlotEmpty
+	jr nz, .done
+	farcall SlotHasExtraAbility
+.done
 	ld a, b
 	pop bc
 	ret
 
 ForEachSlotAbility:
-; Call hl with a = each ability of the battler in slot c (NO_ABILITY if it's empty; its
-; own, then its charm's) until it returns carry, and return that (no carry if none did). bc
-; and de go to hl as they are.
+; Call hl with a = each ability of the battler in slot c (NO_ABILITY if it's empty; then
+; its charm's, its second charm's and its extra ones, skipping the ones it lacks) until it
+; returns carry, and return that (no carry if none did). bc and de go to hl as they are,
+; and it must keep c.
 	push hl
-	call SlotCharmAbility
-	push af
 	call SlotAbility
-	jmp ForEachAbilityThenCharm
+	call _hl_
+	jr c, .found
+	call SlotEmpty
+	jr nz, .none
+	xor a
+.loop
+	inc a
+	cp NUM_BATTLER_ABILITIES
+	jr nc, .found ; (no carry: none)
+	push af
+	dec a
+	jr nz, .extra
+	call SlotCharmAbility
+	jr .got
+.extra
+	inc a
+	farcall SlotNthExtraAbility
+.got
+	and a
+	jr z, .next
+	ld hl, sp + 2
+	push af
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	pop af
+	call _hl_
+	jr nc, .next
+	pop hl
+	jr .found
+.next
+	pop af
+	jr .loop
+
+.none
+	and a
+.found
+	pop hl
+	ret
 
 TargetAllyHasAbility::
 ; z if the ally of the battler opposite hBattleTurn's (the move's target) has ability a: nz

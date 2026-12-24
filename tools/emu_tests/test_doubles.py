@@ -1797,6 +1797,8 @@ def run_case(rom, sym, state, name, shot_dir=None, shots_dir=None):
     for i, slot in c.get('ability_slots', {}).items():  # ABILITY_SLOT_* of a party Pokemon
         at = f'wPartyMon1+{i * psize + g.const("MON_ABILITY_SLOT")}'
         g.wr(at, [g.rd(at) & ~g.const('ABILITY_SLOT_MASK') & 0xff | g.const(slot)])
+    if c.get('before'):  # (the party is set: anything else a battle's start reads)
+        c['before'](g)
     g.seed()
     g.set_trainer(c['cls'], 'Doubles', c['trainer'], doubles='TRIPLES' if c.get('triples') else not c.get('singles'))
     g.seed()

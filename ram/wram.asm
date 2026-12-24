@@ -3025,6 +3025,8 @@ wLuckyChantCounts:: ds 2
 ; the extras of the player's battler and the enemy's (RUN_EXTRA_*; engine/battle/extras.asm)
 wBattleMonExtras:: ds RUN_EXTRA_LENGTH
 wEnemyMonExtras:: ds RUN_EXTRA_LENGTH
+; the extras of the stored battler slots, in wBattlerSlots' order (SlotExtrasCopy)
+wSlotExtras:: ds NUM_BATTLERS * RUN_EXTRA_LENGTH
 
 
 SECTION "Battle Field Moves", WRAMX, BANK[1]
