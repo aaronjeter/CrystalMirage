@@ -27,7 +27,13 @@ NONE, WILD, TRAINER, ITEM, EVENT, CENTER, WILD_BOSS, BOSS, PACT = range(9)
 TYPE_NAMES = ['-', 'Wild', 'Trainer', 'Item', 'Event', 'Center', 'WildBoss', 'Boss', 'Pact']
 ITEM_THEMES = ['Recovery', 'Evolution', 'Power', 'Utility', 'Moves', 'Charm', 'Ability', 'Trickster']
 ABILITY = 6
-EVENTS = [0, 1, 2, 4]  # tutor, egg, gamble, rest (the trial waits for its milestone)
+def load_event_weights():
+    """MirageEventWeights (game/data/run/events.asm): tutor, egg, gamble, trial, rest."""
+    src = open(os.environ.get('CSE', '/root/mirage') + '/game/data/run/events.asm').read()
+    return [int(n) for n in re.findall(r'^\tdb (\d+) ; EVENTKIND_', src, re.M)]
+
+
+EVENT_WEIGHTS = load_event_weights()
 EVENT_NAMES = ['Tutor', 'Egg', 'Gamble', 'Trial', 'Rest']
 SLOTS = {1: [1], 2: [0, 2], 3: [0, 1, 2]}
 RESULTS = []
@@ -73,7 +79,7 @@ def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
                 w[ABILITY] = 0
             return r.weighted(w)
         if t == EVENT:
-            return EVENTS[r.range(4)]
+            return r.weighted(EVENT_WEIGHTS)
         return 0
 
     def node(t):
@@ -274,7 +280,7 @@ def rule_errors(nodes, edges, stage, row):
         t, p = typ[i], nodes[i] & 15
         if t == ITEM and (p >= 8 or stage == 1 and p == ABILITY):
             err.append(f'item param {p} at {i}')
-        if t == EVENT and p not in EVENTS:
+        if t == EVENT and p >= len(EVENT_WEIGHTS):
             err.append(f'event param {p} at {i}')
         if t not in (ITEM, EVENT) and p:
             err.append(f'param {p} on type {t}')

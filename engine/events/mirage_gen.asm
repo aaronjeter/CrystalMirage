@@ -781,19 +781,12 @@ Gen_RollParam:
 .event
 	push bc
 	push hl
-	ld c, .EventsEnd - .Events
-	call MirageRandomRange
-	ld hl, .Events
-	call Gen_AddAToHL
-	ld a, [hl]
+	ld hl, MirageEventWeights
+	ld c, NUM_EVENTKINDS
+	call MirageRandomWeighted
 	pop hl
 	pop bc
 	ret
-
-.Events:
-; the trickster trial joins after the "reach stage 3" milestone (M8)
-	db EVENTKIND_TUTOR, EVENTKIND_EGG, EVENTKIND_GAMBLE, EVENTKIND_REST
-.EventsEnd:
 
 .item
 	push bc

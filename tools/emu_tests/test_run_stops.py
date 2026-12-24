@@ -258,7 +258,7 @@ def ot_items(g):
 
 def win_double(g):
     """Wins the double battle that's starting (the foes' party at 1 HP each already): the
-    player's Pokemon at 999 HP uses each of its moves in turn, as its first move."""
+    player's Pokemon at 999 HP has no PP, so it Struggles (its own moves may not hit a foe)."""
     turn = 0
     log = []
     own = [m for m in g.rd('wPartyMon1Moves', 4) if m]
@@ -271,12 +271,10 @@ def win_double(g):
         g.wr('wBattleMonMaxHP', [3, 0xe7])
         g.wr('wBattleMonHP', [3, 0xe7])
         if battle_menu(g):
-            g.wr('wBattleMonMoves', [own[turn % len(own)]])
-            g.wr('wBattleMonPP', [20])
+            g.wr('wBattleMonPP', [0, 0, 0, 0])  # Struggle: it hits any foe
             turn += 1
-            g.press('A', after=20)
-            g.press('A', after=20)
-            g.press('A', after=20)
+            for _ in range(6):  # Fight, "no moves left", the target (B would cancel it)
+                g.press('A', after=25)
         else:
             g.press('B', hold=3, after=12)
     if '-v' in sys.argv:

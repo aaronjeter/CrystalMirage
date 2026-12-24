@@ -3463,6 +3463,8 @@ wStageUpNew:: db ; and those left out
 wRunBossDraws:: db ; TRUE from MirageLoadBoss to the next node map: wildcards are drawn from the BOSS stream
 wRunBossGimmick:: db ; the loaded boss's gimmicks (BOSS_GIMMICK_*_F)
 wRunBossMega:: db ; TRUE: the loaded boss has its Mega in its ace's place
+wRunBossAceAbility:: db ; the loaded boss's ace's ability, for the spoils (MirageBossAce)
+wRunLastStandUsed:: db ; TRUE: the Last Stand boon has held a hit in this battle
 wGivePick:: db ; the charm or ability being given to a party Pokémon
 wGiveSlot:: db ; the slot it goes in (engine/events/mirage_charms.asm)
 	assert HIGH(wRunChoices) == HIGH(wRunChoices + 4), "wRunChoices crosses a page"

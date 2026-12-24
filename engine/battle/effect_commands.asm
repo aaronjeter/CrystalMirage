@@ -1637,7 +1637,7 @@ GetMoveMatchupEffectiveness:
 	pop bc
 	pop hl
 	ld a, [hl]
-	ret
+	farjp MirageTypeMatchup ; (a Crystal Mirage run's Mirror World pact turns it around)
 
 BattleCommand_ResetTypeMatchup:
 ; Reset the type matchup multiplier to 1.0, if the type matchup is not 0.
@@ -2418,7 +2418,7 @@ BattleCommand_ApplyDamage:
 	ld a, HELD_FOCUS_BAND
 	call OppHasHeldEffect
 	ld b, 0
-	jr nz, .damage
+	jr nz, .last_stand
 
 	call BattleRandom
 	cp c
@@ -2427,6 +2427,16 @@ BattleCommand_ApplyDamage:
 	ld b, 0
 	jr nc, .damage
 	ld b, 2
+	jr .damage
+
+.last_stand
+; a Crystal Mirage run's Last Stand boon: like Endure, once in a boss battle
+	farcall MirageLastStand
+	jr nc, .damage
+	call BattleCommand_FalseSwipe
+	ld b, 0
+	jr nc, .damage
+	inc b
 	jr .damage
 
 .focus_sash

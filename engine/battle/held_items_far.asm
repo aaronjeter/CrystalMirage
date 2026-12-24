@@ -200,6 +200,7 @@ HeldItemDamageBoost:
 ; Muscle Band x1.1 for physical moves, Choice Specs x1.5 and Wise Glasses x1.1 for special
 ; moves; Metronome +20% per consecutive use of the same move. The battlers' charms first.
 	farcall CharmDamageBoost
+	farcall MirageDamageBoost
 	ld a, HELD_METRONOME
 	farcall UserHasHeldEffect
 	jr z, .metronome
@@ -1307,8 +1308,10 @@ PowderMoves:
 
 WeatherDamageBlocked:
 ; HandleWeather: carry if the battler whose turn it is takes no Sandstorm damage:
-; Magic Guard or Safety Goggles.
+; Magic Guard, Safety Goggles, or a Crystal Mirage run's Weatherproof boon.
 	farcall CheckMagicGuardUser
+	ret c
+	farcall MirageWeatherproof
 	ret c
 	push hl
 	push bc

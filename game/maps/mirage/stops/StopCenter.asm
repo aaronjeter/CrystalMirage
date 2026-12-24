@@ -8,7 +8,19 @@ StopCenter_MapScripts:
 	def_callbacks
 
 StopCenterNurseScript:
+	special MiragePactNoHeal
+	iftrue .NoHeal
 	jumpstd PokecenterNurseScript
+
+.NoHeal:
+	jumptextfaceplayer StopCenterNoHealText
+
+StopCenterNoHealText:
+	text "I'm sorry. Since"
+	line "your pact, our"
+	cont "machine won't heal"
+	cont "your #mon."
+	done
 
 StopCenterReminderScript:
 	faceplayer

@@ -114,6 +114,8 @@ EntryHazards::
 	ld a, HELD_HEAVY_BOOTS
 	farcall UserHasHeldEffect
 	ret z
+	farcall MirageWeatherproof ; (a Crystal Mirage run's boon: none either)
+	ret c
 
 ; Spikes: 1/8, 1/6, 1/4 of its HP by layers
 	call UserHazards

@@ -68,9 +68,12 @@ MirageStopSetup::
 	and $f
 	cp NODE_TRAINER
 	jr z, .trainers
-	ld b, SPRITE_SAGE
 	cp NODE_EVENT
-	jr z, .npc
+	jr nz, .not_event
+	call Mirage_EventSprite
+	ld b, a
+	jr .npc
+.not_event
 	ld b, SPRITE_ELDER
 	cp NODE_PACT
 	ret nz
@@ -152,6 +155,12 @@ Mirage_StopTrainerParty:
 	ld a, [hl]
 	sub STOP_TRAINER_TEAM_DROP
 	ld e, a ; its team's size
+	ld hl, wStopState
+	call Mirage_ReadStage
+	bit STOP_TRIAL_F, a
+	jr z, .not_trial
+	ld e, TRIAL_TEAM
+.not_trial
 	call Mirage_StopTrainerCount
 	dec a
 	jr z, .got_size
@@ -451,6 +460,7 @@ Mirage_RollGimmick:
 	ld b, a
 .done
 	pop af
+	farcall MiragePactGimmick ; (Hubris, Doppelganger)
 	ld a, b
 	ld hl, wRunBossGimmick
 	jmp Mirage_WriteStage
@@ -493,6 +503,7 @@ MirageBossPartyDone::
 	call Mirage_ReadStage
 	and a
 	ret z
+	farcall MirageBossAce
 	ld hl, wRunBossGimmick
 	call Mirage_ReadStage
 	and a
@@ -911,6 +922,24 @@ MirageSetStageLevel::
 ; as does an Everstone).
 	call Mirage_NodeLevel
 	ld [wBaseLevel], a
+	; with Veteran or Elite Few the party goes higher (MiragePartyLevelBonus): wBaseLevel
+	; is the party's level until .Do is over
+	push af
+	farcall MiragePartyLevelBonus
+	ld hl, wBaseLevel
+	add [hl]
+	cp MAX_LEVEL + 1
+	jr c, .got_level
+	ld a, MAX_LEVEL
+.got_level
+	ld [hl], a
+	call .Do
+	pop af
+	ld [wBaseLevel], a
+	ld [wCurPartyLevel], a
+	ret
+
+.Do:
 	xor a
 	ld hl, wRunBossDraws
 	call Mirage_WriteStage
@@ -1184,8 +1213,14 @@ MirageWildSpawnMon::
 	jr c, .got_rarity
 	inc e ; rare
 .got_rarity
-	push de
 	call Mirage_StageTheme
+	; fallthrough
+
+Mirage_PoolMon:
+; wTempWildMonSpecies = a family of theme a's wild pool, of rarity e (0 common, 1 uncommon,
+; 2 rare; from band d's BAND_MID on the rare ones include the late rares), evolved along its
+; level evolutions to fit [wCurPartyLevel]. Carry.
+	push de
 	add a
 	add a
 	add a ; * 4 lists * 2 bytes
@@ -1486,6 +1521,7 @@ Mirage_StageRow:
 	ret
 
 DEF STOP_TRAINERS_KEY EQU $50 ; the NODE stream's extra key byte: a stop's trainer classes
+DEF TRIAL_KEY EQU $51 ; Mew's trial's team
 
 Mirage_StopTrainerClass:
 ; Stop trainer a (0 or 1): c = its class, d = its first party's ID, a = its sprite. The
@@ -1540,7 +1576,13 @@ Mirage_StopTrainerClass:
 	ret
 
 Mirage_StopTrainerCount:
-; a = how many trainers a trainer stop has (1, or 2 from STOP_TWO_TRAINERS_STAGE).
+; a = how many trainers a trainer stop has (1, or 2 from STOP_TWO_TRAINERS_STAGE; 1 in
+; Mew's trial).
+	ld hl, wStopState
+	call Mirage_ReadStage
+	bit STOP_TRIAL_F, a
+	ld a, 1
+	ret nz
 	ld hl, wStageNumber
 	call Mirage_ReadStage
 	cp STOP_TWO_TRAINERS_STAGE

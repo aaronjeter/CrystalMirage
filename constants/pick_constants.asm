@@ -8,6 +8,7 @@
 	const PICK_MOVES ; as PICK_ITEMS, with each move's TM disc in its type's colours
 	const PICK_CHARMS    ; as PICK_ITEMS: charm indexes (engine/events/mirage_charms.asm)
 	const PICK_ABILITIES ; as PICK_ITEMS: abilities
+	const PICK_BOONS     ; as PICK_ITEMS: a run's boons (RUNBOON_*, engine/events/mirage_boons.asm)
 
 ; pickone options' flags byte
 	const_def
@@ -16,11 +17,13 @@
 	const PICK_SHOP_F      ; a shop (monshop, itemshop): prices, the balance, buying
 	const PICK_VENDING_F   ; a shop that is a vending machine
 	const PICK_REROLL_F    ; Select ends the screen with PICK_REROLLED (the caller redraws)
+	const PICK_MIXED_F     ; each option has its own kind (PICK_ITEMS to PICK_BOONS) in wPickParams
 DEF PICK_NO_CANCEL EQU 1 << PICK_NO_CANCEL_F
 DEF PICK_RETURN_ID EQU 1 << PICK_RETURN_ID_F
 DEF PICK_SHOP      EQU 1 << PICK_SHOP_F
 DEF PICK_VENDING   EQU 1 << PICK_VENDING_F
 DEF PICK_REROLL    EQU 1 << PICK_REROLL_F
+DEF PICK_MIXED     EQU 1 << PICK_MIXED_F
 DEF PICK_REROLLED  EQU $ff ; wScriptVar after Select with PICK_REROLL
 
 ; Pokemon and item shops (monshop, itemshop; engine/events/mon_shop.asm): what the

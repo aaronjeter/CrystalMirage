@@ -108,11 +108,13 @@ def main():
           nums is not None and nums[0] == empty and nums[1] >= len(first), (t, empty, first))
     g.press('A', after=30)
     back = False
-    for _ in range(60):
+    for _ in range(300):  # (an evolution can come first)
         g.frames(10)
         if 'Give up' in g.screen_text():
             back = True
             break
+        if 'Congratulations' in g.screen_text():
+            g.press('A', after=30)
     g.frames(20)
     g.press('A', after=60)  # Map
     check('one press after the text, the node map is back (its menu open; Map closes it)',

@@ -146,6 +146,7 @@
 	engine_ram wHappinessStepCount
 	engine_ram wHardMode
 	engine_ram wHoennBadges
+	engine_ram wHomeTurfTerrain
 	engine_ram wJohtoBadges
 	engine_ram wJournalCounters
 	engine_ram wJournalPinned
@@ -237,6 +238,7 @@
 	engine_ram wRoamMons_CurMapNumber
 	engine_ram wRoamMons_LastMapGroup
 	engine_ram wRoamMons_LastMapNumber
+	engine_ram wRunBoons
 	engine_ram wRunExtras
 	engine_ram wRunFlags
 	engine_ram wRunNode
@@ -244,6 +246,7 @@
 	engine_ram wRunSeed
 	engine_ram wRunStage
 	engine_ram wRunStageDone
+	engine_ram wRunStageUpPending
 	engine_ram wSaveExtension
 	engine_ram wSavedAtLeastOnce
 	engine_ram wScreenSave

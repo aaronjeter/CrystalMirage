@@ -177,8 +177,10 @@ DEF MIRAGE_CHARM_TRIES EQU 128 ; the same for charms and abilities (many may be 
 DEF MIRAGE_PICK_TRIES EQU 32 ; draws before a pool gives up (a usable item may not exist)
 
 MirageItemPick::
-; special: the pick at an item node ([wScriptVar] = 0), after a trainer stop is won (1)
-; or after a boss is beaten (2: Power items, one stage band on),
+; special: the pick at an item node ([wScriptVar] = 0), after a trainer stop is won (1),
+; after a boss is beaten (2: Power items, one stage band on), a move tutor's (3: moves of
+; the next band's list), after Mew's trial (4: the Trickster's cache) or of a theme the
+; player chose (8 + ITEM_THEME_*: the Scavenger boon, the Mirror World pact),
 ; from the NODE stream (the stage, the node; another key once the pick is rerolled), so a
 ; node's offers stay the same. An item node offers ITEM_PICK_OFFERS from its theme (the
 ; Moves theme: moves a party member can learn, taught at once); a trainer stop a
@@ -200,13 +202,45 @@ MirageItemPick::
 	ld [wMiragePickFilter], a
 	ld a, [wMiragePickKind]
 	cp 2
-	jr z, .boss
+	jmp z, .boss
+	cp 3
+	jr z, .tutor
+	cp 4
+	jr z, .trial
+	cp 8
+	jr nc, .chosen_theme
 	and a
-	jr nz, .trainer
+	jmp nz, .trainer
 
 	; an item node: its theme
 	call Mirage_CurrentNode
 	and $f
+	jr .theme
+
+.tutor
+	ld a, TRUE
+	ld [wMiragePickBandUp], a
+	call Mirage_MoveOffers
+	xor a
+	ld [wMiragePickBandUp], a
+	ld a, [wPickCount]
+	and a
+	jmp nz, .show
+	ld a, PICK_ITEMS ; nothing to teach: Utility items
+	ld [wPickMode], a
+	ld a, MIRAGE_POOL_UTILITY
+	jmp .fill
+
+.trial
+	ld a, MIRAGE_POOL_TRICKSTER
+	call Mirage_FillFromPool
+	ld a, MIRAGE_POOL_UTILITY
+	jmp .fill
+
+.chosen_theme
+	sub 8
+.theme
+	farcall MiragePickTheme ; (Undying: no Recovery)
 	ld hl, Mirage_MoveOffers
 	cp ITEM_THEME_MOVES
 	jr z, .not_items
@@ -263,11 +297,16 @@ MirageItemPick::
 	jmp .show
 
 .trainer
+	ld a, ITEM_THEME_RECOVERY
+	farcall MiragePickTheme
+	cp ITEM_THEME_RECOVERY
+	jr nz, .no_recovery
 	ld a, MIRAGE_POOL_RECOVERY
 	call Mirage_PoolPointer
 	call Mirage_DrawOne
 	call Mirage_BossBooster
 	call nc, Mirage_AddPickItem
+.no_recovery
 	ld a, MIRAGE_POOL_UTILITY
 	call Mirage_FillFromPool
 
@@ -505,7 +544,7 @@ Mirage_FillFromPool:
 	ld [wMiragePickTries], a
 .loop
 	ld a, [wPickCount]
-	cp ITEM_PICK_OFFERS
+	call Mirage_CpOffers
 	ret nc
 	ld a, [wMiragePickTries]
 	and a
@@ -816,14 +855,19 @@ Mirage_MegaStone:
 
 Mirage_MoveOffers:
 ; The Moves theme: up to ITEM_PICK_OFFERS different moves from the stage band's list
-; (MirageMovePools) that a party Pokémon can learn (CanLearnTMHMMove), as PICK_MOVES
+; (MirageMovePools; the next band's with wMiragePickBandUp) that a party Pokémon can learn (CanLearnTMHMMove), as PICK_MOVES
 ; options' indexes in wStringBuffer1.
 	ld a, PICK_MOVES
 	ld [wPickMode], a
 	call Mirage_StageRow
 	ld bc, RUN_STAGE_ITEM_BAND
 	add hl, bc
-	ld a, [hl]
+	ld a, [wMiragePickBandUp]
+	add [hl]
+	cp NUM_ITEM_BANDS
+	jr c, .got_band
+	ld a, NUM_ITEM_BANDS - 1
+.got_band
 	add a
 	ld hl, MirageMovePools
 	call Gen_AddAToHL
@@ -834,7 +878,7 @@ Mirage_MoveOffers:
 	ld [wMiragePickTries], a
 .loop
 	ld a, [wPickCount]
-	cp ITEM_PICK_OFFERS
+	call Mirage_CpOffers
 	ret nc
 	ld a, [wMiragePickTries]
 	and a
@@ -868,16 +912,7 @@ Mirage_CharmOffers:
 	farcall CountOwnedCharms
 	cp MAX_CHARMS_OWNED
 	ret nc
-	call Mirage_StageRow
-	ld bc, RUN_STAGE_ITEM_BAND
-	add hl, bc
-	ld a, [hl]
-	add a
-	ld hl, MirageCharmOdds
-	call Gen_AddAToHL
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
+	call Mirage_CharmOddsOfBand
 	ld a, MIRAGE_CHARM_TRIES
 	ld [wMiragePickTries], a
 .loop
@@ -895,6 +930,20 @@ Mirage_CharmOffers:
 	call nc, Mirage_AddPickItem
 	pop hl
 	jr .loop
+
+Mirage_CharmOddsOfBand:
+; hl = the stage band's charm weights (MirageCharmOdds).
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_ITEM_BAND
+	add hl, bc
+	ld a, [hl]
+	add a
+	ld hl, MirageCharmOdds
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ret
 
 Mirage_AbilityOffers:
 ; The Ability theme: ITEM_PICK_OFFERS different abilities of MirageAbilityPicks, as
@@ -915,11 +964,27 @@ Mirage_AbilityOffers:
 	call Mirage_AddPickItem
 	jr .loop
 
+Mirage_CpOffers:
+; cp a with the number of options an item pick offers: ITEM_PICK_OFFERS, or
+; PACT_AVARICE_OFFERS with the Avarice pact. Keeps bc, de and hl.
+	push bc
+	ld b, a
+	ld a, RUNPACT_AVARICE
+	call CheckRunBoon
+	ld a, b
+	pop bc
+	jr nz, .avarice
+	cp ITEM_PICK_OFFERS
+	ret
+.avarice
+	cp PACT_AVARICE_OFFERS
+	ret
+
 Mirage_PickTry:
 ; carry if another draw is due: fewer than ITEM_PICK_OFFERS options, and wMiragePickTries
 ; (one less) not spent. Keeps bc, de and hl.
 	ld a, [wPickCount]
-	cp ITEM_PICK_OFFERS
+	call Mirage_CpOffers
 	ret nc
 	ld a, [wMiragePickTries]
 	sub 1

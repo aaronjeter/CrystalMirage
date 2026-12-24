@@ -441,6 +441,11 @@ StartOverworldBattleWeather::
 ; (wWeatherCount = 255; HandleWeather never counts it down).
 ; Runs after the player's entrance ability, so a weather ability (Drought etc.) wins.
 ; Not with an Air Lock battler on the field (the player's ran first; the enemy's would clear it).
+; Then a Crystal Mirage run's boons (MirageBoonsBattleStart).
+	call .Weather
+	farjp MirageBoonsBattleStart
+
+.Weather:
 	ld a, [wLinkMode]
 	and a
 	ret nz

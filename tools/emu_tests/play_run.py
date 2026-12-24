@@ -194,7 +194,8 @@ def play(seed):
                     advance(g, idle)
         elif kind in (4, 8):
             g.wr('hLastTalked', 3); loop.farsjump(g, 'MirageStopNpcScript'); g.frames(60)
-            advance(g, idle)
+            incompatible[0], taught[0] = 0, True  # (the tutor's move)
+            advance(g, idle); taught[0] = False
         if kind == 5:
             loop.leave_stop(g)
         else:

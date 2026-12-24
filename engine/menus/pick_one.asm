@@ -453,6 +453,7 @@ Pick_Confirm:
 	hlcoord 0, 12
 	lb bc, 4, SCREEN_WIDTH - 2
 	call Textbox
+	call Pick_CursorMode
 	call Pick_CursorID
 	ld [wNamedObjectIndex], a
 	ld a, [wPickMode]
@@ -731,6 +732,8 @@ PickItems_DrawStatic:
 	pop af ; the item
 	push de
 	push af
+	ld a, b
+	call Pick_OptionMode
 	ld a, 1
 	ldh [rVBK], a
 	ld a, [wPickMode]
@@ -815,6 +818,7 @@ Pick_WhiteBlack:
 	ret
 
 PickItems_Update:
+	call Pick_CursorMode
 	call Pick_DrawCursor
 	hlcoord 1, PICK_ITEM_NAME_Y
 	lb bc, 1, SCREEN_WIDTH - 2
@@ -859,6 +863,28 @@ PickItems_Update:
 	farjp PickDescription
 
 .RerollString: db "SELECT: Reroll@"
+
+Pick_CursorMode:
+; With PICK_MIXED, wPickMode = the highlighted option's kind.
+	ld a, [wPickCursor]
+	; fallthrough
+Pick_OptionMode:
+; With PICK_MIXED, wPickMode = option a's kind (wPickParams). Preserves bc, de and hl.
+	push hl
+	push de
+	ld e, a
+	ld d, 0
+	ld a, [wPickFlags]
+	bit PICK_MIXED_F, a
+	jr z, .done
+	ld hl, wPickParams
+	add hl, de
+	ld a, [hl]
+	ld [wPickMode], a
+.done
+	pop de
+	pop hl
+	ret
 
 Pick_GetName:
 ; de = the name of option ID [wNamedObjectIndex]: an item, or what wPickMode says

@@ -113,6 +113,8 @@ def win_battle(g, watch=None):
         gg.wr('wEnemyMonHP', [0, 1])
         gg.wr('wBattleMonMaxHP', [3, 0xe7])
         gg.wr('wBattleMonHP', [3, 0xe7])
+        gg.wr('wBattleMonDefense', [3, 0xe7])  # (a boosted hit on a double weakness can pass 999)
+        gg.wr('wBattleMonSpclDef', [3, 0xe7])
         gg.wr('wPlayerPerishCount', 0)
         gg.wr('wEnemyMonType1', bug)  # no type is immune to anything as a Bug
         gg.wr('wEnemyMonType2', bug)
@@ -313,6 +315,8 @@ def main():
                 seen['last'] = t
                 print(t)
         win_battle(g, watch)
+        seen['result'] = g.rd('wBattleResult')  # (0: won)
+        seen.pop('last', None)
         got[name] = seen
     check("a late boss's bar break lays Stealth Rock; a Trick Room type's starts Trick Room instead (its own records)",
           got['rocks']['id'] == got['rocks']['want'] and got['room']['id'] == got['room']['want']
@@ -391,7 +395,8 @@ def main():
           (lv, sp))
     flags = g.rd('wPartyMon1Flags')
     check('the level 11-18 moves are left for the Moves list: the moves kept, the Pokémon marked',
-          not want & moves and flags & 1 << 6, (old_moves, moves, want, flags))
+          (not want & moves or len(old_moves) < 4) and old_moves <= moves and flags & 1 << 6,  # (a free slot is filled)
+          (old_moves, moves, want, flags))
 
     check('neither the stage-up nor the evolution asks about a move', not asked)
     check("the stage-up's move texts can be read (the text palettes aren't blank)", readable, readable)

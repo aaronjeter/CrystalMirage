@@ -185,13 +185,20 @@ def boss_fight(g):
             break
         g.press('A', after=30)
     test_run_bosses.win_battle(g)
+    has = False
     for _ in range(300):
         t = g.screen_text()
         if at_menu(g) or where(g) == HUB:
             return
-        if 'PC first' in t or 'Stop learning' in t or 'stop learning' in t:
+        if has and 'Leave the ability' not in t:  # the spoils' ability: the lone Pokémon has it already
+            g.press('B', after=90)
+        elif ' has ' in ' '.join(t.split()) and 'Leave the ability' not in t:
+            has = True
+            g.press('A', after=90)
+        elif 'PC first' in t or 'Stop learning' in t or 'stop learning' in t:
             g.press('B', after=90)
         else:
+            has = False
             g.press('A', after=90)
 
 
@@ -242,10 +249,13 @@ def main():
     bad_menu, bad_save, bad_heal, stages_seen = [], [], [], set()
     bad_level, levels = [], []
     stage2_map = None
+    stuck = None
     steps = 0
     while g.rd('wRunFlags') & RUN_ACTIVE and steps < 120:
         steps += 1
         if not to_menu(g):
+            stuck = ' '.join(g.screen_text().split())[:120]
+            g.save('loop_stuck.state')
             break
         stage = g.rd('wRunStage')
         stages_seen.add(stage)
@@ -281,7 +291,7 @@ def main():
     check('the party\'s level rises with each column of a stage, a level or two at a time',
           not bad_level and levels == sorted(levels) and max(b - a for a, b in zip(levels, levels[1:])) <= 2
           and levels[-1] == 68, (bad_level[:4], levels))
-    check('all 8 stages and the Champion were played', stages_seen == set(range(1, 10)), sorted(stages_seen))
+    check('all 8 stages and the Champion were played', stages_seen == set(range(1, 10)), (sorted(stages_seen), stuck))
     g.frames(300)
     to_menu(g)
     check('the Champion won the run: back on the hub, run over, a classic win counted',

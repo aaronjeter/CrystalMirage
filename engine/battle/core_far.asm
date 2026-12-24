@@ -31,6 +31,7 @@ SetBattleMonAbilityAndItem:
 .done
 	pop hl
 	farcall LoadBattleExtras
+	farcall MirageBlitzHP
 	farjp SetBattleMonAbility
 
 _LoadEnemyMon:

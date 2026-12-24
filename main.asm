@@ -959,6 +959,7 @@ INCLUDE "engine/events/mirage_nodes.asm"
 INCLUDE "engine/events/mirage_map.asm"
 INCLUDE "engine/events/mirage_stops.asm"
 INCLUDE "engine/events/mirage_fallen.asm"
+INCLUDE "engine/events/mirage_events.asm"
 INCLUDE "engine/events/mirage_picks.asm"
 
 
@@ -970,3 +971,8 @@ INCLUDE "engine/battle/extras.asm"
 SECTION "Mirage Charms", ROMX
 
 INCLUDE "engine/events/mirage_charms.asm"
+
+
+SECTION "Mirage Boons", ROMX
+
+INCLUDE "engine/events/mirage_boons.asm"

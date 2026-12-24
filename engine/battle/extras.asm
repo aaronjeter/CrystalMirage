@@ -579,7 +579,11 @@ DropBoxedCharms::
 ExtraSlotOpen::
 ; carry if extras slot e (RUN_EXTRA_*) is open at the run's stage: the first extra
 ; ability from stage 2, the second charm from stage 4, the second extra ability from
-; stage 6. Preserves de.
+; stage 6; all with the Fortress pact. Preserves de.
+	ld a, RUNPACT_FORTRESS
+	call CheckRunBoon
+	scf
+	ret nz
 	ldh a, [rSVBK]
 	push af
 	ld a, BANK(wRunStage)

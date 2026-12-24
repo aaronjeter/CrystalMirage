@@ -21,6 +21,7 @@ NodeMapScreenScript:
 	iftrue .BattleLeft
 	special MirageBuildStage
 .Arrive:
+	special MirageHatchEggs
 	special MirageSetStageLevel
 	checkevent EVENT_RUN_CHECKPOINT_PENDING
 	iffalse .Menu
@@ -82,11 +83,7 @@ NodeMapScreenScript:
 	sjump .Arrive
 
 .Info:
-	opentext
-	special MirageRunInfo
-	writetext NodeMapInfoText
-	waitbutton
-	closetext
+	special MirageRunPage
 	end
 
 .Boss:
@@ -113,6 +110,24 @@ NodeMapScreenScript:
 	setval 2
 	special MirageItemPick
 	farscall MiragePickGotScript
+	special MirageUndyingReturn
+	iffalse .NoneBack
+	opentext
+	writetext NodeMapUndyingText
+	waitbutton
+	closetext
+.NoneBack:
+	setval 0
+	special MirageSpoilsPick
+	iffalse .NoSpoils
+	farscall MiragePickGotScript
+	special MirageMoreSpoils
+	iffalse .NoSpoils
+	setval 1
+	special MirageSpoilsPick
+	iffalse .NoSpoils
+	farscall MiragePickGotScript
+.NoSpoils:
 	opentext
 	special MirageStageCleared
 	iftrue .Won
@@ -152,6 +167,12 @@ NodeMapScreenScript:
 .Stay:
 	closetext
 	end
+
+NodeMapUndyingText:
+	text "Celebi's pact:"
+	line "the fallen are"
+	cont "back with you!"
+	done
 
 NodeMapBattleLeftText:
 	text "Celebi: You left"

@@ -263,9 +263,13 @@ GetCharmTableEntry:
 	ret
 
 PickName::
-; The pick-one screen: wStringBuffer2 = the name of charm (PICK_CHARMS) or ability
-; [wNamedObjectIndex].
+; The pick-one screen: wStringBuffer2 = the name of charm (PICK_CHARMS), ability
+; (PICK_ABILITIES) or boon (PICK_BOONS) [wNamedObjectIndex].
 	ld a, [wPickMode]
+	cp PICK_BOONS
+	jr nz, .not_boon
+	farjp RunBoonName
+.not_boon
 	cp PICK_CHARMS
 	ld a, [wNamedObjectIndex]
 	jr z, CopyCharmName
@@ -279,6 +283,12 @@ PickPictureItem::
 	push bc
 	ld b, a
 	ld a, [wPickMode]
+	cp PICK_BOONS
+	jr nz, .not_boon
+	ld a, b
+	farcall RunBoonPictureItem
+	jr .done
+.not_boon
 	cp PICK_CHARMS
 	ld a, b
 	jr c, .done
@@ -305,6 +315,12 @@ PickDescription::
 ; The pick-one screen's text box: the highlighted charm's or ability's ([wCurSpecies])
 ; description.
 	ld a, [wPickMode]
+	cp PICK_BOONS
+	jr nz, .not_boon
+	ld a, [wCurSpecies]
+	hlcoord 1, 14
+	farjp PlaceRunBoonDescription
+.not_boon
 	cp PICK_CHARMS
 	ld a, [wCurSpecies]
 	hlcoord 1, 14
@@ -322,9 +338,16 @@ PlaceCharmDescription:
 	jmp PlaceString
 
 MirageGivePickName::
-; special: wStringBuffer3 = the name of the charm (wScriptVar = MIRAGE_PICK_CHARM) or
-; ability just picked (wGivePick). Keeps wScriptVar.
+; special: wStringBuffer3 = the name of the charm (wScriptVar = MIRAGE_PICK_CHARM), boon
+; (MIRAGE_PICK_BOON) or ability just picked (wGivePick). Keeps wScriptVar.
 	ld a, [wScriptVar]
+	cp MIRAGE_PICK_BOON
+	jr nz, .not_boon
+	call GetGivePick
+	ld [wNamedObjectIndex], a
+	farcall RunBoonName
+	jr .copy
+.not_boon
 	cp MIRAGE_PICK_CHARM
 	call GetGivePick
 	jr z, .charm

@@ -1000,6 +1000,7 @@ ApplyPrankster:
 	inc b
 	dec b
 	ret z
+	farcall MirageBlitzPriority ; (a Crystal Mirage run's Blitz pact: the player's, +1)
 
 	push de
 	push hl

@@ -224,6 +224,23 @@ SpecialsPointers::
 	add_special MirageLoadWildBoss
 	add_special MirageStopIsDuo
 	add_special MirageBattleMarkCheck
+	add_special MirageEventKind
+	add_special MirageEventDone
+	add_special MirageEventEgg
+	add_special MirageHatchEggs
+	add_special MirageEventGamble
+	add_special MirageEventLoadTrial
+	add_special MirageSpoilsPick
+	add_special MirageRunPage
+	add_special MirageBoonAsksTerrain
+	add_special MirageSetHomeTurf
+	add_special MiragePactChoose
+	add_special MirageMoreSpoils
+	add_special MiragePactNoHeal
+	add_special MirageScavenger
+	add_special MirageUndyingReturn
+	add_special MiragePactAfter
+	add_special MirageDoppelganger
 	add_special MirageWhiteout
 	add_special MirageGivePickName
 	add_special MirageGiveCharm

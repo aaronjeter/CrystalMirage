@@ -185,6 +185,8 @@ DEF META_WINS_CLASSIC EQU 1
 	const STOP_TRAINER_2_BEATEN_F ; its second trainer is beaten
 	const STOP_CAUGHT_F           ; a Pokémon was caught here (one catch a stop)
 	const STOP_LOADING_F          ; a stop trainer is loaded: the next party read is theirs (MirageBossPartyDone)
+	const STOP_EVENT_DONE_F       ; the stop's event is done (engine/events/mirage_events.asm)
+	const STOP_TRIAL_F            ; Mew's trial: the stop trainer fights alone with TRIAL_TEAM Pokémon
 
 DEF STOP_TWO_TRAINERS_STAGE EQU 3 ; a trainer stop has two trainers from this stage on
 DEF RUN_BOX EQU 1 ; the PC box of a run's Pokémon

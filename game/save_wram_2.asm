@@ -19,9 +19,11 @@ wRunRerolls:: dw ; rerolls used on the current stage's picks
 wRunStageUpPending:: db ; stage-up events waiting (Egg hatches, happiness evolutions)
 wRunExtras:: ds NUM_RUN_EXTRAS * RUN_EXTRA_LENGTH ; RUN_EXTRA_* entries
 wCharmsOwned:: ds CHARMS_OWNED_LENGTH ; charm indexes, then their 2-bit levels
+wRunBoons:: ; per RUNBOON_*, a bit: the run has the boon (CheckRunBoon). LBC's boon screens' bytes share them:
 wBoonsOwned:: ds BOON_BYTES ; per BOON_*, a bit: the player has the boon
 wBoonSlots:: ds MAX_BOON_SLOTS ; per slot: the BOON_* equipped there + 1, or 0 (empty)
 	ds BOON_BYTES - MAX_BOON_SLOTS
+	assert @ - wRunBoons == RUN_BOON_BYTES
 wPactFlags:: db ; PACT_USED_F, HOURGLASS_USED_F
 wMonotypeType:: db ; Monotype's type
 wHomeTurfTerrain:: db ; Home Turf's terrain
