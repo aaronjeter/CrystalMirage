@@ -47,8 +47,8 @@ GetWildQualityTier::
 .done
 	; the Pedigree boon: one tier higher
 	ld b, a
-	ld a, BOON_PEDIGREE
-	call CheckBoon
+	ld a, RUNBOON_PEDIGREE
+	call CheckRunBoon
 	ld a, b
 	jr z, .no_pedigree
 	cp WILDQUALITY_ELITE

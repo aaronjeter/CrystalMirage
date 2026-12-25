@@ -4,11 +4,12 @@
 ; Each page is a list of elements (Passport_RunElements).
 
 	const_def
-	const PASSPORTPAGE_LEAGUES    ; 0
-	const PASSPORTPAGE_FACILITIES ; 1
-	const PASSPORTPAGE_RESORT     ; 2
-	const PASSPORTPAGE_TITLE      ; 3 shown once the player is World Cup Champion
-	const PASSPORTPAGE_STATS      ; 4
+	const PASSPORTPAGE_RUNS       ; 0 the run record (the page the Passport opens on)
+	const PASSPORTPAGE_LEAGUES    ; 1 not shown: this game has no Leagues
+	const PASSPORTPAGE_FACILITIES ; 2 not shown
+	const PASSPORTPAGE_RESORT     ; 3 not shown
+	const PASSPORTPAGE_TITLE      ; 4 shown once the player is World Cup Champion (never, here)
+	const PASSPORTPAGE_STATS      ; 5
 DEF NUM_PASSPORT_PAGES EQU const_value
 
 ; tiles in vTiles2 (gfx/passport/passport.png)
@@ -319,6 +320,14 @@ Passport_PageVisible:
 ; a = PASSPORTPAGE_*; returns nz if the page is shown. Preserves bc, de, hl.
 	cp PASSPORTPAGE_TITLE
 	jr z, .title
+	cp PASSPORTPAGE_RUNS
+	jr z, .shown
+	cp PASSPORTPAGE_STATS
+	jr z, .shown
+	xor a ; the Leagues, facilities and Battle Resort pages
+	ret
+
+.shown
 	or 1
 	ret
 
@@ -852,12 +861,14 @@ Passport_Put2x2:
 
 PassportTitles:
 ; entries correspond to PASSPORTPAGE_* constants
+	dw .Runs
 	dw .Leagues
 	dw .Facilities
 	dw .Resort
 	dw .Title
 	dw .Stats
 
+.Runs:       db " Run record @"
 .Leagues:    db " Leagues @"
 .Facilities: db " Facilities @"
 .Resort:     db " Battle Resort @"
@@ -866,11 +877,38 @@ PassportTitles:
 
 PassportPages:
 ; entries correspond to PASSPORTPAGE_* constants
+	dw PassportRunsPage
 	dw PassportLeaguesPage
 	dw PassportFacilitiesPage
 	dw PassportResortPage
 	dw PassportTitlePage
 	dw PassportStatsPage
+
+PassportRunsPage:
+; Crystal Mirage's counters (wMetaCounters, engine/events/mirage_meta.asm)
+	pe_text  2, 3, .Started
+	pe_num  13, 3, wMetaCounters + META_RUNS_STARTED, 2, 5
+	pe_text  2, 5, .Finished
+	pe_num  13, 5, wMetaCounters + META_RUNS_FINISHED, 2, 5
+	pe_text  2, 7, .Casual
+	pe_num  15, 7, wMetaCounters + META_WINS_CASUAL, 1, 3
+	pe_text  2, 9, .Classic
+	pe_num  15, 9, wMetaCounters + META_WINS_CLASSIC, 1, 3
+	pe_text  2, 11, .BestStage
+	pe_num  15, 11, wMetaCounters + META_BEST_STAGE, 1, 3
+	pe_text  2, 13, .WildBosses
+	pe_num  15, 13, wMetaCounters + META_WILD_BOSSES, 1, 3
+	pe_text  2, 15, .Fallen
+	pe_num  13, 15, wPassportFallen, 2, 5
+	db PE_END
+
+.Started:    db "Runs begun@"
+.Finished:   db "Runs ended@"
+.Casual:     db "Casual wins@"
+.Classic:    db "Classic wins@"
+.BestStage:  db "Best stage@"
+.WildBosses: db "Wild bosses@"
+.Fallen:     db "Fallen@"
 
 PassportLeaguesPage:
 ; World Cup first, once the player is eligible; each later step overwrites

@@ -9,8 +9,8 @@
 	const RUN_DRAGONS_PATH_F ; the Dragon's Path
 	const RUN_LEGEND_START_F ; a legendary start
 	const RUN_ENDLESS_F      ; endless mode
-	const RUN_FLAGS_SPARE_6_F
-	const RUN_FLAGS_SPARE_7_F
+	const RUN_MORE_WILD_BOSSES_F ; set at the run's start once a wild boss was ever beaten: MORE_WILD_BOSSES more side nodes a stage
+	const RUN_BIG_POOL_F     ; set at the run's start with that boost: item picks draw from one band on BIG_POOL_PERCENT times in 100
 
 ; wRunExtras: one entry per Pokémon that has extras (its MON_FLAGS holds the entry's index, 1-26)
 DEF NUM_RUN_EXTRAS EQU PARTY_LENGTH + 20 ; the party and the run box
@@ -175,9 +175,45 @@ DEF RUN_NODE_AT_F EQU 7 ; at a node (else at the stage's start)
 DEF RUNMENU_INFO EQU $10
 DEF RUNMENU_SKIP EQU $11 ; a node was taken with a Skip Ticket
 
-; wMetaCounters (the rest is laid out at M8)
+; wMetaCounters
 DEF META_WINS_CASUAL EQU 0 ; Champion wins, up to 255
 DEF META_WINS_CLASSIC EQU 1
+DEF META_RUNS_STARTED EQU 2 ; two bytes (big-endian), up to 65535
+DEF META_RUNS_FINISHED EQU 4 ; runs won, lost or given up; two bytes (big-endian)
+DEF META_BEST_STAGE EQU 6 ; the highest stage reached (the Champion's: CHAMPION_STAGE)
+DEF META_ENDLESS_BEST EQU 7 ; the highest stage reached in an endless run
+DEF META_WILD_BOSSES EQU 8 ; wild bosses beaten, up to 255
+	assert META_WILD_BOSSES < META_COUNTER_BYTES
+
+; wMilestones: a bit per milestone reached (engine/events/mirage_meta.asm)
+	const_def
+	const MILESTONE_FIRST_RUN      ; a run finished (won, lost or given up)
+	const MILESTONE_STAGE_5        ; stage 5 reached
+	const MILESTONE_WILD_BOSS      ; a wild boss beaten
+	const MILESTONE_CHAMPION       ; the Champion beaten
+	const MILESTONE_THREE_STARTERS ; Champion wins with CHAMPION_STARTERS_MARK different starters (a run's first starter pick)
+	const MILESTONE_CLASSIC_WIN    ; the Champion beaten in classic mode
+	const MILESTONE_THREE_WINS     ; three Champion wins
+	const MILESTONE_FINALE         ; Mew and Celebi beaten (not awarded yet)
+	const MILESTONE_DRAGONS_PATH   ; the Champion beaten on the Dragon's Path
+	const MILESTONE_ENDLESS_1      ; ENDLESS_MARK_1 reached in an endless run
+	const MILESTONE_ENDLESS_2      ; ENDLESS_MARK_2
+DEF NUM_MILESTONES EQU const_value
+DEF MILESTONE_TOLD_BYTE EQU MILESTONE_BYTES / 2 ; from this byte: a bit per milestone Celebi has told the player about
+	assert NUM_MILESTONES <= MILESTONE_TOLD_BYTE * 8
+DEF CHAMPION_STARTERS_MARK EQU 3
+DEF ENDLESS_MARK_1 EQU 15
+DEF ENDLESS_MARK_2 EQU 25
+
+DEF NUM_RUN_STARTERS EQU 4 ; wRunStarters: a run's starter picks
+
+; wBoardFlags: Mew's challenge board, kept between runs
+	const_def
+	const BOARD_BOOSTS_OFF_F ; runs start without the boosts (RUN_BOOSTS_OFF_F)
+
+; the boosts and unlocks a run takes from the milestones at its start (MirageMetaRunStarted)
+DEF MORE_WILD_BOSSES EQU 1
+DEF BIG_POOL_PERCENT EQU 25
 
 ; a stop (engine/events/mirage_stops.asm): wStopState bits
 	const_def
@@ -187,6 +223,7 @@ DEF META_WINS_CLASSIC EQU 1
 	const STOP_LOADING_F          ; a stop trainer is loaded: the next party read is theirs (MirageBossPartyDone)
 	const STOP_EVENT_DONE_F       ; the stop's event is done (engine/events/mirage_events.asm)
 	const STOP_TRIAL_F            ; Mew's trial: the stop trainer fights alone with TRIAL_TEAM Pokémon
+	const STOP_CAUGHT_ONCE_F      ; with Second Net: the first of the stop's two catches is made
 
 DEF STOP_TWO_TRAINERS_STAGE EQU 3 ; a trainer stop has two trainers from this stage on
 DEF RUN_BOX EQU 1 ; the PC box of a run's Pokémon

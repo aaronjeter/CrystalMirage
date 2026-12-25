@@ -27,6 +27,12 @@ RunBoonNames:
 	dw .Doppelganger
 	dw .Swarm
 	dw .Hourglass
+	dw .Clairvoyance
+	dw .FieldMedic
+	dw .TwinStart
+	dw .SecondNet
+	dw .Haggler
+	dw .Pedigree
 	assert_table_length NUM_RUN_BOONS
 .Spoils:       db "Spoils@"
 .ColdFeet:     db "Cold Feet@"
@@ -51,6 +57,12 @@ RunBoonNames:
 .Doppelganger: db "Doppelganger@"
 .Swarm: db "Swarm@"
 .Hourglass: db "Hourglass@"
+.Clairvoyance: db "Clairvoyance@"
+.FieldMedic:   db "Field Medic@"
+.TwinStart:    db "Twin Start@"
+.SecondNet:    db "Second Net@"
+.Haggler:      db "Haggler@"
+.Pedigree:     db "Pedigree@"
 
 RunBoonDescriptions:
 	table_width 2
@@ -77,6 +89,12 @@ RunBoonDescriptions:
 	dw .Doppelganger
 	dw .Swarm
 	dw .Hourglass
+	dw .Clairvoyance
+	dw .FieldMedic
+	dw .TwinStart
+	dw .SecondNet
+	dw .Haggler
+	dw .Pedigree
 	assert_table_length NUM_RUN_BOONS
 .Spoils:
 	db   "One more choice in"
@@ -150,6 +168,26 @@ RunBoonDescriptions:
 	db   "A lost battle can"
 	next "start over.@"
 
+; (the starting boons)
+.Clairvoyance:
+	db   "The map names what"
+	next "waits at each ?.@"
+.FieldMedic:
+	db   "Your party heals a"
+	next "little after wins.@"
+.TwinStart:
+	db   "One more partner"
+	next "to start with.@"
+.SecondNet:
+	db   "Two catches at"
+	next "each wild stop.@"
+.Haggler:
+	db   "A Reroll Token at"
+	next "every stage.@"
+.Pedigree:
+	db   "Wild #mon are"
+	next "better built.@"
+
 RunPactCurses:
 	table_width 2
 	dw .Avarice
@@ -216,6 +254,27 @@ RunBoonPictures:
 	dw SCOPE_LENS    ; RUNBOON_INSIGHT
 	dw KINGS_ROCK    ; RUNBOON_LAST_STAND
 	assert_table_length NUM_SPOILS_BOONS
+
+RunStartBoonPictures:
+	table_width 2
+	dw TWISTEDSPOON  ; RUNBOON_CLAIRVOYANCE
+	dw POTION        ; RUNBOON_FIELD_MEDIC
+	dw POKE_BALL     ; RUNBOON_TWIN_START
+	dw GREAT_BALL    ; RUNBOON_SECOND_NET
+	dw AMULET_COIN   ; RUNBOON_HAGGLER
+	dw RARE_CANDY    ; RUNBOON_PEDIGREE
+	assert_table_length NUM_START_BOONS
+
+RunStartBoons:
+; per starting boon: the milestone that unlocks it, and TRUE if it can be offered
+	table_width 2
+	db MILESTONE_STAGE_5,     FALSE ; RUNBOON_CLAIRVOYANCE (until the user has seen its node map texts)
+	db MILESTONE_STAGE_5,     TRUE  ; RUNBOON_FIELD_MEDIC
+	db MILESTONE_CHAMPION,    TRUE  ; RUNBOON_TWIN_START
+	db MILESTONE_CHAMPION,    TRUE  ; RUNBOON_SECOND_NET
+	db MILESTONE_CLASSIC_WIN, TRUE  ; RUNBOON_HAGGLER
+	db MILESTONE_ENDLESS_1,   TRUE  ; RUNBOON_PEDIGREE
+	assert_table_length NUM_START_BOONS
 
 RunBoonsOffered:
 ; TRUE: the boon can be a boss's spoils (its effect is built)

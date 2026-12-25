@@ -438,6 +438,10 @@ MirageStageCleared::
 	call Mirage_ReadRun
 	inc a
 	call Mirage_WriteRun
+	push af
+	farcall MirageMetaStage
+	farcall MirageHagglerToken
+	pop af
 	cp CHAMPION_STAGE + 1
 	ld a, FALSE
 	jr c, .not_won
@@ -470,6 +474,8 @@ MirageRunWon::
 	jr z, .end ; at 255 already
 	call Mirage_WriteRun
 .end
+	farcall MirageMetaWon
+	farcall RecordHallOfFameTeam
 	jmp MirageEndRun
 
 ; ---- reading and writing the run's banks

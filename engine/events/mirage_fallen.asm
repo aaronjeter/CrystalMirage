@@ -29,6 +29,7 @@ MirageEndOfBattle::
 ; (its charms stay with the player).
 	xor a
 	call Mirage_WriteBattleMark
+	farcall MirageFieldMedic
 	call MirageClassicRun
 	ret nc
 	ld a, [wBattleResult]

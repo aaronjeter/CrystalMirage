@@ -398,6 +398,7 @@ DEF EVENT_ALPHA_HOENN_END EQU const_value
 	const EVENT_STOP_TRAINER_1_GONE ; a stop map's first trainer isn't there (MirageStopSetup)
 	const EVENT_STOP_TRAINER_2_GONE ; its second trainer isn't there
 	const EVENT_STOP_NPC_GONE ; its event or pact stand-in isn't there
+	const EVENT_RUN_START_ITEM ; the node map gives the run's starting item pick when the player arrives
 
 ; Scratch bits for engine flag names this game doesn't use (no_engine_flag
 ; after this line). Nothing sets them.

@@ -381,12 +381,26 @@ Gen_Sides:
 	ld a, [hl]
 	and a
 	ret z
+	ld d, a ; the most
 	sub b
 	inc a
 	ld c, a
 	call MirageRandomRange
 	add b
 	ld b, a ; the count
+	; more of them once a wild boss was ever beaten, up to the stage's most
+	ld hl, wRunFlags
+	call Mirage_ReadRun
+	bit RUN_MORE_WILD_BOSSES_F, a
+	jr z, .got_count
+	ld a, b
+	add MORE_WILD_BOSSES
+	cp d
+	jr c, .more
+	ld a, d
+.more
+	ld b, a
+.got_count
 	push bc
 	ld c, 3
 	call MirageRandomRange

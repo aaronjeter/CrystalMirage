@@ -195,6 +195,7 @@ MirageItemPick::
 	ld [wMiragePickBandUp], a
 .draw
 	call Mirage_PickSeed
+	call Mirage_BigPool
 	ld a, PICK_ITEMS
 	ld [wPickMode], a
 	xor a
@@ -391,6 +392,24 @@ MirageItemPick::
 	jr nz, .teach
 	ld a, MIRAGE_PICK_TAUGHT
 	ld [wScriptVar], a
+	ret
+
+Mirage_BigPool:
+; A pick starts (the NODE stream is seeded): pools aren't one band on, unless the run has
+; the bigger item pool (RUN_BIG_POOL_F) and this pick draws it, BIG_POOL_PERCENT times in
+; 100 (from the stream, so a node's pick stays the same).
+	xor a
+	ld [wMiragePickBandUp], a
+	ld hl, wRunFlags
+	call Mirage_ReadRun
+	bit RUN_BIG_POOL_F, a
+	ret z
+	ld c, 100
+	call MirageRandomRange
+	cp BIG_POOL_PERCENT
+	ret nc
+	ld a, TRUE
+	ld [wMiragePickBandUp], a
 	ret
 
 Mirage_PickSeed:
@@ -1067,6 +1086,66 @@ Mirage_BossBooster:
 	ret
 .none
 	scf
+	ret
+
+MirageStarterID::
+; a = the 8-bit ID of MirageStarters entry a's species.
+	ld l, a
+	ld h, 0
+	ld d, h
+	ld e, l
+	add hl, hl
+	add hl, de
+	ld de, MirageStarters
+	add hl, de
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	jmp GetPokemonIDFromIndex
+
+MirageNoteStarters::
+; special: after a run's starter picks: wRunStarters = each of the first NUM_RUN_STARTERS
+; party Pokémon's MirageStarters entry + 1 (0: not one of them).
+	ld c, 0
+.mon
+	ld a, c
+	ld hl, wPartyMon1Species
+	push bc
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	pop bc
+	ld a, [hl]
+	call GetPokemonIndexFromID
+	ld d, h
+	ld e, l
+	ld hl, MirageStarters
+	ld b, 0
+.entry
+	ld a, [hli]
+	cp e
+	jr nz, .next
+	ld a, [hl]
+	cp d
+	jr z, .found
+.next
+	inc hl
+	inc hl
+	inc b
+	ld a, b
+	cp NUM_MIRAGE_STARTERS
+	jr c, .entry
+	ld b, -1
+.found
+	inc b
+	ld a, c
+	ld hl, wRunStarters
+	call Gen_AddAToHL
+	ld a, b
+	call Mirage_WriteRun
+	inc c
+	ld a, c
+	cp NUM_RUN_STARTERS
+	jr c, .mon
 	ret
 
 MirageUseSkipTicket::

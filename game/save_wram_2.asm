@@ -34,7 +34,7 @@ wMilestones:: ds MILESTONE_BYTES
 wMetaCounters:: ds META_COUNTER_BYTES
 wChampionStarters:: ds CHAMPION_STARTER_BYTES
 wFavourites:: ds FAVOURITE_BYTES
-	ds 4 ; spare
+wRunStarters:: ds NUM_RUN_STARTERS ; per starter pick of the run under way: its MirageStarters entry + 1 (0: none)
 wPassportStats:: ds NUM_PASSPORT_STATS * 2 ; PASSPORT_* counters (big-endian), up to 65535
 wPassportSteps:: ds 3 ; steps taken (big-endian), up to 9999999
 wPassportFallen:: dw ; Pokémon buried or released by Nuzlocke mode (big-endian)
@@ -52,6 +52,7 @@ wStartMenuOrderSaved:: ds (NUM_START_MENU_SLOTS + 1) / 2 ; per slot, a nibble: t
 wFollowerPickupItem:: dw ; the item the following Pokémon picked up (an item index; 0: none)
 wMonFlagsFormat:: db ; MON_FLAGS_FORMAT once the saved party-side Pokémon are up to date (UpgradeMonFlags)
 wStandings:: ds NUM_STANDINGS ; per STANDING_*: its value, 0-255 (addstanding, checkstanding)
+wBoardFlags:: db ; BOARD_*_F: the switches of Mew's challenge board
 ; new saved data goes here, before the reserved bytes
 wSaveExtensionUsed::
 	ds SAVE_EXTENSION_LENGTH - (wSaveExtensionUsed - wSaveExtension)

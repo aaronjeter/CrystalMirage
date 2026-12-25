@@ -89,6 +89,7 @@ MirageStartRun::
 	xor a
 	rst ByteFill
 	call MirageGiveTrialBall
+	farcall MirageMetaRunStarted
 	jr MirageRollRun
 
 .FallenBoxName:
@@ -107,6 +108,7 @@ MirageStartRun::
 
 MirageEndRun::
 ; special: the run is over (the Trial Ball goes).
+	farcall MirageMetaRunEnded
 	call MirageTakeTrialBall
 	ldh a, [rSVBK]
 	push af

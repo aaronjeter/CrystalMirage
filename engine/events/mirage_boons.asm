@@ -73,10 +73,198 @@ PlaceRunBoonDescription::
 	jmp PlaceString
 
 RunBoonPictureItem::
-; a = the ID of the item whose picture boon a has.
+; a = the ID of the item whose picture boon a has (a spoils boon or a starting boon).
 	ld hl, RunBoonPictures
+	cp FIRST_START_BOON
+	jr c, .got_table
+	sub FIRST_START_BOON
+	ld hl, RunStartBoonPictures
+.got_table
 	call RunBoonName.Entry
 	jmp GetItemIDFromIndex
+
+MirageHasBoon::
+; special: wScriptVar = TRUE if the run has boon [wScriptVar].
+	ld a, [wScriptVar]
+	call CheckRunBoon
+	ld [wScriptVar], a
+	ret
+
+; ---------------------------------------------------------------- the starting boon
+
+DEF START_BOON_KEY EQU $55 ; the RUN stream's extra key byte: the starting boons offered
+
+MirageStartBoonPick::
+; special, at a run's start: the starting boon, one of up to START_BOON_OFFERS drawn (RUN
+; stream) from the RunStartBoons whose milestone is reached; none with the boosts off. No
+; cancel.
+; out: wScriptVar = MIRAGE_PICK_BOON (the boon is held; wGivePick), or FALSE if none was
+; offered.
+	xor a ; FALSE
+	ld [wScriptVar], a
+	ld [wPickCount], a
+	ld hl, wRunFlags
+	farcall Mirage_ReadRun
+	bit RUN_BOOSTS_OFF_F, a
+	ret nz
+	ld b, RUN_STREAM_RUN
+	ld c, 0
+	ld d, 0
+	ld e, START_BOON_KEY
+	farcall MirageSeedStream
+	ld b, SPOILS_TRIES
+.try
+	push bc
+	ld c, NUM_START_BOONS
+	farcall MirageRandomRange
+	ld d, a
+	add a
+	ld hl, RunStartBoons
+	call Boons_AddAToHL
+	ld a, [hli]
+	ld e, a
+	ld a, [hl]
+	and a
+	jr z, .next
+	ld a, e
+	farcall MirageMilestoneReached
+	jr z, .next
+	ld a, d
+	add FIRST_START_BOON
+	ld d, a
+	ld e, PICK_BOONS
+	call MirageSpoilsPick.Add
+.next
+	pop bc
+	ld a, [wPickCount]
+	cp START_BOON_OFFERS
+	jr nc, .show
+	dec b
+	jr nz, .try
+.show
+	ld a, [wPickCount]
+	and a
+	ret z
+	ld a, PICK_ITEMS
+	ld [wPickMode], a
+	ld a, PICK_NO_CANCEL | PICK_MIXED
+	ld [wPickFlags], a
+	farcall PickOneShow
+	ld a, [wScriptVar]
+	dec a
+	ld e, a
+	ld d, 0
+	ld hl, wPickIDs
+	add hl, de
+	ld a, [hl]
+	push af
+	ld hl, wGivePick
+	farcall Mirage_WriteStage
+	pop af
+	push af
+	call MirageGiveBoon
+	pop af
+	cp RUNBOON_HAGGLER
+	call z, MirageHagglerToken.Give ; the first stage's
+	ld a, MIRAGE_PICK_BOON
+	ld [wScriptVar], a
+	ret
+
+MirageHagglerToken::
+; A stage starts: with Haggler, a Reroll Token (up to MAX_REROLL_TOKENS).
+	ld a, RUNBOON_HAGGLER
+	call CheckRunBoon
+	ret z
+.Give:
+	ld hl, wRerollTokens
+	farcall Mirage_ReadRun
+	cp MAX_REROLL_TOKENS
+	ret nc
+	inc a
+	farjp Mirage_WriteRun
+
+MirageFieldMedic::
+; A battle is over: if the run's player won it and has Field Medic, each party Pokémon that
+; can still fight gets FIELD_MEDIC_PERCENT of its maximum HP back (at least 1 HP).
+	ld a, [wBattleResult]
+	and $f
+	ret nz
+	farcall MirageRunActive
+	ret nc
+	ld a, RUNBOON_FIELD_MEDIC
+	call CheckRunBoon
+	ret z
+	ld a, [wPartyCount]
+	and a
+	ret z
+	ld c, a
+	ld hl, wPartyMon1HP
+.mon
+	push bc
+	push hl
+	ld a, [hli]
+	or [hl]
+	jr z, .next ; fainted (or an Egg)
+	inc hl
+	; the HP to give back
+	xor a
+	ldh [hMultiplicand], a
+	ld a, [hli]
+	ldh [hMultiplicand + 1], a
+	ld b, a
+	ld a, [hl]
+	ldh [hMultiplicand + 2], a
+	ld c, a ; bc = its maximum HP
+	ld a, FIELD_MEDIC_PERCENT
+	ldh [hMultiplier], a
+	push bc
+	call Multiply
+	ld a, 100
+	ldh [hDivisor], a
+	ld b, 4
+	call Divide
+	pop bc
+	ldh a, [hQuotient + 2]
+	ld d, a
+	ldh a, [hQuotient + 3]
+	ld e, a
+	or d
+	jr nz, .got_heal
+	inc e
+.got_heal
+	pop hl
+	push hl
+	ld a, [hli]
+	ld l, [hl]
+	ld h, a ; its HP
+	add hl, de
+	; no more than the maximum
+	ld a, h
+	cp b
+	jr c, .set
+	jr nz, .full
+	ld a, l
+	cp c
+	jr c, .set
+.full
+	ld h, b
+	ld l, c
+.set
+	ld d, h
+	ld e, l
+	pop hl
+	push hl
+	ld a, d
+	ld [hli], a
+	ld [hl], e
+.next
+	pop hl
+	ld bc, PARTYMON_STRUCT_LENGTH
+	add hl, bc
+	pop bc
+	dec c
+	jr nz, .mon
+	ret
 
 ; ---------------------------------------------------------------- a boss's spoils
 
@@ -585,9 +773,11 @@ MirageRunPage::
 	ld a, [wMenuSelection]
 	cp -1
 	ret z
-	cp FIRST_PACT
 	hlcoord 1, 13
+	cp FIRST_PACT
 	jmp c, PlaceRunBoonDescription
+	cp FIRST_START_BOON
+	jmp nc, PlaceRunBoonDescription
 	hlcoord 1, 12
 	jmp PlacePactTexts
 

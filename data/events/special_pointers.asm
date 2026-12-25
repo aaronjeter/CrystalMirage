@@ -235,6 +235,19 @@ SpecialsPointers::
 	add_special MirageBoonAsksTerrain
 	add_special MirageSetHomeTurf
 	add_special MiragePactChoose
+	add_special MirageMetaWildBoss
+	add_special MirageNextMilestone
+	add_special MirageMilestoneText
+	add_special MirageNoteStarters
+	add_special MirageStartBoonPick
+	add_special MirageHasBoon
+	add_special MirageBoostUnlocked
+	add_special MirageBoardBoosts
+	add_special MirageShrinePage
+	add_special MirageRunRecord
+	add_special MirageHallOfFame
+	add_special MirageHasFavourites
+	add_special MirageFavouritePick
 	add_special MirageMoreSpoils
 	add_special MiragePactNoHeal
 	add_special MirageScavenger

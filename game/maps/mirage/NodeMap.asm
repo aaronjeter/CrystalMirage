@@ -20,6 +20,12 @@ NodeMapScreenScript:
 	special MirageBattleMarkCheck
 	iftrue .BattleLeft
 	special MirageBuildStage
+	checkevent EVENT_RUN_START_ITEM
+	iffalse .Arrive
+	clearevent EVENT_RUN_START_ITEM
+	setval 8 + ITEM_THEME_UTILITY
+	special MirageItemPick
+	farscall MiragePickGotScript
 .Arrive:
 	special MirageHatchEggs
 	special MirageSetStageLevel
@@ -79,6 +85,7 @@ NodeMapScreenScript:
 	closetext
 	startbattle
 	reloadmapafterbattle
+	special MirageMetaWildBoss
 	setevent EVENT_RUN_CHECKPOINT_PENDING
 	sjump .Arrive
 

@@ -999,7 +999,15 @@ NodeMap_Info:
 	call NodeMap_ClearInfo
 	ld a, [wNodeMapCursor]
 	call NodeMap_NodeExists
+	ld c, a
 	call NodeMap_Icon
+	push af
+	cp NODEMAP_ICON_HIDDEN
+	jr nz, .plain
+	call NodeMap_RevealedTexts
+	jr c, .got_texts
+.plain
+	pop af
 	push af
 	add a
 	ld hl, .Texts
@@ -1007,6 +1015,7 @@ NodeMap_Info:
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
+.got_texts
 	hlcoord 1, 13
 	rst PlaceString
 	pop af
@@ -1187,6 +1196,71 @@ NodeMap_Info:
 	db "Champion@"
 
 ; ---------------------------------------------------------------- palettes
+
+NodeMap_RevealedTexts:
+; c = a "?" node's byte: carry and de = its real texts (a name, then two lines) if the run
+; has Clairvoyance.
+	ld a, RUNBOON_CLAIRVOYANCE
+	call CheckRunBoon
+	ret z ; (no carry)
+	ld a, c
+	swap a
+	and $f
+	ld de, .Pact
+	cp NODE_PACT
+	jr z, .yes
+	cp NODE_EVENT
+	jr nz, .no
+	ld a, c
+	and $f
+	cp NUM_EVENTKINDS
+	jr nc, .no
+	add a
+	ld hl, .Events
+	call Gen_AddAToHL
+	ld e, [hl]
+	inc hl
+	ld d, [hl]
+.yes
+	scf
+	ret
+.no
+	and a
+	ret
+
+.Events:
+	table_width 2
+	dw .Tutor
+	dw .Egg
+	dw .Gamble
+	dw .Trial
+	dw .Rest
+	assert_table_length NUM_EVENTKINDS
+
+.Tutor:
+	db "Move tutor@"
+	db "Learn 1 of 3 moves@"
+	db "at once.@"
+.Egg:
+	db "Egg@"
+	db "An Egg to hatch at@"
+	db "the next stage.@"
+.Gamble:
+	db "Gamble@"
+	db "Swap a #mon for@"
+	db "a mystery one.@"
+.Trial:
+	db "Mew's trial@"
+	db "Win its fight for@"
+	db "a rare tool.@"
+.Rest:
+	db "Rest spot@"
+	db "Heal the party or@"
+	db "look for an item.@"
+.Pact:
+	db "Celebi's pact@"
+	db "A blessing with a@"
+	db "price, or walk on.@"
 
 NodeMap_SetPalettes:
 ; The map's palettes in wBGPals1: .Palettes, each with the stage theme's background as its

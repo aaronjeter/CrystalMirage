@@ -9,10 +9,20 @@ HubShore_MapScripts:
 	callback MAPCALLBACK_SPRITES, HubShoreSpritesCallback
 
 HubShoreScene:
-; Back from a run (won or given up): the game is saved here.
+; Back from a run (won, lost or given up): Celebi tells of each milestone newly reached,
+; then the game is saved here.
 	checkevent EVENT_RUN_CHECKPOINT_PENDING
 	iffalse .done
 	clearevent EVENT_RUN_CHECKPOINT_PENDING
+.milestone
+	special MirageNextMilestone
+	iffalse .save
+	opentext
+	special MirageMilestoneText
+	waitbutton
+	closetext
+	sjump .milestone
+.save
 	special MirageCheckpoint
 .done
 	end
@@ -33,8 +43,7 @@ HubShoreCelebiScript:
 	sjump .Bye
 
 .RunRecord:
-	writetext HubShoreCelebiRecordText
-	waitbutton
+	special MirageRunRecord
 	closetext
 	end
 
@@ -55,10 +64,26 @@ HubShoreCelebiScript:
 	setval 1
 .Go:
 	special MirageStartRun
+	special MirageStartBoonPick
+	iffalse .NoBoon
+	closetext
+	farscall MiragePickGotScript
+	opentext
+.NoBoon:
 	writetext HubShoreCelebiPartnerText
 	promptbutton
+	; the first partner may be a favourite
+	special MirageHasFavourites
+	iffalse .FirstOffer
+	writetext HubShoreCelebiFavouriteText
+	yesorno
+	iffalse .FirstOffer
+	special MirageFavouritePick
+	iftrue .FirstGiven
+.FirstOffer:
 	setval 0
 	special MirageOfferStarters
+.FirstGiven:
 	givepoke 0, 10 ; the species in wScriptVar, at the stage 1 level
 	setval 1
 	special MirageOfferStarters
@@ -69,6 +94,20 @@ HubShoreCelebiScript:
 	setval 3
 	special MirageOfferStarters
 	givepoke 0, 10
+	setval RUNBOON_TWIN_START
+	special MirageHasBoon
+	iffalse .NoTwin
+	setval NUM_RUN_STARTERS
+	special MirageOfferStarters
+	givepoke 0, 10
+.NoTwin:
+	special MirageNoteStarters
+	clearevent EVENT_RUN_START_ITEM
+	setval MILESTONE_WILD_BOSS
+	special MirageBoostUnlocked
+	iffalse .NoItem
+	setevent EVENT_RUN_START_ITEM
+.NoItem:
 	writetext HubShoreCelebiOffYouGoText
 	waitbutton
 	closetext
@@ -109,26 +148,63 @@ HubShoreCelebiScript:
 	db "Cancel@"
 
 HubShoreHallOfFameStoneScript:
+	special MirageHallOfFame
+	iftrue .Shown
 	jumptext HubShoreHallOfFameStoneText
+.Shown:
+	end
 
 HubShoreTentScript:
 	jumptext HubShoreTentText
 
 HubShoreChallengeBoardScript:
-	jumptext HubShoreChallengeBoardText
+; Mew's board: the boosts' switch (kept between runs; a run takes it at its start).
+	opentext
+	writetext HubShoreChallengeBoardText
+	promptbutton
+	setval FALSE
+	special MirageBoardBoosts
+	iffalse .Off
+	writetext HubShoreBoardBoostsOnText
+	yesorno
+	iffalse .Done
+	sjump .Flip
+.Off:
+	writetext HubShoreBoardBoostsOffText
+	yesorno
+	iffalse .Done
+.Flip:
+	setval TRUE
+	special MirageBoardBoosts
+	iffalse .NowOff
+	writetext HubShoreBoardNowOnText
+	waitbutton
+	closetext
+	end
+.NowOff:
+	writetext HubShoreBoardNowOffText
+	waitbutton
+.Done:
+	closetext
+	end
 
 HubShoreShrineScript:
-	jumptext HubShoreShrineText
+	opentext
+	writetext HubShoreShrineText
+	promptbutton
+	special MirageShrinePage
+	closetext
+	end
 
 HubShoreCelebiHelloText:
 	text "Celebi: Shall we"
 	line "play?"
 	done
 
-HubShoreCelebiRecordText:
-	text "Celebi: Your runs"
-	line "will be written"
-	cont "down here soon!"
+HubShoreCelebiFavouriteText:
+	text "Celebi: Start with"
+	line "a favourite of"
+	cont "yours?"
 	done
 
 HubShoreCelebiModeText:
@@ -167,14 +243,40 @@ HubShoreTentText:
 
 HubShoreChallengeBoardText:
 	text "Mew's challenge"
-	line "board. Nothing is"
-	cont "posted yet!"
+	line "board."
+
+	para "Boosts: the boons"
+	line "and gifts a run"
+	cont "starts with, once"
+	cont "you've earned them."
+	done
+
+HubShoreBoardBoostsOnText:
+	text "Boosts are ON."
+	line "Turn them off?"
+	done
+
+HubShoreBoardBoostsOffText:
+	text "Boosts are OFF."
+	line "Turn them on?"
+	done
+
+HubShoreBoardNowOnText:
+	text "Your runs start"
+	line "with their boosts."
+	done
+
+HubShoreBoardNowOffText:
+	text "Your runs start"
+	line "with nothing extra."
+
+	para "Mew looks pleased."
 	done
 
 HubShoreShrineText:
 	text "A little shrine."
-	line "It's quiet, for"
-	cont "now."
+	line "It keeps a mark"
+	cont "for each feat."
 	done
 
 HubShore_MapEvents:

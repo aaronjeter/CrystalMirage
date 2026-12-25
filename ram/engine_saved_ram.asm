@@ -62,6 +62,7 @@
 	engine_ram wBikeFlags
 	engine_ram wBikeStep
 	engine_ram wBlueCardBalance
+	engine_ram wBoardFlags
 	engine_ram wBoonSlots
 	engine_ram wBoonsOwned
 	engine_ram wBreedMon1
@@ -74,6 +75,7 @@
 	engine_ram wBugContestStartTime
 	engine_ram wCelebiEvent
 	engine_ram wCenteredObject
+	engine_ram wChampionStarters
 	engine_ram wCharmsOwned
 	engine_ram wCmdQueue
 	engine_ram wCoins
@@ -124,6 +126,7 @@
 	engine_ram wEndPokedexCaught
 	engine_ram wEndPokedexSeen
 	engine_ram wEventFlags
+	engine_ram wFavourites
 	engine_ram wFirstUnownSeen
 	engine_ram wFishingSwarmFlag
 	engine_ram wFollowMovementQueue
@@ -247,6 +250,7 @@
 	engine_ram wRunStage
 	engine_ram wRunStageDone
 	engine_ram wRunStageUpPending
+	engine_ram wRunStarters
 	engine_ram wSaveExtension
 	engine_ram wSavedAtLeastOnce
 	engine_ram wScreenSave

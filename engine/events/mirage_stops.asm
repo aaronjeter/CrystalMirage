@@ -1309,11 +1309,22 @@ MirageCatchRefused::
 	jr MirageSpawnsFlee
 
 MirageNoteCatch::
-; A wild Pokémon is caught: a run's stop has its one catch.
+; A wild Pokémon is caught: a run's stop has its one catch (with Second Net: the first of
+; its two, then the second).
 	call Mirage_InStop
 	ret nc
 	ld hl, wStopState
 	call Mirage_ReadStage
+	ld b, a
+	ld a, RUNBOON_SECOND_NET
+	call CheckRunBoon
+	ld a, b
+	jr z, .last
+	bit STOP_CAUGHT_ONCE_F, a
+	jr nz, .last
+	set STOP_CAUGHT_ONCE_F, a
+	jmp Mirage_WriteStage
+.last
 	set STOP_CAUGHT_F, a
 	jmp Mirage_WriteStage
 

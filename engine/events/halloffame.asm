@@ -31,6 +31,17 @@ HallOfFame::
 	ld b, a
 	farjp Credits
 
+RecordHallOfFameTeam::
+; The party joins the Hall of Fame's teams, without the ceremony.
+	ld hl, wHallOfFameCount
+	ld a, [hl]
+	cp HOF_MASTER_COUNT
+	jr nc, .ok
+	inc [hl]
+.ok
+	call GetHallOfFameParty
+	farjp AddHallOfFameEntry
+
 RedCredits::
 	ld a, LOW(MUSIC_NONE)
 	ld [wMusicFadeID], a
