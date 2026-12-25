@@ -192,7 +192,12 @@ MirageLoadBoss::
 ; ace one more); the Champion (MirageChampions) two levels above. The boss's wildcards
 ; are drawn from the BOSS stream (wRunBossDraws, MirageBossDraw), after its gimmick
 ; (Mirage_RollGimmick; the Champion: Mew's meddling, a field set-up of
-; MirageBattleStart). Its name goes in wStringBuffer3.
+; MirageBattleStart). Its name goes in wStringBuffer3. wScriptVar = FALSE; a stage whose
+; boss is a Pokémon: MirageLoadStageRaid, and wScriptVar = TRUE.
+	call Mirage_StageRaidRank
+	jmp c, MirageLoadStageRaid
+	xor a ; FALSE
+	ld [wScriptVar], a
 	ld hl, wBaseLevel
 	inc [hl]
 	xor a
@@ -302,6 +307,228 @@ Mirage_StageBoss:
 	add a
 	add c
 	jmp Gen_AddAToHL
+
+Mirage_StageRaidRank:
+; Carry if the stage's boss is a Pokémon (RUN_BOSS_RAID in its RunShape row), with a = its
+; raid's rank (0 to NUM_RAID_RANKS). Keeps de.
+	call Mirage_StageRow
+	ld bc, RUN_STAGE_BOSS_KIND
+	add hl, bc
+	ld a, [hli]
+	cp RUN_BOSS_RAID
+	jr nz, .no
+	ld a, [hl]
+	scf
+	ret
+
+.no
+	and a
+	ret
+
+Mirage_StageRaidSpecies:
+; hl = the species (its index) of the stage's boss Pokémon: one of its boss type's in
+; MirageStageBosses, drawn from the BOSS stream, which is left seeded for the raid's
+; other draws.
+	call Mirage_StageBossType
+	ld e, a
+	ld hl, MirageStageBosses
+.find
+	ld a, [hli]
+	cp e
+	jr z, .found
+	cp -1
+	jr z, .first ; (every boss type has species)
+	ld a, [hli]
+	add a
+	call Gen_AddAToHL
+	jr .find
+
+.first
+	ld hl, MirageStageBosses + 1
+.found
+	ld a, [hli] ; how many
+	push hl
+	push af
+	ld b, RUN_STREAM_BOSS
+	ld d, 0
+	ld e, 0
+	call MirageSeedStream
+	pop af
+	ld c, a
+	call MirageRandomRange
+	pop hl
+	add a
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ret
+
+MirageLoadStageRaid:
+; MirageLoadBoss, for a stage whose boss is a Pokémon: loads it for startbattle, a raid
+; that can't be caught (wBossNoCatch), two levels above the party's. Its species is
+; Mirage_StageRaidSpecies's; its rank the stage's, one more with the Hubris pact (up to
+; NUM_RAID_RANKS). From rank 1 it has one of the styles that suit its species
+; (LoadRaidRolledStyle). At rank 0 it has one of the BOSS_STAGE_RAID* records: a raised
+; stat at its bar's break, its boss type's item (MirageBossTypeItems, wRunRaidItem) or,
+; for a boss type in MirageFieldTypes, its field. All drawn from the BOSS stream. No
+; gimmicks. Its ability (its species' first) is kept for the spoils
+; (wRunBossAceAbility). Its name goes in wStringBuffer3; wScriptVar = TRUE.
+	ld b, a
+	ld a, RUNPACT_HUBRIS
+	call CheckRunBoon
+	jr z, .got_rank
+	ld a, b
+	cp NUM_RAID_RANKS
+	jr z, .got_rank
+	inc b
+.got_rank
+	push bc
+	xor a
+	ld hl, wRunBossGimmick
+	call Mirage_WriteStage
+	ld hl, wRunBossMega
+	call Mirage_WriteStage
+	ld hl, wRunRaidItem
+	call Mirage_WriteStage
+	inc hl
+	call Mirage_WriteStage
+	call Mirage_StageRaidSpecies
+	push hl
+	ld b, h
+	ld c, l
+	ld a, ABILITY_SLOT_1
+	farcall GetSpeciesAbility
+	ld hl, wRunBossAceAbility
+	call Mirage_WriteStage
+	pop hl
+	call GetPokemonIDFromIndex
+	ld [wTempWildMonSpecies], a
+	ld [wNamedObjectIndex], a
+	call GetPokemonName
+	ld hl, wStringBuffer1
+	ld de, wStringBuffer3
+	ld bc, MON_NAME_LENGTH
+	rst CopyBytes
+	ld a, 1 << 7
+	ld [wBattleScriptFlags], a
+	ld a, BATTLETYPE_NORMAL
+	ld [wBattleType], a
+	pop bc
+	ld a, b
+	and a
+	jr z, .rank_0
+	ld [wScriptVar], a
+	ld c, 1 << 7
+	call MirageRandomRange
+	ld e, a
+	farcall LoadRaidRolledStyle
+	jr .loaded
+
+.rank_0
+	call Mirage_StageBossType
+	ld e, a
+	ld c, 2
+	ld hl, MirageFieldTypes
+.field
+	ld a, [hli]
+	cp -1
+	jr z, .roll
+	cp e
+	jr nz, .field
+	inc c
+.roll
+	call MirageRandomRange
+	assert BOSS_STAGE_RAID_FIELD == BOSS_STAGE_RAID + 1
+	ld b, BOSS_STAGE_RAID_STAT
+	and a
+	jr z, .got_record
+	ld b, BOSS_STAGE_RAID_FIELD
+	dec a
+	jr nz, .got_record
+	dec b ; BOSS_STAGE_RAID, with its boss type's item
+	ld hl, MirageBossTypeItems
+.item
+	ld a, [hli]
+	cp -1
+	jr z, .got_record
+	cp e
+	jr z, .got_item
+	inc hl
+	inc hl
+	jr .item
+
+.got_item
+	ld a, [hli]
+	ld d, [hl]
+	ld hl, wRunRaidItem
+	call Mirage_WriteStage
+	inc hl
+	ld a, d
+	call Mirage_WriteStage
+.got_record
+	ld a, b
+	ld [wBossID], a
+.loaded
+	ld a, [wBaseLevel]
+	add 2
+	ld [wCurPartyLevel], a
+	ld a, TRUE
+	ld [wBossNoCatch], a
+	ld [wScriptVar], a
+	ld hl, wRunBossDraws
+	jmp Mirage_WriteStage
+
+MirageRaidItem::
+; _LoadEnemyMon, a wild Pokémon's item: carry and b = the item a run's boss Pokémon holds
+; (wRunRaidItem, which is cleared). Keeps c, de and hl.
+	push hl
+	push de
+	ld hl, wRunRaidItem
+	call Mirage_ReadStage
+	ld e, a
+	inc hl
+	call Mirage_ReadStage
+	ld d, a
+	or e
+	jr z, .done
+	xor a
+	call Mirage_WriteStage
+	dec hl
+	call Mirage_WriteStage
+	ld h, d
+	ld l, e
+	call GetItemIDFromIndex
+	ld b, a
+	scf
+.done
+	pop de
+	pop hl
+	ret
+
+MirageRaidAbility::
+; BossSetAbility: a = the ability a run's boss Pokémon has in its battle, the one its
+; spoils give (wRunBossAceAbility). Keeps bc, de and hl.
+	push hl
+	ld hl, wRunBossAceAbility
+	call Mirage_ReadStage
+	pop hl
+	ret
+
+MirageRaidBars::
+; BossSetBars: b = a boss's extra bars. A run's boss Pokémon (wBossNoCatch) has one
+; fewer with the Cold Feet boon, down to one. Keeps de and hl.
+	ld a, [wBossNoCatch]
+	and a
+	ret z
+	ld a, b
+	cp 2
+	ret c
+	ld a, RUNBOON_COLD_FEET
+	call CheckRunBoon
+	ret z
+	dec b
+	ret
 
 DEF WILD_BOSS_KEY EQU $40 ; the NODE stream's extra key byte: a wild boss node's species
 
@@ -1630,3 +1857,4 @@ INCLUDE "game/data/run/stop_pools.asm"
 INCLUDE "game/data/run/bosses.asm"
 INCLUDE "game/data/run/boss_gimmicks.asm"
 INCLUDE "game/data/run/wild_bosses.asm"
+INCLUDE "game/data/run/stage_bosses.asm"

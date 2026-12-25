@@ -5,6 +5,10 @@ CanLearnTMHMMove:
 ; is set, or the move is anywhere in its level-up learnset (any level).
 ; Moves that aren't TMs, HMs or tutor moves always give c = 0.
 ; de is preserved.
+; While a run's move pick is being taught (MirageTeachesAny) every species can learn it.
+	farcall MirageTeachesAny
+	ld c, TRUE
+	ret c
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
 	call GetBaseData

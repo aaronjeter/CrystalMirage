@@ -39,6 +39,11 @@ SLOTS = {1: [1], 2: [0, 2], 3: [0, 1, 2]}
 RESULTS = []
 
 
+def start_level():
+    src = open(os.environ.get('CSE', '/root/mirage') + '/game/constants/run_constants.asm', encoding='latin1').read()
+    return int(re.search(r'RUN_START_LEVEL EQU (\d+)', src).group(1))
+
+
 def check(name, ok, info=''):
     RESULTS.append((name, ok))
     print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if info else ''), flush=True)
@@ -54,7 +59,7 @@ def load_shape():
         m = re.match(r'run_stage\s+(.*)', line)
         if m:
             v = [x.strip() for x in m.group(1).split(',')]
-            rows.append(dict(level=int(v[0]), lmin=int(v[1]), lmax=int(v[2]), weights=[int(x) for x in v[3:8]],
+            rows.append(dict(level=start_level() if v[0] == 'RUN_START_LEVEL' else int(v[0]), lmin=int(v[1]), lmax=int(v[2]), weights=[int(x) for x in v[3:8]],
                              band=bands[v[8]], smin=int(v[11]), smax=int(v[12])))
         m = re.match(r'item_band\s+(.*)', line)
         if m:

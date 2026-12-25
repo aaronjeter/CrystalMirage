@@ -154,7 +154,14 @@ DEF RUN_STAGE_BOSS_TIER  rb
 DEF RUN_STAGE_TEAM_SIZE  rb
 DEF RUN_STAGE_SIDES_MIN  rb
 DEF RUN_STAGE_SIDES_MAX  rb
+DEF RUN_STAGE_BOSS_KIND  rb
+DEF RUN_STAGE_RAID_RANK  rb
 DEF RUN_STAGE_LENGTH EQU _RS
+
+; RUN_STAGE_BOSS_KIND: what the stage's boss is
+	const_def
+	const RUN_BOSS_TRAINER ; one of Mew's illusions (MirageBosses)
+	const RUN_BOSS_RAID    ; a boss Pokémon (MirageStageBosses), fought as a raid
 
 ; wRunNode: where the player is on the stage map (engine/events/mirage_nodes.asm)
 ; every Pokémon's stats are worked out as with MAX_EV in each stat (CalcMonStatC): there's
@@ -206,6 +213,7 @@ DEF ENDLESS_MARK_1 EQU 15
 DEF ENDLESS_MARK_2 EQU 25
 
 DEF NUM_RUN_STARTERS EQU 4 ; wRunStarters: a run's starter picks
+DEF RUN_START_LEVEL EQU 20 ; stage 1's level (RunShape), the starters'
 
 ; wBoardFlags: Mew's challenge board, kept between runs
 	const_def

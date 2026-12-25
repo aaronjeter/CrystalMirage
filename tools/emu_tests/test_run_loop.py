@@ -19,7 +19,22 @@ import os
 import sys
 import zlib
 
+import re
+
 from harness import H
+
+# stage 1's level, the starters'
+START_LEVEL = int(re.search(r'RUN_START_LEVEL EQU (\d+)', open(
+    os.path.join(os.environ.get('CSE', '.'), 'game/constants/run_constants.asm'), encoding='latin1').read()).group(1))
+# each stage's level, the Champion's last (RunShape)
+STAGE_LEVELS = [START_LEVEL if lv == 'RUN_START_LEVEL' else int(lv) for lv in re.findall(r'^\trun_stage (\w+),', open(
+    os.path.join(os.environ.get('CSE', '.'), 'game/data/run/run_shape.asm'), encoding='latin1').read(), re.M)]
+
+# each stage's row of RunShape, as written
+STAGE_ROWS = [[v.strip() for v in row.split(';')[0].split(',')] for row in re.findall(r'^\trun_stage (.*)$', open(
+    os.path.join(os.environ.get('CSE', '.'), 'game/data/run/run_shape.asm'), encoding='latin1').read(), re.M)]
+# the stages (from 1) whose boss is a boss Pokémon, with its raid's rank
+STAGE_RAIDS = {n + 1: int(row[14]) for n, row in enumerate(STAGE_ROWS) if row[13] == 'RUN_BOSS_RAID'}
 
 ROM, SYM, STATE = sys.argv[1:4]
 RESULTS = []
@@ -103,9 +118,8 @@ def node_level_past(g, column):
     """The party's level once the column's node is behind it (Mirage_LevelPastColumn): the
     stage's level, plus an equal part of the way to the next stage's for each column of nodes
     up to that one."""
-    b, a = g.sym['RunShape']
     stage = g.rd('wRunStage')
-    levels = [g.rom()[b * 0x4000 + a - 0x4000 + s * 13] for s in range(9)]
+    levels = STAGE_LEVELS
     first = min(i for i, n in enumerate(g.rd('wStageNodes', 20)) if n) // 4
     if stage >= 9 or column < first:
         return levels[stage - 1]
@@ -178,8 +192,10 @@ def leave_stop(g):
 
 
 def boss_fight(g):
-    """A stage's stand-in boss (M5): won (test_run_bosses.win_battle), the PC declined."""
+    """A stage's boss, one of Mew's illusions or a boss Pokémon: won (test_run_bosses.win_battle, with
+    a party of 999 in every stat), the PC declined."""
     import test_run_bosses
+    test_run_bosses.strong(g)
     for _ in range(80):
         if g.in_battle():
             break

@@ -3171,6 +3171,7 @@ wBossID:: db ; BOSS_* (loadboss); BOSS_NONE in a normal battle
 wBossBarsLeft:: db ; extra health bars the boss has left
 wBossBarsTotal:: db ; extra health bars it started with
 wBossSlot:: db ; a trainer's boss: its party index
+wBossNoCatch:: db ; TRUE: a BOSS_CATCH boss faints as any other in this battle
 
 
 SECTION "Raid Battle RAM", WRAM0
@@ -3469,4 +3470,6 @@ wRunBossAceAbility:: db ; the loaded boss's ace's ability, for the spoils (Mirag
 wRunLastStandUsed:: db ; TRUE: the Last Stand boon has held a hit in this battle
 wGivePick:: db ; the charm or ability being given to a party Pokémon
 wGiveSlot:: db ; the slot it goes in (engine/events/mirage_charms.asm)
+wRunTeachAny:: db ; TRUE while a run's move pick is being taught (MirageTeachesAny)
+wRunRaidItem:: dw ; the item (its index) the next wild Pokémon loaded holds: a stage's boss Pokémon's (MirageRaidItem)
 	assert HIGH(wRunChoices) == HIGH(wRunChoices + 4), "wRunChoices crosses a page"

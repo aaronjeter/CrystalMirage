@@ -66,7 +66,7 @@ Meta_Inc8:
 
 MirageMetaRunStarted::
 ; A run starts (its flags hold the mode only): counted; no starters noted yet
-; (MirageNoteStarters). The run takes the board's switches and what the milestones give
+; (MirageOfferStarters notes them). The run takes the board's switches and what the milestones give
 ; it: more wild boss nodes once one was ever beaten; with the boosts on, the bigger item
 ; pool and a Reroll Token.
 	ld hl, .Do
@@ -653,9 +653,34 @@ MirageFavouritePick::
 	jr z, .none
 	ld a, [wMenuSelection]
 	cp -1
-	ret nz
+	jr z, .none
+	; its MirageStarters entry: the run's first starter, given as a run gives starters
+	ld b, a
+	ld c, -1
+.find
+	inc c
+	push bc
+	ld a, c
+	farcall MirageStarterID
+	pop bc
+	cp b
+	jr nz, .find
+	push bc
+	ld e, c
+	ld hl, .Note
+	call Meta_Do
+	pop bc
+	ld a, c
+	farjp MirageStarterEvolvedID
+
 .none
 	xor a
+	ret
+
+.Note:
+	ld a, e
+	inc a
+	ld [wRunStarters], a
 	ret
 
 .Check:

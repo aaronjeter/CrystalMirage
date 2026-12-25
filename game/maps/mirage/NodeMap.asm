@@ -89,14 +89,24 @@ NodeMapScreenScript:
 	setevent EVENT_RUN_CHECKPOINT_PENDING
 	sjump .Arrive
 
+.BossRaid:
+	opentext
+	writetext NodeMapBossRaidText
+	waitbutton
+	closetext
+	startbattle
+	reloadmapafterbattle
+	sjump .BossWon
+
 .Info:
 	special MirageRunPage
 	end
 
 .Boss:
-; the stage's boss (MirageLoadBoss, which names it); then a heal, the PC and a Power
-; pick one band on
+; the stage's boss (MirageLoadBoss, which names it): one of Mew's illusions, or a boss
+; Pokémon, a raid; then a heal, the PC and a Power pick one band on
 	special MirageLoadBoss
+	iftrue .BossRaid
 	opentext
 	writetext NodeMapBossText
 	waitbutton
@@ -104,6 +114,7 @@ NodeMapScreenScript:
 	winlosstext NodeMapBossWinText, 0
 	startbattle
 	reloadmapafterbattle
+.BossWon:
 	special HealParty
 	opentext
 	writetext NodeMapBossHealText
@@ -224,6 +235,17 @@ NodeMapWildBossText:
 	text_ram wStringBuffer3
 	text ""
 	line "blocks the way!"
+
+	para "Your first three"
+	line "#mon face it"
+	cont "together."
+	done
+
+NodeMapBossRaidText:
+	text "A huge @"
+	text_ram wStringBuffer3
+	text ""
+	line "bars the way!"
 
 	para "Your first three"
 	line "#mon face it"

@@ -247,9 +247,12 @@ def main():
     for _ in range(5):
         g.press('R', after=30)
     t = info(g)
-    lv_boss = loop.node_level_past(g, 3) + 1
-    check('Right ends on the boss: its name, its type and its team\'s level',
-          cursor(g) == boss and t[0] == 'Boss' and t[1].strip() and t[2].endswith(' type') and t[3] == f'Its team: Lv{lv_boss}',
+    # (a boss Pokémon is two levels above the party, a trainer's team one)
+    raid = g.rd('wRunStage') in loop.STAGE_RAIDS
+    lv_boss = loop.node_level_past(g, 3) + (2 if raid else 1)
+    check('Right ends on the boss: its name, its type and its level (a trainer: its team\'s)',
+          cursor(g) == boss and t[0] == 'Boss' and t[1].strip() and t[2].endswith(' type')
+          and t[3] == (f'Its level: Lv{lv_boss}' if raid else f'Its team: Lv{lv_boss}'),
           (cursor(g), t))
     g.press('SEL', after=60)
     check('SELECT does nothing on the boss', loop.at_menu(g) and 'Skip' not in ' '.join(info(g)))

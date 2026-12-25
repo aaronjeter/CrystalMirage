@@ -7187,6 +7187,7 @@ CleanUpBattleRAM:
 	ld [wBattleMode], a
 	ld [wBattleType], a
 	ld [wBossID], a
+	ld [wBossNoCatch], a
 	ld [wAttackMissed], a
 	ld [wTempWildMonSpecies], a
 	ld [wOtherTrainerClass], a

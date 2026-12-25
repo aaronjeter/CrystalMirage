@@ -1022,7 +1022,7 @@ NodeMap_Info:
 	cp NODEMAP_ICON_BOSS
 	jr z, .boss
 	cp NODEMAP_ICON_CHAMPION
-	jr z, .champion
+	jmp z, .champion
 	hlcoord 1, 14
 	inc de
 	rst PlaceString
@@ -1048,15 +1048,24 @@ NodeMap_Info:
 	rst PlaceString
 	ld h, b
 	ld l, c
-	jr .number
+	jmp .number
 
 .boss
-	; its name
+	; its name: a boss Pokémon's species, or the trainer's
+	call Mirage_StageRaidRank
+	jr nc, .trainer
+	call Mirage_StageRaidSpecies
+	call GetPokemonIDFromIndex
+	ld [wNamedObjectIndex], a
+	call GetPokemonName
+	jr .named
+.trainer
 	call Mirage_StageBoss
 	ld c, [hl]
 	inc hl
 	ld b, [hl]
 	farcall GetTrainerName
+.named
 	hlcoord 1, 14
 	ld de, wStringBuffer1
 	rst PlaceString
@@ -1076,7 +1085,10 @@ NodeMap_Info:
 	ld l, c
 	ld de, .Type
 	rst PlaceString
-	ld b, 1 ; a level above the party
+	call Mirage_StageRaidRank
+	lb bc, 1, FALSE ; a trainer's team: a level above the party
+	jr nc, .team
+	lb bc, 2, TRUE ; a boss Pokémon: two
 	jr .team
 
 .champion
@@ -1090,7 +1102,7 @@ NodeMap_Info:
 	ld d, [hl]
 	hlcoord 1, 14
 	rst PlaceString
-	ld b, 2
+	lb bc, 2, FALSE
 .team
 	; the party's level when it gets there, and the team's levels above
 	push bc
@@ -1105,6 +1117,10 @@ NodeMap_Info:
 	ld [wNodeMapLevel], a
 	hlcoord 1, 16
 	ld de, .Team
+	dec c
+	jr nz, .got_label
+	ld de, .Level
+.got_label
 	rst PlaceString
 	ld h, b
 	ld l, c
@@ -1116,6 +1132,7 @@ NodeMap_Info:
 .Party: db "Party: Lv@"
 .To:    db " to @"
 .Team:  db "Its team: Lv@"
+.Level: db "Its level: Lv@"
 .Type:  db " type@"
 
 .Texts:

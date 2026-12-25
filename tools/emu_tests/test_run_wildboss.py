@@ -107,7 +107,9 @@ def main():
     g = bt.Game(ROM, SYM, STATE)
     PL = g.sym['wPartyMon2'][1] - g.sym['wPartyMon1'][1]
     g.wr('wBadges', [0, 0, 0])
-    loop.start_run(g, classic=True, alone=False)
+    # (casual: a starter's spread move or Curse can knock out its own side, and in classic the
+    # fainted would leave the party and change the counts below)
+    loop.start_run(g, classic=False, alone=False)
     loop.to_menu(g)
     n = g.rd('wPartyCount')
     for i in range(n):  # a party that wins

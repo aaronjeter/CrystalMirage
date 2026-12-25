@@ -50,6 +50,7 @@ BossSetBars::
 	jr nz, .got_bars
 	inc b
 .got_bars
+	farcall MirageRaidBars
 	ld a, b
 	ld [wBossBarsLeft], a
 	ld [wBossBarsTotal], a
@@ -99,7 +100,8 @@ BossDoubleRecord::
 BossSetAbility::
 ; LoadEnemyMon: a wild boss with a BOSS_ABILITY in its record has that ability in the battle
 ; (not its allies, OT party mons 1 and up). Its slot byte, which the caught one keeps, isn't
-; changed. Preserves bc, de and hl.
+; changed. A Crystal Mirage stage's boss Pokémon (wBossNoCatch) has the ability its spoils
+; give (MirageRaidAbility). Preserves bc, de and hl.
 	ld a, [wBossID]
 	and a
 	ret z
@@ -113,6 +115,16 @@ BossSetAbility::
 	and a
 	ret nz
 .boss
+	ld a, [wBossNoCatch]
+	and a
+	jr z, .record
+	farcall MirageRaidAbility
+	and a
+	jr z, .record
+	ld [wEnemyMonAbility], a
+	ret
+
+.record
 	push hl
 	push bc
 	call GetBossRecord
@@ -253,6 +265,9 @@ BossBarBreak::
 	jmp PlayStereoCry2
 
 .last_bar
+	ld a, [wBossNoCatch]
+	and a
+	ret nz ; carry is clear
 	call GetBossRecord
 	inc hl ; BOSS_FLAGS
 	bit BOSS_CATCH_F, [hl]

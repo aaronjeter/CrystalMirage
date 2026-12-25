@@ -524,7 +524,8 @@ MirageBoonsBattleStart::
 ; Once the leads are out, in any battle of a run: Tailwind (BOON_TAILWIND_TURNS turns
 ; behind the player's side), Lucky Star (no critical hits against it, all battle), Home
 ; Turf (the player's terrain, wHomeTurfTerrain, for BOON_HOME_TURF_TURNS turns unless a
-; terrain is up) and, in a trainer battle, Caltrops (a layer of Spikes on the foe's side).
+; terrain is up) and, in a trainer battle or against a stage's boss Pokémon (wBossNoCatch),
+; Caltrops (a layer of Spikes on the foe's side).
 ; The pacts: Storm Front (a tailwind for PACT_STORM_TURNS; Trick Room in a boss battle) and
 ; Fortress's curse (Stealth Rock and a layer of Spikes on the player's side). hBattleTurn
 ; is left as it was.
@@ -629,7 +630,11 @@ MirageBoonsBattleStart::
 	ret z
 	ld a, [wBattleMode]
 	cp TRAINER_BATTLE
-	ret nz
+	jr z, .caltrops
+	ld a, [wBossNoCatch]
+	and a
+	ret z
+.caltrops
 	ld a, 1
 	farcall ReadSideHazards
 	ld c, a

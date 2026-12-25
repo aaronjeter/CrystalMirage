@@ -1631,6 +1631,9 @@ PartyMonsThatCanBattle:
 	jr z, .second
 	dec b
 .second
+	ld a, [wOTPartyCount]
+	cp 2
+	jr c, .done ; (a lone foe: the second struct is an earlier battle's)
 	ld a, [wOTPartyMon2 + MON_WILD_JOINED]
 	and a
 	jr z, .done

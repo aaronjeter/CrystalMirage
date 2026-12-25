@@ -14,9 +14,12 @@ MirageOfferStarters::
 ; Each has a different first type, none was offered at an earlier pick, and none has the
 ; first type of a starter chosen before (the party, in order). All the offers so far are
 ; drawn again from the RUN stream, so a run's offers follow from its seed and the choices
-; made.
+; made. A starter is given evolved along its level evolutions as far as the stage 1 level
+; allows, and is offered so. The one chosen is noted as the run's starter of that pick
+; (wRunStarters, for the first NUM_RUN_STARTERS picks).
 ; out: wScriptVar = the chosen 8-bit species ID
 	ld a, [wScriptVar]
+	push af ; the pick
 	inc a
 	ld c, a
 	assert STARTER_OFFERS == 3
@@ -74,14 +77,9 @@ MirageOfferStarters::
 	ld hl, wStringBuffer1
 	call Gen_AddAToHL
 	ld a, [hl]
-	call .Entry
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	call GetPokemonIDFromIndex
+	call MirageStarterEvolvedID
 	ld d, a
-	ld a, [RunShape + RUN_STAGE_LEVEL] ; stage 1's level
-	ld e, a
+	ld e, RUN_START_LEVEL
 	pop bc
 	push bc
 	farcall Pick_SetOption
@@ -92,7 +90,38 @@ MirageOfferStarters::
 	jr nz, .option
 	ld a, PICK_NO_CANCEL | PICK_RETURN_ID
 	ld [wPickFlags], a
-	farjp PickOneShow
+	; the offers' entries, kept through the screen
+	ld hl, wStringBuffer1
+	ld a, b
+	call Gen_AddAToHL
+	ld a, [hli]
+	ld d, a
+	ld a, [hli]
+	ld e, a
+	ld c, [hl]
+	assert STARTER_OFFERS == 3
+	push de
+	push bc
+	farcall PickOneShow
+	pop bc
+	pop de
+	ld a, [wPickCursor]
+	and a
+	ld b, d
+	jr z, .got_entry
+	dec a
+	ld b, e
+	jr z, .got_entry
+	ld b, c
+.got_entry
+	pop af ; the pick
+	cp NUM_RUN_STARTERS
+	ret nc
+	ld hl, wRunStarters
+	call Gen_AddAToHL
+	ld a, b
+	inc a
+	jmp Mirage_WriteRun
 
 .CanOffer:
 ; carry if MirageStarters entry e (its first type in d) can't be offered now, with b
@@ -380,7 +409,11 @@ MirageItemPick::
 	jmp Mirage_WriteRun
 
 .teach
-	; the party menu until a party member learns it
+	; the party menu until a party member learns it: any of them can (MirageTeachesAny)
+	ld a, TRUE
+	ld hl, wRunTeachAny
+	call Mirage_WriteStage
+.teach_again
 	ld a, [wScriptVar]
 	push af
 	farcall MoveTutorTeach
@@ -389,7 +422,10 @@ MirageItemPick::
 	and a
 	ld a, b
 	ld [wScriptVar], a
-	jr nz, .teach
+	jr nz, .teach_again
+	xor a
+	ld hl, wRunTeachAny
+	call Mirage_WriteStage
 	ld a, MIRAGE_PICK_TAUGHT
 	ld [wScriptVar], a
 	ret
@@ -874,7 +910,7 @@ Mirage_MegaStone:
 
 Mirage_MoveOffers:
 ; The Moves theme: up to ITEM_PICK_OFFERS different moves from the stage band's list
-; (MirageMovePools; the next band's with wMiragePickBandUp) that a party Pokémon can learn (CanLearnTMHMMove), as PICK_MOVES
+; (MirageMovePools; the next band's with wMiragePickBandUp) that a party Pokémon doesn't know yet, as PICK_MOVES
 ; options' indexes in wStringBuffer1.
 	ld a, PICK_MOVES
 	ld [wPickMode], a
@@ -1013,8 +1049,9 @@ Mirage_PickTry:
 	ret
 
 Mirage_PartyCanLearn:
-; carry if a party Pokémon (not an Egg) can learn move [wPutativeTMHMMove] and doesn't
-; know it: the party menu can't be left until one learns the move chosen.
+; carry if a party Pokémon (not an Egg) doesn't know move [wPutativeTMHMMove] (in a run
+; any Pokémon can be taught a pick's move): the party menu can't be left until one learns
+; the move chosen.
 	ld c, 0
 .loop
 	ld a, [wPartyCount]
@@ -1040,12 +1077,7 @@ Mirage_PartyCanLearn:
 	inc hl
 	dec b
 	jr nz, .known
-	push bc
-	predef CanLearnTMHMMove
-	ld a, c
-	pop bc
-	and a
-	jr nz, .yes
+	jr .yes
 .next
 	inc c
 	jr .loop
@@ -1090,6 +1122,21 @@ Mirage_BossBooster:
 
 MirageStarterID::
 ; a = the 8-bit ID of MirageStarters entry a's species.
+	call Mirage_StarterIndex
+	jmp GetPokemonIDFromIndex
+
+MirageStarterEvolvedID::
+; a = the 8-bit ID of MirageStarters entry a's species as a run gives it: evolved along its
+; level evolutions as far as RUN_START_LEVEL allows.
+	call Mirage_StarterIndex
+	ld d, h
+	ld e, l
+	ld c, RUN_START_LEVEL
+	farcall WonderTradeLevelEvolve
+	jmp GetPokemonIDFromIndex
+
+Mirage_StarterIndex:
+; hl = the species of MirageStarters entry a.
 	ld l, a
 	ld h, 0
 	ld d, h
@@ -1101,51 +1148,15 @@ MirageStarterID::
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
-	jmp GetPokemonIDFromIndex
+	ret
 
-MirageNoteStarters::
-; special: after a run's starter picks: wRunStarters = each of the first NUM_RUN_STARTERS
-; party Pokémon's MirageStarters entry + 1 (0: not one of them).
-	ld c, 0
-.mon
-	ld a, c
-	ld hl, wPartyMon1Species
-	push bc
-	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes
-	pop bc
-	ld a, [hl]
-	call GetPokemonIndexFromID
-	ld d, h
-	ld e, l
-	ld hl, MirageStarters
-	ld b, 0
-.entry
-	ld a, [hli]
-	cp e
-	jr nz, .next
-	ld a, [hl]
-	cp d
-	jr z, .found
-.next
-	inc hl
-	inc hl
-	inc b
-	ld a, b
-	cp NUM_MIRAGE_STARTERS
-	jr c, .entry
-	ld b, -1
-.found
-	inc b
-	ld a, c
-	ld hl, wRunStarters
-	call Gen_AddAToHL
-	ld a, b
-	call Mirage_WriteRun
-	inc c
-	ld a, c
-	cp NUM_RUN_STARTERS
-	jr c, .mon
+MirageTeachesAny::
+; carry while a run's move pick is being taught: any Pok�mon can learn it (CanLearnTMHMMove).
+	ld hl, wRunTeachAny
+	call Mirage_ReadStage
+	and a
+	ret z
+	scf
 	ret
 
 MirageUseSkipTicket::

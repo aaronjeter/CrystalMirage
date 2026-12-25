@@ -86,6 +86,8 @@ _LoadEnemyMon:
 	jr .UpdateItem
 
 .WildItem:
+	farcall MirageRaidItem ; (a Crystal Mirage stage's boss Pokémon's)
+	jr c, .UpdateItem
 ; In a wild battle, we pull from the item slots in BaseData
 
 ; Force Item1

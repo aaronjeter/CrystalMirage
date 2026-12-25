@@ -33,8 +33,14 @@ POOL_EVOLUTION, POOL_TRICKSTER = 3, 4
 
 
 def starters(g):
+    """Each starter as a run gives it (evolved to fit the stage 1 level): its species index
+    and the first type of its table entry. Runs a script: call it on the overworld."""
     d = rom_at(g, 'MirageStarters', 3 * 24)
-    return {d[i] | d[i + 1] << 8: d[i + 2] for i in range(0, len(d), 3)}
+    stops.asm(g, '\tld c, 0\n.entry\n\tpush bc\n\tld a, c\n\tfarcall MirageStarterEvolvedID\n\tpop bc\n'
+                 '\tld hl, wBoonsList\n\tld b, 0\n\tadd hl, bc\n\tld [hl], a\n\tinc c\n\tld a, c\n\tcp 24\n\tjr nz, .entry\n',
+              farcalls=('MirageStarterEvolvedID',), labels=('wBoonsList',))
+    given = [to_index(g, 'mon', g.rd(f'wBoonsList+{i}')) for i in range(24)]
+    return {given[i]: d[i * 3 + 2] for i in range(24)}
 
 
 def pool_items(g, pool, band):
@@ -130,8 +136,8 @@ def main():
     g.load(STATE)
 
     # the starter
-    start_to_pick(g)
     table = starters(g)
+    start_to_pick(g)
     offers, chosen = [], []
     for r in range(4):
         for _ in range(30):  # the last one received, no nickname, the next pick
@@ -143,7 +149,7 @@ def main():
         choose(g, 1)
         chosen.append(offers[-1][1] if len(offers[-1]) > 1 else None)
     types = [[table.get(s) for s in o] for o in offers]
-    check('Celebi offers 3 starters from the table, of 3 different types, four times',
+    check('Celebi offers 3 starters from the table (as a run gives them: evolved to fit), of 3 different types, four times',
           all(len(o) == 3 and None not in t and len(set(t)) == 3 for o, t in zip(offers, types)), (offers, types))
     check('no starter is offered twice, and none of a type chosen before',
           len({s for o in offers for s in o}) == 12
@@ -156,7 +162,7 @@ def main():
     party = [to_index(g, 'mon', s) for s in g.rd('wPartySpecies', 4)]
     check('the four chosen join at the stage 1 level',
           g.rd('wPartyCount') == 4 and party == chosen
-          and all(g.rd(f'wPartyMon{i}Level') == 10 for i in range(1, 5)), (g.rd('wPartyCount'), party, chosen))
+          and all(g.rd(f'wPartyMon{i}Level') == loop.START_LEVEL for i in range(1, 5)), (g.rd('wPartyCount'), party, chosen))
     loop.lone(g)
     menu = 'picks_menu.state'
     g.save(menu)
@@ -303,6 +309,20 @@ def session2(g, menu, band):
     check('a Moves node shows moves and teaches the chosen one at once',
           mode == 2 and len(moves) >= 1 and mid in g.rd('wPartyMon1Moves', 4),
           (mode, moves, mid, g.rd('wPartyMon1Moves', 4)))
+
+    # in a run any Pokemon learns a pick's move: a Magikarp, which no TM is for
+    menu_after(g, menu, lambda g: set_starter(g, species_index('MAGIKARP')))
+    g.wr('wPartyMon1Moves+3', 0)
+    item_node(g, THEME_MOVES)
+    mode, count, mid = g.rd('wPickMode'), g.rd('wPickCount'), g.rd('wPickIDs')
+    choose(g, 0)
+    for _ in range(30):
+        if mid in g.rd('wPartyMon1Moves', 4) and loop.at_menu(g):
+            break
+        g.press('A', after=60)
+    check('a Pokemon that the move has no TM for is offered three moves and learns the chosen one',
+          mode == 2 and count == 3 and mid in g.rd('wPartyMon1Moves', 4) and not g.rd('wRunTeachAny'),
+          (mode, count, mid, g.rd('wPartyMon1Moves', 4), g.rd('wRunTeachAny')))
 
     # a move the party already knows isn't offered (the party menu can't be left without teaching)
     menu_after(g, menu)

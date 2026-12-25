@@ -44,12 +44,12 @@ def main():
         return g.rd(f'wPartyMon1+{i * PL + FLAGS}') & MON_NEW_MOVES
 
     def level_up(setup):
-        """From the node map: the party set back to level 4, an item node taken. Returns the
+        """From the node map: the party set back six levels, an item node taken. Returns the
         moves text if it showed (left on the screen), else None (the node map is back)."""
         g.load('moves_menu.state')
         setup()
         for i in range(n):
-            g.wr(f'wPartyMon1Level+{i * PL}', 4)
+            g.wr(f'wPartyMon1Level+{i * PL}', loop.START_LEVEL - 6)
         stops.take(g, NODE_ITEM)
         for _ in range(30):
             t = ' '.join(g.screen_text().split())

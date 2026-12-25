@@ -112,6 +112,12 @@ DEF BOSS_PIPS_PER_TILE EQU 2
 	const BOSS_RUN_ROOM_BAR_FIELD
 	const BOSS_RUN_ROOM_BAR_STATS
 	const BOSS_RUN_ROOM_BAR_FIELD_STATS
+; a Crystal Mirage stage's boss Pokémon at raid rank 0 (MirageLoadStageRaid): one extra
+; bar and nothing more (it may hold an item); FIELD its types' weather or terrain as the
+; battle starts; STAT a raised stat when the bar breaks
+	const BOSS_STAGE_RAID
+	const BOSS_STAGE_RAID_FIELD
+	const BOSS_STAGE_RAID_STAT
 DEF NUM_BOSSES EQU const_value
 
 ; boss record flags

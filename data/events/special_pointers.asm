@@ -238,7 +238,6 @@ SpecialsPointers::
 	add_special MirageMetaWildBoss
 	add_special MirageNextMilestone
 	add_special MirageMilestoneText
-	add_special MirageNoteStarters
 	add_special MirageStartBoonPick
 	add_special MirageHasBoon
 	add_special MirageBoostUnlocked

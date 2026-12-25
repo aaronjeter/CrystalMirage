@@ -4,27 +4,30 @@
 MACRO run_stage
 ; level (at the stage's start; the party gains an equal part of the way to the next stage's
 ; level with each column of nodes, Mirage_NodeLevel), lanes min, lanes max, node weights (wild, trainer, item, event, Center),
-; item band, boss tier, boss team size, wild boss side nodes min, max
+; item band, boss tier, boss team size, wild boss side nodes min, max, the boss's kind
+; (RUN_BOSS_*), a boss Pokémon's raid rank (0 to NUM_RAID_RANKS; 0: BOSS_STAGE_RAID*)
 	db \1, \2, \3
 	db \4, \5, \6, \7, \8
 	assert \4 + \5 + \6 + \7 + \8 == 100 || \4 + \5 + \6 + \7 + \8 == 0, "node weights must add to 100"
 	shift 8
 	db \1, \2, \3, \4, \5
 	assert \4 <= \5, "side nodes: min > max"
+	db \6, \7
+	assert \7 <= NUM_RAID_RANKS, "a raid's rank is 0 to {d:NUM_RAID_RANKS}"
 ENDM
 
 RunShape::
 	table_width RUN_STAGE_LENGTH
-	;         lvl lanes  wild trn item evt ctr  items       boss        team sides
-	run_stage 10, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   0, 0 ; 1
-	run_stage 18, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   0, 0 ; 2
-	run_stage 26, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   1, 2 ; 3
-	run_stage 34, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2 ; 4
-	run_stage 42, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2 ; 5
-	run_stage 50, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2 ; 6
-	run_stage 56, 2, 3,  30, 30, 20, 10, 10,  BAND_LATE,  TIER_LATE,  6,   1, 2 ; 7
-	run_stage 62, 2, 3,  30, 30, 20, 10, 10,  BAND_LATE,  TIER_LATE,  6,   1, 2 ; 8
-	run_stage 68, 0, 0,   0,  0,  0,  0,  0,  BAND_LATE,  TIER_CHAMP, 6,   0, 0 ; the Champion
+	;         lvl lanes  wild trn item evt ctr  items       boss        team sides  boss kind         rank
+	run_stage RUN_START_LEVEL, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    0 ; 1
+	run_stage 26, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    1 ; 2
+	run_stage 32, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   1, 2,  RUN_BOSS_TRAINER, 0 ; 3
+	run_stage 38, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 4
+	run_stage 44, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 5
+	run_stage 50, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_TRAINER, 0 ; 6
+	run_stage 56, 2, 3,  30, 30, 20, 10, 10,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 7
+	run_stage 62, 2, 3,  30, 30, 20, 10, 10,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 8
+	run_stage 68, 0, 0,   0,  0,  0,  0,  0,  BAND_LATE,  TIER_CHAMP, 6,   0, 0,  RUN_BOSS_TRAINER, 0 ; the Champion
 	assert_table_length NUM_RUN_STAGES
 
 MACRO item_band

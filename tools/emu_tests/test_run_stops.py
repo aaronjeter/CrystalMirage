@@ -104,7 +104,7 @@ def stop_maps(g, theme):
 
 
 def stage_row(g, stage):
-    return rom_at(g, 'RunShape', 13, (stage - 1) * 13)  # level, lanes x2, weights x5, band, tier, team, sides x2
+    return rom_at(g, 'RunShape', 15, (stage - 1) * 15)  # level, lanes x2, weights x5, band, tier, team, sides x2, boss kind, rank
 
 
 def pool(g, theme, band, level):
@@ -429,7 +429,7 @@ def main():
     t = texts(g, 6)  # the pick: its first item, Yes, then the "took" text
     loop.to_menu(g, limit=60)
     check('the level-up after a node leaves a fainted Pokemon down',
-          g.rd('wPartyMon2Level') == g.rd('wPartyMon1Level') == 11 and g.rd('wPartyMon2HP', 2) == [0, 0]
+          g.rd('wPartyMon2Level') == g.rd('wPartyMon1Level') == loop.START_LEVEL + 1 and g.rd('wPartyMon2HP', 2) == [0, 0]
           and g.rd('wPartyMon1HP', 2) == g.rd('wPartyMon1MaxHP', 2),
           (g.rd('wPartyMon1Level'), g.rd('wPartyMon2Level'), g.rd('wPartyMon2HP', 2)))
     check('an item node gives its pick on the node map, then the next column',

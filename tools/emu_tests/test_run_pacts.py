@@ -74,6 +74,8 @@ def bits(n):
 def main():
     g = H(ROM, None, SYM)
     g.load(STATE)
+    # (every stage's boss a trainer: these checks are of trainer bosses; a boss Pokémon's are test_run_bosses')
+    bosses.boss_kinds(g)
     g.wr('wBadges', [0, 0, 0])
     loop.start_run(g, classic=True, alone=False)
     loop.to_menu(g)

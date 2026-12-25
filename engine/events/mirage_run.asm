@@ -107,7 +107,8 @@ MirageStartRun::
 	dw 0
 
 MirageEndRun::
-; special: the run is over (the Trial Ball goes).
+; special: the run is over (the Trial Ball goes; so do the run's boons and pact, which
+; are read outside a run too).
 	farcall MirageMetaRunEnded
 	call MirageTakeTrialBall
 	ldh a, [rSVBK]
@@ -116,6 +117,10 @@ MirageEndRun::
 	ldh [rSVBK], a
 	ld hl, wRunFlags
 	res RUN_ACTIVE_F, [hl]
+	ld hl, wRunBoons
+	ld bc, RUN_BOON_BYTES
+	xor a
+	rst ByteFill
 	pop af
 	ldh [rSVBK], a
 	ret

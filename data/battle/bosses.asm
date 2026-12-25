@@ -223,6 +223,9 @@ BossRecords:
 	boss 1, 0, RunAuras.aura0, RunRoomPhases ; BOSS_RUN_ROOM_BAR_FIELD
 	boss 1, 0, RunAuras.aura1, RunRoomPhases ; BOSS_RUN_ROOM_BAR_STATS
 	boss 1, 0, RunAuras.aura2, RunRoomPhases ; BOSS_RUN_ROOM_BAR_FIELD_STATS
+	boss 1, BOSS_RAID, 0, 0 ; BOSS_STAGE_RAID
+	boss 1, BOSS_RAID, RunAuras.aura0, 0 ; BOSS_STAGE_RAID_FIELD
+	boss 1, BOSS_RAID, 0, StageRaidStatPhases ; BOSS_STAGE_RAID_STAT
 	assert_table_length NUM_BOSSES - 1
 
 RunLatePhases:
@@ -231,6 +234,12 @@ RunLatePhases:
 	boss_weather BOSS_TYPE_FIELD, BOSS_WEATHER_TURNS
 	boss_stat BOSS_OWN_ATTACK, 1
 	boss_hazard
+	boss_end
+
+StageRaidStatPhases:
+	dw .bar1
+.bar1
+	boss_stat BOSS_OWN_ATTACK, 1
 	boss_end
 
 RunRoomPhases:

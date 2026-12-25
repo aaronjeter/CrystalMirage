@@ -84,24 +84,23 @@ HubShoreCelebiScript:
 	setval 0
 	special MirageOfferStarters
 .FirstGiven:
-	givepoke 0, 10 ; the species in wScriptVar, at the stage 1 level
+	givepoke 0, RUN_START_LEVEL ; the species in wScriptVar, at the stage 1 level
 	setval 1
 	special MirageOfferStarters
-	givepoke 0, 10
+	givepoke 0, RUN_START_LEVEL
 	setval 2
 	special MirageOfferStarters
-	givepoke 0, 10
+	givepoke 0, RUN_START_LEVEL
 	setval 3
 	special MirageOfferStarters
-	givepoke 0, 10
+	givepoke 0, RUN_START_LEVEL
 	setval RUNBOON_TWIN_START
 	special MirageHasBoon
 	iffalse .NoTwin
 	setval NUM_RUN_STARTERS
 	special MirageOfferStarters
-	givepoke 0, 10
+	givepoke 0, RUN_START_LEVEL
 .NoTwin:
-	special MirageNoteStarters
 	clearevent EVENT_RUN_START_ITEM
 	setval MILESTONE_WILD_BOSS
 	special MirageBoostUnlocked

@@ -1,8 +1,8 @@
 """Crystal Mirage's milestones and counters (roguelike-m8.md, part A; mirage_meta.asm).
 
   - a run's start: counted, stage 1 is the best stage, the four starters are noted;
-  - giving up: the run is finished, the first milestone is reached, Celebi tells of it on
-    the hub once and never again; the hub's save holds it;
+  - giving up: the run is finished, its boons are cleared, the first milestone is reached,
+    Celebi tells of it on the hub once and never again; the hub's save holds it;
   - a boss beaten at stage 4: the best stage is 5, the stage 5 milestone;
   - a wild boss beaten: counted, its milestone; left be: counted too (it was beaten);
   - the Champion beaten in classic with two wins on record: the Champion, classic and
@@ -90,9 +90,11 @@ def main():
           counter(g, RUNS_STARTED, 2) == 1 and counter(g, BEST_STAGE) == 1 and counter(g, RUNS_FINISHED, 2) == 0
           and all(starters) and len(set(starters)) == 4 and not reached(g),
           (list(g.rd('wMetaCounters', 12)), starters, reached(g)))
+    g.wr('wRunBoons', [0xff] * 8)
     said = give_up(g)
     check('given up: the run is finished and the first milestone reached',
           counter(g, RUNS_FINISHED, 2) == 1 and reached(g) == {FIRST_RUN}, (list(g.rd('wMetaCounters', 12)), reached(g)))
+    check("the run's boons and pact are gone with it", not any(g.rd('wRunBoons', 8)), list(g.rd('wRunBoons', 8)))
     check('Celebi tells of it on the hub', 'A first run' in said and reached(g, told=True) == {FIRST_RUN}, said[-200:])
     with open('meta1.sav', 'wb') as f:
         f.write(bytes(g.cart_ram()))

@@ -7,16 +7,25 @@
 LoadRaidRandomStyle::
 ; special, after loadwildmon: wScriptVar = the rank. The next battle is a raid against that
 ; Pokémon, in one of the styles that suit it, at its rank's level.
-	ld a, [wTempWildMonSpecies]
-	call GetPokemonIndexFromID
-	call RaidFindSpecies
-	ld a, RAID_BRUTE | RAID_WALL | RAID_SPEEDSTER | RAID_TRICKSTER
-	jr nc, .got_styles
-	ld bc, RAIDMON_STYLES
-	add hl, bc
-	ld a, [hl]
-.got_styles
+	call RaidSpeciesStyles
 	call RaidPickStyle
+	call RaidStyleBoss
+	jr LoadRaidRank
+
+LoadRaidRolledStyle::
+; As LoadRaidRandomStyle, the style picked by e, any number, in place of a random one:
+; the styles are counted round to it.
+	push de
+	call RaidSpeciesStyles
+	ld d, a
+	call RaidCountStyles
+	pop hl
+	ld a, l
+.wrap
+	sub b
+	jr nc, .wrap
+	add b
+	call RaidNthStyle
 	call RaidStyleBoss
 	; fallthrough
 
@@ -53,10 +62,22 @@ RaidStyleBoss:
 	ld [wBossID], a
 	ret
 
-RaidPickStyle:
-; a = one of the styles (RAID_STYLE_*_F) in the flags a
-	ld d, a
-	ld b, 0 ; how many
+RaidSpeciesStyles:
+; a = the styles (RAID_*) that suit [wTempWildMonSpecies]: its RaidSpecies entry's, or the
+; four any species can have
+	ld a, [wTempWildMonSpecies]
+	call GetPokemonIndexFromID
+	call RaidFindSpecies
+	ld a, RAID_BRUTE | RAID_WALL | RAID_SPEEDSTER | RAID_TRICKSTER
+	ret nc
+	ld bc, RAIDMON_STYLES
+	add hl, bc
+	ld a, [hl]
+	ret
+
+RaidCountStyles:
+; b = how many styles are in the flags a. Keeps de.
+	ld b, 0
 .count
 	srl a
 	jr nc, .next
@@ -64,6 +85,12 @@ RaidPickStyle:
 .next
 	and a
 	jr nz, .count
+	ret
+
+RaidPickStyle:
+; a = one of the styles (RAID_STYLE_*_F) in the flags a
+	ld d, a
+	call RaidCountStyles
 	ld a, b
 	call RandomRange
 	; fallthrough

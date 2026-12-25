@@ -11,11 +11,19 @@ Checks that:
     every Pokémon with moves; every Champion's team of 6;
   - after the boss is beaten: the party is healed, the PC is offered (No skips it), then a
     pick of Power items from one band on; the chosen one is packed; on to the next stage;
-  - the next stage's start raises the party to its level: a Charmander raised from 10 to
-    18 keeps its moves (the level 11-18 moves are left for the Moves list) and evolves into Charmeleon.
+  - the next stage's start raises the party to its level: a Charmander raised to
+    its level keeps its moves (those of the levels crossed are left for the Moves list) and evolves
+    into Charmeleon;
+  - a stage whose boss is a boss Pokémon (RunShape's boss kind; the checks above run with every
+    stage's boss a trainer): a raid against one of its boss type's species (MirageStageBosses),
+    two levels above the party, that can't be caught; the same seed gives the same one; at rank
+    0 one extra bar with its type's item, its field or a stat at the break; from rank 1 a raid
+    style at the stage's rank; Cold Feet takes a bar, Hubris adds a rank, Caltrops lays its
+    Spikes; a lone Pokémon can win it, and the boss's rewards follow, its ability in the spoils.
 
 usage: test_run_bosses.py ROM SYM STATE   (STATE: an overworld state, as boot.py makes)
 """
+import os
 import re
 import sys
 
@@ -97,12 +105,89 @@ def decline(g):
     return did
 
 
+def boss_kinds(g, kinds=None):
+    """Writes the stages' boss kinds and raid ranks in the ROM's RunShape: kinds = a (kind, rank) per
+    stage (1: a boss Pokémon), or None for every stage's boss a trainer. Returns what was there."""
+    b, a = g.sym['RunShape']
+    base, rom = b * 0x4000 + a - 0x4000, g.rom()
+    n, width = len(loop.STAGE_ROWS), len(loop.STAGE_ROWS[0])
+    old = [(rom[base + s * width + width - 2], rom[base + s * width + width - 1]) for s in range(n)]
+    for s, (kind, rank) in enumerate(kinds or [(0, 0)] * n):
+        g.poke_rom(base + s * width + width - 2, [kind, rank])
+    return old
+
+
+def stage_bosses(g):
+    """MirageStageBosses: each boss type's boss Pokémon (species indexes)."""
+    out, off = {}, 0
+    while rom_at(g, 'MirageStageBosses', 1, off)[0] != 0xff:
+        t, n = rom_at(g, 'MirageStageBosses', 2, off)
+        words = rom_at(g, 'MirageStageBosses', 2 * n, off + 2)
+        out[t] = [words[2 * i] | words[2 * i + 1] << 8 for i in range(n)]
+        off += 2 + 2 * n
+    return out
+
+
+def self_ko_moves():
+    """The moves that knock their user out (a lone Pokémon would lose the battle by them)."""
+    if not SELF_KO:
+        SELF_KO.update(const_index('constants/move_constants.asm', m)
+                       for m in ('SELFDESTRUCT', 'EXPLOSION', 'MEMENTO', 'DESTINY_BOND', 'PERISH_SONG'))
+    return SELF_KO
+
+
+SELF_KO = set()
+
+
+def strong(g):
+    """Makes the party one that wins a raid: 999 in every stat, and a move that knocks its user out
+    replaced by another of its moves."""
+    size = g.sym['wPartyMon2'][1] - g.sym['wPartyMon1'][1]
+    for i in range(g.rd('wPartyCount')):
+        for stat in ('MaxHP', 'HP', 'Attack', 'Defense', 'SpclAtk', 'SpclDef', 'Speed'):
+            g.wr(f'wPartyMon1{stat}+{i * size}', [3, 0xe7])
+        moves = g.rd(f'wPartyMon1Moves+{i * size}', 4)
+        safe = [m for m in moves if m and to_index(g, 'move', m) not in self_ko_moves()]
+        for n, m in enumerate(moves):
+            if m and safe and to_index(g, 'move', m) in self_ko_moves():
+                g.wr(f'wPartyMon1Moves+{i * size + n}', safe[0])
+
+
+def win_raid(g, watch=None):
+    """Wins the raid that's starting: each of the four move slots for a few actions in turn, the boss
+    kept asleep at 1 HP with no bars left (strong(g) before the battle makes the party hit first)."""
+    import battle_test as bt
+    from test_wild_doubles import WildBattle
+    if not isinstance(g, bt.Game):  # (the battle's driver asks for a Game's map file)
+        g.__class__ = bt.Game
+        g.map = os.path.splitext(SYM)[0] + '.map'
+    b = WildBattle(g, [('move', (i // 6) % 4, 0) for i in range(600)])
+    note = b.note
+
+    def hooked(t):
+        note(t)
+        if g.in_battle() and g.rd('wEnemyMonHP', 2) != [0, 0]:
+            g.wr('wEnemyMonHP', [0, 1])
+            g.wr('wBossBarsLeft', 0)
+            g.wr('wEnemyMonStatus', 7)  # asleep
+        if watch:
+            watch(g)
+    b.note = hooked
+    try:
+        b.run(end_presses=0)  # (what follows the battle is the caller's)
+    except Exception as e:  # the checks after it say what went wrong
+        return repr(e)[:200]
+
+
 def win_battle(g, watch=None):
-    """Wins the battle that's starting. watch(g) is called before each turn and between button presses."""
+    """Wins the battle that's starting (a raid: win_raid). watch(g) is called before each turn and
+    between button presses."""
     for _ in range(80):
         if battle_menu(g) or not g.in_battle():
             break
         g.frames(10)
+    if g.rd('wBattleMode') == 1 and g.rd('wRaidFlags') & 1:  # (a wild battle: the flags aren't cleared after a raid)
+        return win_raid(g, watch)
 
     n = rom_at(g, 'MirageBosses', 2)[1]
     bug = rom_at(g, 'MirageBosses', 1, 2 + 3 * n)[0]  # the table's second type
@@ -136,8 +221,8 @@ def win_battle(g, watch=None):
         if not battle_menu(g):
             continue
         mv = [to_index(g, 'move', m) if m else 0 for m in g.rd('wBattleMonMoves', 4)]
-        n = sum(1 for m in mv if m)
-        slot = turns % max(n, 1)  # each move in turn (some are status moves)
+        safe = [i for i, m in enumerate(mv) if m and m not in self_ko_moves()] or [0]
+        slot = safe[turns % len(safe)]  # each move in turn (some are status moves)
         turns += 1
         try:
             if d.turn(slot, pre) == 'ended':
@@ -148,9 +233,194 @@ def win_battle(g, watch=None):
         print('win_battle: the battle is not over after 120 turns', ' '.join(g.screen_text().split())[:80], flush=True)
 
 
+def raids(g, before_boss, built, items, electric, normal, hard):
+    """The stages whose boss is a boss Pokémon (MirageLoadStageRaid), with RunShape as it was built."""
+    boss_kinds(g, built)
+    lists = stage_bosses(g)
+    plain = const_index('constants/boss_constants.asm', 'BOSS_STAGE_RAID')
+    FIELD_REC, STAT_REC = plain + 1, plain + 2
+    styles = const_index('constants/boss_constants.asm', 'BOSS_BRUTE_1')
+    CATCH = 1 << 5  # wRaidFlags: the Pack is open to pick a ball
+
+    def raid(seed, stage, btype=None, before=None):
+        """The stage's boss from the state before the first boss, up to the battle. Returns the texts before it."""
+        g.load(before_boss)
+        if seed is not None:
+            g.wr('wRunSeed', [seed, 5, 9, 2])
+        g.wr('wRunStage', stage)
+        g.wr('wStageNumber', stage)
+        if btype is not None:
+            g.wr(f'wRunBossTypes+{stage - 1}', btype)
+        if before:
+            before()
+        stops.take(g, 7)
+        text = ''
+        for _ in range(80):
+            if g.in_battle():
+                break
+            text += ' ' + ' '.join(g.screen_text().split())
+            g.press('A', after=30)
+        for _ in range(300):
+            if g.rd('wEnemyMonSpecies') and g.rd('wBossBarsTotal'):
+                break
+            g.frames(4)
+        return text
+
+    def boss():
+        return (to_index(g, 'mon', g.rd('wEnemyMonSpecies')), g.rd('wEnemyMonLevel'), g.rd('wBossID'),
+                g.rd('wBossBarsTotal'), g.rd('wRaidFlags') & 1, g.rd('wBossNoCatch'), g.rd('wBattleMode'))
+
+    def own_ability():
+        return g.rd('wEnemyMonAbility') and g.rd('wEnemyMonAbility') == g.rd('wRunBossAceAbility')
+
+    text = raid(None, 1)
+    t1 = g.rd('wRunBossTypes')
+    first = boss()
+    base = g.rd('wBaseLevel')
+    check("stage 1's boss: a raid against one of its boss type's boss Pokémon, two levels above the party, "
+          'with one extra bar, that can\'t be caught; in the battle it has the ability its spoils give',
+          first[0] in lists.get(t1, ()) and first[1:] == (base + 2, first[2], 1 + hard, 1, 1, 1)
+          and plain <= first[2] <= STAT_REC and 'bars the way' in text and own_ability(),
+          (t1, first, base, lists.get(t1), g.rd('wEnemyMonAbility'), g.rd('wRunBossAceAbility'), text[-80:]))
+    raid(None, 1)
+    check('the same seed gives the same boss Pokémon and the same record', boss() == first, (boss(), first))
+
+    # rank 0's three: its type's item, its field (an Electric boss can have all three), a stat at the break
+    seen, bad = {}, []
+    for seed in range(1, 40):
+        if len(seen) == 3:
+            break
+        raid(seed, 1, electric)
+        b = boss()
+        if b[2] in seen:
+            continue
+        item = g.rd('wEnemyMonItem')
+        seen[b[2]] = (b, item, g.rd('wBattleTerrain'))
+        if b[0] not in lists[electric] or b[2] == plain and (not item or to_index(g, 'item', item) != items[electric]):
+            bad.append((seed, b, item))
+    never = set()
+    for seed in range(1, 16):
+        raid(seed, 1, normal)
+        never.add(boss()[2])
+    check("a rank 0 boss Pokémon has its type's item, its field or a stat raised at the break (all three come up); "
+          'a type without a field never has one',
+          sorted(seen) == [plain, FIELD_REC, STAT_REC] and not bad and never <= {plain, STAT_REC} and len(never) == 2,
+          (seen, bad, never))
+
+    # the stages' kinds and ranks
+    got, bad = {}, []
+    for stage in range(1, 9):
+        raid(3, stage)
+        if stage in loop.STAGE_RAIDS:
+            b, rank = boss(), loop.STAGE_RAIDS[stage]
+            got[stage] = (b[2], b[3])
+            ok = b[4:] == (1, 1, 1) and b[0] in lists[g.rd(f'wRunBossTypes+{stage - 1}')] and own_ability()
+            ok = ok and (plain <= b[2] <= STAT_REC if rank == 0 else
+                         0 <= b[2] - styles < 18 and (b[2] - styles) % 3 == rank - 1 and b[3] >= 1 + hard)
+        else:
+            got[stage] = 'trainer'
+            ok = g.rd('wBattleMode') == 2 and g.rd('wOtherTrainerClass') and not g.rd('wBossNoCatch')
+        if not ok:
+            bad.append((stage, got[stage], boss()))
+    check('each stage has its kind of boss; a boss Pokémon from rank 1 has a raid style at the stage\'s rank',
+          not bad and len(loop.STAGE_RAIDS) >= 1, (got, bad))
+
+    # the boons and pacts at a raid stage
+    def boon(name):
+        n = const_index('game/constants/run_boon_constants.asm', name)
+        return lambda: g.wr(f'wRunBoons+{n // 8}', g.rd(f'wRunBoons+{n // 8}') | 1 << n % 8)
+    two = next((s for s, r in loop.STAGE_RAIDS.items() if r == 2), None)
+    raid(3, two)
+    plain_two = boss()
+    raid(3, two, before=boon('RUNBOON_COLD_FEET'))
+    cold = boss()
+    raid(3, 1, before=boon('RUNBOON_COLD_FEET'))
+    cold_one = boss()
+    raid(3, two, before=boon('RUNPACT_HUBRIS'))
+    hubris = boss()
+    raid(3, 1, before=boon('RUNPACT_HUBRIS'))
+    hubris_one = boss()
+    check('Cold Feet: a boss Pokémon has one bar fewer, never less than one',
+          plain_two[3] >= 2 + hard and cold[3] == plain_two[3] - 1 and cold[2] == plain_two[2]
+          and cold_one[3] == 1 + hard, (plain_two, cold, cold_one))
+    check("Hubris's curse: a boss Pokémon is one rank higher (rank 0: a style at rank 1)",
+          hubris[2] == plain_two[2] + 1 and 0 <= hubris_one[2] - styles < 18 and (hubris_one[2] - styles) % 3 == 0,
+          (plain_two, hubris, hubris_one))
+    raid(3, 1, before=boon('RUNBOON_CALTROPS'))
+    for _ in range(60):
+        if battle_menu(g):
+            break
+        g.press('A', after=20)
+    spikes = g.rd('wSideHazards+1') & 3  # the foe's side's Spikes
+    raid(3, 1)
+    for _ in range(60):
+        if battle_menu(g):
+            break
+        g.press('A', after=20)
+    check("Caltrops lays Spikes on a boss Pokémon's side", spikes == 1 and g.rd('wSideHazards+1') & 3 == 0,
+          (spikes, g.rd('wSideHazards', 2)))
+
+    # won by a lone Pokémon: nothing is caught, then the boss's rewards
+    raid(None, 1)
+    ability = g.rd('wRunBossAceAbility')
+    seen = {'catch': 0}
+
+    flow = {'healed': False, 'pc': False, 'power': False, 'ability': False, 'cleared': False}
+
+    def after(t):
+        """Notes the boss's rewards as they pass (the battle's driver presses on past its end)."""
+        flow['healed'] |= 'healed' in t
+        flow['cleared'] |= 'Stage cleared' in t
+        flow['pc'] |= 'PC first' in t
+        asked = 'Is this OK' in t  # a pick's question: the Power pick's first, then the spoils'
+        if asked and not flow.get('asked'):
+            ids = g.rd('wPickIDs', g.rd('wPickCount'))
+            if not flow['power']:
+                flow['power'] = len(ids) == 3
+            else:
+                flow['ability'] |= ability in ids
+        flow['asked'] = asked
+
+    def watch(gg):
+        seen['catch'] |= gg.rd('wRaidFlags') & CATCH
+        if not gg.in_battle():
+            after(' '.join(gg.screen_text().split()))
+    g.load(before_boss)
+    g.wr('wRunStage', 1)
+    g.wr('wStageNumber', 1)
+    strong(g)
+    g.wr('wOTPartyMon2Exp', [1, 2, 3])  # (as an earlier trainer battle leaves it)
+    stops.take(g, 7)
+    for _ in range(80):
+        if g.in_battle():
+            break
+        g.press('A', after=30)
+    err = win_battle(g, watch)
+    result, count = g.rd('wBattleResult') & 0xf, g.rd('wPartyCount')
+    for _ in range(120):
+        t = ' '.join(g.screen_text().split())
+        if loop.at_menu(g) or not g.rd('wRunFlags') & 1:
+            break
+        after(t)
+        if 'PC first' in t:
+            g.press('B', after=90)
+        elif 'Stop learning' in t or 'stop learning' in t:
+            g.press('B', after=60)
+        else:
+            g.press('A', after=60)
+    check('a lone Pokémon can fight the raid (after a trainer battle too); once it is won no ball is asked for and nothing joins',
+          err is None and result == 0 and count == 1 and not seen['catch'], (err, result, count, seen))
+    flow.pop('asked', None)
+    check("after a boss Pokémon: healed, the PC, the Power pick, the spoils with the boss's ability, the next stage",
+          all(flow.values()) and ability and g.rd('wRunStage') == 2 and loop.at_menu(g),
+          (flow, ability, g.rd('wRunStage')))
+    boss_kinds(g)
+
+
 def main():
     g = H(ROM, None, SYM)
     g.load(STATE)
+    built = boss_kinds(g)  # every stage's boss a trainer, for the checks of Mew's illusions
     loop.start_run(g, classic=True)
     loop.to_menu(g)
 
@@ -176,8 +446,9 @@ def main():
         g.press('A', after=30)
     cls, tid = g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID')
     team = ot_party(g)
-    check('stage 1 boss: one of the boss type\'s, team of 4 at level 11, the ace last at 12',
-          (cls, tid) in s[t1] and [m[1] for m in team] == [11, 11, 11, 12],
+    lv1 = loop.START_LEVEL + 1  # (the boss is the stage's last column: the level steps up to it)
+    check('stage 1 boss: one of the boss type\'s, team of 4 a level up, the ace last one more',
+          (cls, tid) in s[t1] and [m[1] for m in team] == [lv1, lv1, lv1, lv1 + 1],
           (t1, cls, tid, s.get(t1), team))
     now = 'bosses_now.state'
     g.save(now)
@@ -325,7 +596,7 @@ def main():
     g.load(now)
     exp = g.rd('wPartyMon1Exp', 3)
     win_battle(g)
-    check('no EXP from a battle in a run', g.rd('wPartyMon1Exp', 3) == exp and g.rd('wPartyMon1Level') == 10, g.rd('wPartyMon1Exp', 3))
+    check('no EXP from a battle in a run', g.rd('wPartyMon1Exp', 3) == exp and g.rd('wPartyMon1Level') == loop.START_LEVEL, g.rd('wPartyMon1Exp', 3))
     healed = pc = False
     reloaded = None
     for _ in range(60):
@@ -390,20 +661,23 @@ def main():
     sp = to_index(g, 'mon', g.rd('wPartySpecies'))
     lv = g.rd('wPartyMon1Level')
     moves = move_indexes(g)
-    want = {const_index('constants/move_constants.asm', m) for m in ('SCARY_FACE', 'FLAME_CHARGE')}
-    check('stage 2: raised to 18 and evolved into Charmeleon', lv == 18 and sp == species_index('CHARMELEON'),
+    want = {const_index('constants/move_constants.asm', m) for m in ('FIRE_FANG', 'FIRE_SPIN')}
+    check("stage 2: raised to its level and evolved into Charmeleon", lv == loop.STAGE_LEVELS[1] and sp == species_index('CHARMELEON'),
           (lv, sp))
     flags = g.rd('wPartyMon1Flags')
-    check('the level 11-18 moves are left for the Moves list: the moves kept, the Pokémon marked',
+    check("the moves of the levels crossed are left for the Moves list: the moves kept, the Pokémon marked",
           (not want & moves or len(old_moves) < 4) and old_moves <= moves and flags & 1 << 6,  # (a free slot is filled)
           (old_moves, moves, want, flags))
 
     check('neither the stage-up nor the evolution asks about a move', not asked)
     check("the stage-up's move texts can be read (the text palettes aren't blank)", readable, readable)
 
+    raids(g, before_boss, built, items, electric, list(s)[0], hard)
+
     # the Champion (outside a run: wStageNumber set to the Champion stage)
     g = H(ROM, None, SYM)
     g.load(STATE)
+    boss_kinds(g)
     g.wr('wStageNumber', 9)
     g.wr('wRunChampion', 2)
     g.wr('wBaseLevel', 68)  # the party's level, as the node map sets it
