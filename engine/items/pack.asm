@@ -491,8 +491,17 @@ BattlePack:
 	ld hl, wOptions
 	set NO_TEXT_SCROLL, [hl]
 	call InitPackBuffers
-	; Medicine, or Balls again if the Pack was last left from there in this battle
-	; (after a ball that didn't catch): its cursor is still on that ball
+	; Balls against a wild Pokémon that isn't a boss, or if the Pack was last left from
+	; there in this battle (after a ball that didn't catch: its cursor is still on that
+	; ball); else Medicine
+	ld a, [wBattleMode]
+	cp WILD_BATTLE
+	jr nz, .last_pocket
+	ld a, [wBossID]
+	and a
+	ld a, BALL_POCKET
+	jr z, .got_pocket
+.last_pocket
 	ld a, [wCurPocket]
 	cp BALL_POCKET
 	jr z, .got_pocket

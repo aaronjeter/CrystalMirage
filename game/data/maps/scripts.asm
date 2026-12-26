@@ -132,6 +132,7 @@ INCLUDE "game/maps/mirage/stops/StopRuinsB.asm"
 INCLUDE "game/maps/mirage/stops/StopPeakA.asm"
 INCLUDE "game/maps/mirage/stops/StopPeakB.asm"
 INCLUDE "game/maps/mirage/stops/StopCenter.asm"
+INCLUDE "game/maps/mirage/stops/StopBoss.asm"
 
 ENDSECTION
 

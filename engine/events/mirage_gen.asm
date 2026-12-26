@@ -70,7 +70,6 @@ _MirageGenerateStage:
 	call Gen_Pact
 	call Gen_Stage1Wild
 	call Gen_Sides
-	call Gen_CenterBeforeBoss
 	call Gen_OneCenterPerLane
 	call Gen_ItemOnEveryRoute
 .boss
@@ -451,49 +450,6 @@ Gen_Sides:
 	call Gen_EdgeAddrED
 	inc e
 	set GEN_SIDE_SLOT, [hl]
-	ret
-
-Gen_CenterBeforeBoss:
-; Every node of column 2 links to a Center in column 3: if none of its lanes there is
-; one, a random one becomes a Center.
-	ld e, 2
-	ld d, 0
-.slot
-	call Gen_NodeAddrED
-	ld a, [hl]
-	and a
-	jr z, .next
-	call Gen_EdgeAddrED
-	ld a, [hl]
-	and %111
-	ld c, a ; its lanes in column 3
-	ld b, 0
-.check
-	ld a, c
-	call Gen_TestBit
-	jr z, .check_next
-	ld a, 3 * 4
-	add b
-	call Gen_NodeAddr
-	ld a, [hl]
-	and $f0
-	cp NODE_CENTER << 4
-	jr z, .next
-.check_next
-	inc b
-	ld a, b
-	cp 3
-	jr nz, .check
-	ld a, c
-	call Gen_PickBit
-	add 3 * 4
-	call Gen_NodeAddr
-	ld [hl], NODE_CENTER << 4
-.next
-	inc d
-	ld a, d
-	cp 4
-	jr nz, .slot
 	ret
 
 Gen_OneCenterPerLane:

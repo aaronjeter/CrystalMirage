@@ -220,6 +220,7 @@ SpecialsPointers::
 	add_special MirageOfferStarters
 	add_special MirageItemPick
 	add_special MiragePokemonPick
+	add_special MirageBossStopSetup
 	add_special MirageOfferTwin
 	add_special MirageUseSkipTicket
 	add_special MirageLoadBoss

@@ -151,6 +151,10 @@ SECTION "Map Blocks LZ 5", ROMX
 	DEF StopCenter_BLOCKS_LZ EQU 1
 	INCBIN "game/maps/mirage/stops/StopCenter.ablk.lz"
 
+	StopBoss_Blocks:
+	DEF StopBoss_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopBoss.ablk.lz"
+
 SECTION "Map Blocks LZ 6", ROMX
 ; maps with LZ-compressed blocks (see MAP_BLOCKS_LZ): each label needs its DEF <Map>_BLOCKS_LZ line
 

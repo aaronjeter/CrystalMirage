@@ -30,6 +30,14 @@ MirageStopMaps:
 MirageCenterStop:
 	stop_map STOP_CENTER, 3, 6
 
+MirageBossStops:
+; each stage's boss room (the Champion's last)
+	table_width 4
+rept NUM_RUN_STAGES
+	stop_map STOP_BOSS, 3, 6
+endr
+	assert_table_length NUM_RUN_STAGES
+
 MACRO stop_trainers
 ; two trainer classes and their overworld sprites; each class has parties
 ; STOP_<class>_2 to _4 (2-4 Pokémon)

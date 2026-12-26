@@ -19,14 +19,14 @@ ENDM
 RunShape::
 	table_width RUN_STAGE_LENGTH
 	;         lvl lanes  wild trn item evt ctr  items       boss        team sides  boss kind         rank
-	run_stage RUN_START_LEVEL, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    0 ; 1
-	run_stage 26, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    1 ; 2
-	run_stage 32, 2, 3,  30, 30, 20, 10, 10,  BAND_EARLY, TIER_EARLY, 4,   1, 2,  RUN_BOSS_TRAINER, 0 ; 3
-	run_stage 38, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 4
-	run_stage 44, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 5
-	run_stage 50, 2, 3,  30, 30, 20, 10, 10,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_TRAINER, 0 ; 6
-	run_stage 56, 2, 3,  30, 30, 20, 10, 10,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 7
-	run_stage 62, 2, 3,  30, 30, 20, 10, 10,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 8
+	run_stage RUN_START_LEVEL, 2, 3,  30, 30, 30, 10,  0,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    0 ; 1
+	run_stage 26, 2, 3,  30, 30, 30, 10,  0,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    1 ; 2
+	run_stage 32, 2, 3,  30, 30, 30, 10,  0,  BAND_EARLY, TIER_EARLY, 4,   1, 2,  RUN_BOSS_TRAINER, 0 ; 3
+	run_stage 38, 2, 3,  30, 30, 30, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 4
+	run_stage 44, 2, 3,  30, 30, 30, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 5
+	run_stage 50, 2, 3,  30, 30, 30, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_TRAINER, 0 ; 6
+	run_stage 56, 2, 3,  30, 30, 30, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 7
+	run_stage 62, 2, 3,  30, 30, 30, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 8
 	run_stage 68, 0, 0,   0,  0,  0,  0,  0,  BAND_LATE,  TIER_CHAMP, 6,   0, 0,  RUN_BOSS_TRAINER, 0 ; the Champion
 	assert_table_length NUM_RUN_STAGES
 

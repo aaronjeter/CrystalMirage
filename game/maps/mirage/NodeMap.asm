@@ -42,7 +42,6 @@ NodeMapScreenScript:
 	ifequal 0, .GiveUp
 	ifequal RUNMENU_INFO, .Info
 	ifequal RUNMENU_SKIP, .Skip
-	ifequal NODE_BOSS, .Boss
 	ifequal NODE_WILD_BOSS, .WildBoss
 	ifequal NODE_ITEM, .Item
 	ifequal NODE_PICK, .Pick
@@ -97,84 +96,8 @@ NodeMapScreenScript:
 	setevent EVENT_RUN_CHECKPOINT_PENDING
 	sjump .Arrive
 
-.BossRaid:
-	opentext
-	writetext NodeMapBossRaidText
-	waitbutton
-	closetext
-	startbattle
-	reloadmapafterbattle
-	sjump .BossWon
-
 .Info:
 	special MirageRunPage
-	end
-
-.Boss:
-; the stage's boss (MirageLoadBoss, which names it): one of Mew's illusions, or a boss
-; Pokémon, a raid; then a heal, the PC and a Power pick one band on
-	special MirageLoadBoss
-	iftrue .BossRaid
-	opentext
-	writetext NodeMapBossText
-	waitbutton
-	closetext
-	winlosstext NodeMapBossWinText, 0
-	startbattle
-	reloadmapafterbattle
-.BossWon:
-	special HealParty
-	opentext
-	writetext NodeMapBossHealText
-	waitbutton
-	writetext NodeMapPCText
-	yesorno
-	iffalse .NoPC
-	special PokemonCenterPC
-.NoPC:
-	closetext
-	setval 2
-	special MirageItemPick
-	farscall MiragePickGotScript
-	special MirageUndyingReturn
-	iffalse .NoneBack
-	opentext
-	writetext NodeMapUndyingText
-	waitbutton
-	closetext
-.NoneBack:
-	setval 0
-	special MirageSpoilsPick
-	iffalse .NoSpoils
-	farscall MiragePickGotScript
-	special MirageMoreSpoils
-	iffalse .NoSpoils
-	setval 1
-	special MirageSpoilsPick
-	iffalse .NoSpoils
-	farscall MiragePickGotScript
-.NoSpoils:
-	opentext
-	special MirageStageCleared
-	iftrue .Won
-	writetext NodeMapStageClearedText
-	waitbutton
-	special MirageSlotOpened
-	iffalse .NoSlot
-	writetext NodeMapSlotText
-	waitbutton
-.NoSlot:
-	closetext
-	setevent EVENT_RUN_CHECKPOINT_PENDING
-	end
-
-.Won:
-	writetext NodeMapRunWonText
-	waitbutton
-	closetext
-	special MirageRunWon
-	setevent EVENT_RUN_CHECKPOINT_PENDING
-	warp HUB_SHORE, 10, 9
 	end
 
 .GiveUp:
@@ -193,12 +116,6 @@ NodeMapScreenScript:
 .Stay:
 	closetext
 	end
-
-NodeMapUndyingText:
-	text "Celebi's pact:"
-	line "the fallen are"
-	cont "back with you!"
-	done
 
 NodeMapBattleLeftText:
 	text "Celebi: You left"
@@ -231,13 +148,6 @@ NodeMapInfoText:
 	text ""
 	done
 
-NodeMapBossText:
-	text "Mew's illusion:"
-	line "@"
-	text_ram wStringBuffer3
-	text "!"
-	done
-
 NodeMapWildBossText:
 	text "A wild @"
 	text_ram wStringBuffer3
@@ -247,53 +157,6 @@ NodeMapWildBossText:
 	para "Your first three"
 	line "#mon face it"
 	cont "together."
-	done
-
-NodeMapBossRaidText:
-	text "A huge @"
-	text_ram wStringBuffer3
-	text ""
-	line "bars the way!"
-
-	para "Your first three"
-	line "#mon face it"
-	cont "together."
-	done
-
-NodeMapBossWinText:
-	text "You're strong!"
-	line "Go on, then."
-	done
-
-NodeMapBossHealText:
-	text "Your #mon are"
-	line "fully healed!"
-	done
-
-NodeMapPCText:
-	text "Use the PC first?"
-	done
-
-NodeMapStageClearedText:
-	text "Stage cleared!"
-	line "The island shifts…"
-	done
-
-NodeMapSlotText:
-	text "Your #mon can"
-	line "now have a"
-	cont "@"
-	text_ram wStringBuffer3
-	text "!"
-	done
-
-NodeMapRunWonText:
-	text "You beat the"
-	line "Champion!"
-
-	para "The run is won!"
-	line "Celebi brings you"
-	cont "back to the shore."
 	done
 
 NodeMapGiveUpText:

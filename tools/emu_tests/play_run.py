@@ -174,7 +174,8 @@ def play(seed):
         trail.append(KINDS[kind] + (f'({("rec","evo","pow","util","mov","charm","abil","cache")[param]})' if kind == 3 else ''))
         if VERBOSE: print('   ', clock[0], trail[-1], flat(g)[:60], flush=True)
         g.press('A', after=60)
-        if kind in (6, 7): continue  # a battle on the node map: advance plays it
+        if kind == 7: g.frames(300); loop.talk_to_boss(g)  # its room: on to the boss
+        if kind in (6, 7): continue  # a battle: advance plays it
         if kind in (3, 9):  # its pick, on the node map
             incompatible[0], taught[0] = 0, True
             advance(g, lambda x: picks.pick_shown(x) and x.rd('wPickCount') or loop.at_menu(x), 20)

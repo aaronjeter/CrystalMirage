@@ -171,6 +171,21 @@ def copies(g, n):
     g.wr('wPartyCount', count + n)
 
 
+BOSS_ROOM = 22  # STOP_BOSS
+
+
+def talk_to_boss(g):
+    """In a stage's boss room, nothing running: the boss's script, as if it were talked to."""
+    for _ in range(40):
+        if g.rd('wMapNumber') == BOSS_ROOM and not g.rd('wScriptRunning'):
+            break
+        g.frames(15)
+    if g.rd('wMapNumber') == BOSS_ROOM and not g.rd('wScriptRunning') and not g.in_battle():
+        g.wr('hLastTalked', 1)
+        farsjump(g, 'StopBossScript')
+        g.frames(150)  # (its first text is up)
+
+
 def farsjump(g, label):
     b, a = g.sym[label]
     g.run_script(f'\tdb $04, {b}\n\tdw {a}\n')
@@ -211,6 +226,7 @@ def boss_fight(g):
     """A stage's boss, one of Mew's illusions or a boss Pokémon: won (test_run_bosses.win_battle, with
     a party of 999 in every stat), the PC declined."""
     import test_run_bosses
+    talk_to_boss(g)
     test_run_bosses.strong(g)
     for _ in range(80):
         if g.in_battle():
@@ -226,12 +242,12 @@ def boss_fight(g):
             g.press('B', after=30)  # out of the party menu, then Yes once the question is up
             for _ in range(40):
                 if 'Leave the ability' in g.screen_text():
+                    g.frames(30)
+                    g.press('A', after=90)
                     break
                 g.frames(10)
-            g.frames(30)
-            g.press('A', after=90)
             has = False
-        elif ' has ' in ' '.join(t.split()) and 'Leave the ability' not in t:
+        elif ' has ' in ' '.join(t.split()) and ' has been ' not in ' '.join(t.split()) and 'Leave the ability' not in t:
             has = True
             g.press('A', after=90)
         elif 'PC first' in t or 'Stop learning' in t or 'stop learning' in t:

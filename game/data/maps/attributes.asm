@@ -127,3 +127,4 @@ ENDM
 	map_attributes StopPeakA, STOP_PEAK_A, $16, 0
 	map_attributes StopPeakB, STOP_PEAK_B, $16, 0
 	map_attributes StopCenter, STOP_CENTER, $00, 0
+	map_attributes StopBoss, STOP_BOSS, $00, 0

@@ -168,6 +168,9 @@ def take(g, kind, param=0):
     g.wr(f'wStageNodes+{i}', kind << 4 | param)
     g.press('A', after=300)
     g.frames(120)
+    if kind == 7:  # the boss room: on to the boss
+        import test_run_loop
+        test_run_loop.talk_to_boss(g)
     return i
 
 
@@ -305,6 +308,9 @@ def win_double(g):
     g.frames(120)
 
 
+POCKET_PRESSES = [0]  # the pocket changes throw_trial_ball needed to reach the Trial Ball
+
+
 def throw_trial_ball(g):
     for _ in range(80):
         if battle_menu(g):
@@ -313,10 +319,12 @@ def throw_trial_ball(g):
     g.frames(20)
     g.press('D', hold=3, after=20)
     g.press('A', after=60)
+    POCKET_PRESSES[0] = 0  # (against a wild Pokemon the Pack opens on the Balls)
     for _ in range(8):
         if 'Trial' in g.screen_text():
             break
         g.press('R', after=40)
+        POCKET_PRESSES[0] += 1
     g.press('A', after=40)
     g.press('A', after=60)
     t = ''
@@ -423,6 +431,7 @@ def main():
             break
         g.frames(10)
     throw_trial_ball(g)
+    check('against a wild Pokemon the Pack opens on the Balls pocket', POCKET_PRESSES[0] == 0, POCKET_PRESSES[0])
     g.frames(200)
     check('the Trial Ball catches at full HP and isn\'t used up',
           g.rd('wPartyCount') == 2 and balls(g).get(TRIAL_BALL_LOW) == 1 and stop_state(g) & STOP_CAUGHT,

@@ -260,8 +260,8 @@ def raids(g, before_boss, built, items, electric, normal, hard):
                 break
             text += ' ' + ' '.join(g.screen_text().split())
             g.press('A', after=30)
-        for _ in range(300):
-            if g.rd('wEnemyMonSpecies') and g.rd('wBossBarsTotal'):
+        for _ in range(400):
+            if g.rd('wEnemyMonSpecies') and g.rd('wBossBarsTotal') and (g.rd('wRaidFlags') & 1 or battle_menu(g)):
                 break
             g.frames(4)
         return text
@@ -666,7 +666,7 @@ def main():
           (lv, sp))
     flags = g.rd('wPartyMon1Flags')
     check("the moves of the levels crossed are left for the Moves list: the moves kept, the Pokémon marked",
-          (not want & moves or len(old_moves) < 4) and old_moves <= moves and flags & 1 << 6,  # (a free slot is filled)
+          (not (want - old_moves) & moves or len(old_moves) < 4) and old_moves <= moves and flags & 1 << 6,  # (a free slot is filled)
           (old_moves, moves, want, flags))
 
     check('neither the stage-up nor the evolution asks about a move', not asked)

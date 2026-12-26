@@ -57,6 +57,7 @@ ENDM
 	map_const STOP_PEAK_A,                                   10,  9 ; 19
 	map_const STOP_PEAK_B,                                   10,  9 ; 20
 	map_const STOP_CENTER,                                    5,  4 ; 21
+	map_const STOP_BOSS,                                      5,  4 ; 22
 	endgroup
 
 DEF NUM_MAP_GROUPS EQU const_value ; 1

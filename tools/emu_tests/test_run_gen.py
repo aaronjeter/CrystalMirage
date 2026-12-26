@@ -6,7 +6,7 @@ RNG draws), so the game's maps can be checked byte for byte. The test:
     for SAMPLE seeds x 9 stages;
   - every rule (roguelike-m2.md §3) on the game's maps and on the model's for
     SEEDS seeds x 9 stages: the shape, the edges (reachable, 1-2 out, neighbouring lanes,
-    no crossings), stage 1's Pokemon pick and wild columns, a Center after every column-2 node, one
+    no crossings), stage 1's Pokemon pick and wild columns, one
     Center per lane, an item pick on every route, the side nodes, one pact per run in
     its stage, no Ability theme in stage 1, the Champion's stage;
   - and prints the node mix.
@@ -144,12 +144,6 @@ def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
             edges[c * 4 + 3] = 2 if c == 3 else 1 << max(lanes(c + 1))
             edges[(c - 1) * 4 + max(lanes(c - 1))] |= 8
     mark()
-    for s in range(4):
-        i = 8 + s
-        if nodes[i]:
-            ls = [t for t in range(3) if edges[i] >> t & 1]
-            if not any(nodes[12 + t] >> 4 == CENTER for t in ls):
-                nodes[12 + ls[r.range(len(ls))]] = CENTER << 4
     for s in range(3):
         kept = False
         for c in (3, 2, 1, 0):
@@ -267,10 +261,6 @@ def rule_errors(nodes, edges, stage, row):
                 err.append(f'node {i} unreachable')
     if stage == 1 and any(typ[i] != (PICK if i < 4 else WILD) for i in range(8) if nodes[i]):
         err.append("stage 1's first column not all Pokemon picks, or its second not all wild")
-    for s in range(4):
-        i = 8 + s
-        if nodes[i] and not any(edges[i] >> t & 1 and typ[12 + t] == CENTER for t in range(3)):
-            err.append(f'column 2 node {i} has no Center after it')
     for s in range(3):
         if sum(typ[c * 4 + s] == CENTER for c in range(4)) > 1:
             err.append(f'lane {s} has two Centers')

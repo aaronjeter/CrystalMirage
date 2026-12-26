@@ -4,7 +4,8 @@
 
 MirageEnterStop::
 ; special: warps to the stop of the node just taken: the shared Center for a Center,
-; else one of the stage theme's two stop maps, picked from the seed (RUN_STREAM_NODE,
+; the stage's boss room (MirageBossStops) for the boss, else one of the stage theme's two
+; stop maps, picked from the seed (RUN_STREAM_NODE,
 ; keyed by the stage and the node; extra 1), so a node always leads to the same map.
 	ld hl, wStopState
 	xor a
@@ -15,6 +16,18 @@ MirageEnterStop::
 	ld hl, MirageCenterStop
 	cp NODE_CENTER
 	jr z, .warp
+	cp NODE_BOSS
+	jr nz, .stop
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	dec a
+	add a
+	add a
+	ld hl, MirageBossStops
+	call Gen_AddAToHL
+	jr .warp
+
+.stop
 	push de
 	call Mirage_StageTheme
 	add a
@@ -52,6 +65,23 @@ MirageEnterStop::
 	ldh [hMapEntryMethod], a
 	ld a, MAPSTATUS_ENTER
 	jmp LoadMapStatus
+
+MirageBossStopSetup::
+; special (the boss room's objects callback): the boss's sprite: a monster for a boss
+; Pokémon, Lance for the Champion, else a trainer.
+	call Mirage_StageRaidRank
+	ld b, SPRITE_MONSTER
+	jr c, .got_sprite
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	cp CHAMPION_STAGE
+	ld b, SPRITE_LANCE
+	jr z, .got_sprite
+	ld b, SPRITE_COOLTRAINER_M
+.got_sprite
+	ld a, b
+	ld [wVariableSprites + SPRITE_STOP_NPC - SPRITE_VARS], a
+	ret
 
 MirageStopSetup::
 ; special (a stop map's objects callback): shows the objects the node needs: a trainer
