@@ -259,6 +259,7 @@ Mirage_NodeNameRevealed:
 	dw .WildBoss ; NODE_WILD_BOSS
 	dw .Boss     ; NODE_BOSS
 	dw .Hidden   ; NODE_PACT
+	dw .Pick     ; NODE_PICK
 	assert_table_length NUM_NODE_TYPES
 
 .ItemThemeNames:
@@ -290,6 +291,7 @@ Mirage_NodeNameRevealed:
 .Boss:      db "Boss@"
 .Champion:  db "Champion@"
 .Pact:      db "Pact@"
+.Pick:      db "#mon@"
 .Recovery:  db "Recovery@"
 .Evolution: db "Evolution@"
 .Power:     db "Power@"

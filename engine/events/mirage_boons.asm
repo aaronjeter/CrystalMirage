@@ -965,9 +965,9 @@ PlacePactTexts:
 	ld de, wStringBuffer1
 .copy
 	ld a, [hli]
-	cp "<NEXT>"
+	cp '<NEXT>'
 	jr nz, .got_char
-	ld a, "<LF>"
+	ld a, '<LF>'
 .got_char
 	ld [de], a
 	inc de
@@ -1421,3 +1421,101 @@ MirageDoppelganger::
 	ld bc, MON_NAME_LENGTH
 	rst CopyBytes
 	ret
+
+; ---- Pokémon picks
+
+MirageOfferTwin::
+; special: the Twin Start boon's second starter: the first pick's offers again on the
+; pick-one screen (no cancel), without the starter the run began with (wRunStarters; a
+; favourite may be none of them).
+; out: wScriptVar = the chosen 8-bit species ID
+	xor a
+	farcall MirageOfferStarters.Draw
+	ld hl, wRunStarters
+	farcall Mirage_ReadRun
+	dec a
+	ld e, a ; the entry taken
+	ld a, PICK_MONS
+	ld [wPickMode], a
+	lb bc, 0, 0 ; the offer, the option
+.option
+	ld hl, wStringBuffer1
+	ld a, b
+	call Boons_AddAToHL
+	ld a, [hl]
+	cp e
+	jr z, .next
+	push bc
+	push de
+	farcall MirageStarterEvolvedID
+	pop de
+	pop bc
+	push bc
+	push de
+	ld d, a
+	ld e, RUN_START_LEVEL
+	farcall Pick_SetOption
+	pop de
+	pop bc
+	inc c
+.next
+	inc b
+	ld a, b
+	cp STARTER_OFFERS
+	jr nz, .option
+	ld a, c
+	ld [wPickCount], a
+	ld a, PICK_NO_CANCEL | PICK_RETURN_ID
+	ld [wPickFlags], a
+	farjp PickOneShow
+
+DEF MON_PICK_OFFERS EQU 3
+DEF MON_PICK_TRIES EQU 16 ; draws for a species not offered yet
+
+MiragePokemonPick::
+; special: a Pokémon pick node: MON_PICK_OFFERS Pokémon of the stage theme's wild pool
+; on the pick-one screen (no cancel), each drawn as a wild stop's (MirageWildSpawnMon:
+; its rarity by the stage's band, evolved to fit the party's level) and no species twice.
+; out: wScriptVar = the chosen 8-bit species ID
+	ld a, PICK_MONS
+	ld [wPickMode], a
+	ld a, MON_PICK_OFFERS
+	ld [wPickCount], a
+	ld c, 0
+.option
+	ld b, MON_PICK_TRIES
+.draw
+	push bc
+	farcall MirageWildSpawnMon.run
+	pop bc
+	; offered already?
+	ld hl, wStringBuffer1
+	ld a, [wTempWildMonSpecies]
+	ld d, a
+	ld e, c
+	inc e
+.offered
+	dec e
+	jr z, .new
+	ld a, [hli]
+	cp d
+	jr nz, .offered
+	dec b
+	jr nz, .draw
+.new
+	ld hl, wStringBuffer1
+	ld a, c
+	call Boons_AddAToHL
+	ld [hl], d
+	ld a, [wBaseLevel]
+	ld e, a
+	push bc
+	farcall Pick_SetOption
+	pop bc
+	inc c
+	ld a, c
+	cp MON_PICK_OFFERS
+	jr nz, .option
+	ld a, PICK_NO_CANCEL | PICK_RETURN_ID
+	ld [wPickFlags], a
+	farjp PickOneShow

@@ -133,8 +133,8 @@ def node_level(g):
 
 
 def start_run(g, classic, alone=True):
-    """Starts a run from Celebi, taking the first of each starter pick. alone: only the first
-    starter is kept."""
+    """Starts a run from Celebi, taking the first starter offered. alone=False: a party of four
+    (three copies of the starter are added)."""
     g.run_script('TestScript:\n\twarp HUB_SHORE, 10, 7\n\tend\n')
     g.frames(200)
     g.press('U', hold=3, after=30)
@@ -151,8 +151,24 @@ def start_run(g, classic, alone=True):
         else:
             g.press('A', after=90)
     g.frames(200)
-    if alone:
-        lone(g)
+    if not alone:
+        copies(g, 3)
+
+
+def copies(g, n):
+    """Adds n copies of the first party Pokemon to the party."""
+    count = g.rd('wPartyCount')
+    size = g.sym['wPartyMon2'][1] - g.sym['wPartyMon1'][1]
+    name = (g.sym['wPartyMonNicknames'][1] - g.sym['wPartyMonOTs'][1]) // 6
+    nlen = (g.sym['wPartyMonNicknamesEnd'][1] - g.sym['wPartyMonNicknames'][1]) // 6
+    mon, ot, nick = g.rd('wPartyMon1', size), g.rd('wPartyMonOTs', name), g.rd('wPartyMonNicknames', nlen)
+    for i in range(count, count + n):
+        g.wr(f'wPartyMon1+{i * size}', mon)
+        g.wr(f'wPartyMonOTs+{i * name}', ot)
+        g.wr(f'wPartyMonNicknames+{i * nlen}', nick)
+        g.wr(f'wPartySpecies+{i}', g.rd('wPartySpecies'))
+    g.wr(f'wPartySpecies+{count + n}', 0xff)
+    g.wr('wPartyCount', count + n)
 
 
 def farsjump(g, label):
@@ -207,7 +223,14 @@ def boss_fight(g):
         if at_menu(g) or where(g) == HUB:
             return
         if has and 'Leave the ability' not in t:  # the spoils' ability: the lone Pokémon has it already
-            g.press('B', after=90)
+            g.press('B', after=30)  # out of the party menu, then Yes once the question is up
+            for _ in range(40):
+                if 'Leave the ability' in g.screen_text():
+                    break
+                g.frames(10)
+            g.frames(30)
+            g.press('A', after=90)
+            has = False
         elif ' has ' in ' '.join(t.split()) and 'Leave the ability' not in t:
             has = True
             g.press('A', after=90)
@@ -234,9 +257,9 @@ def boot_continue(path):
 def main():
     g = H(ROM, None, SYM)
     g.load(STATE)
-    start_run(g, classic=True, alone=False)
-    check('classic run started on the node map with the four starters',
-          where(g) == NODE_MAP and g.rd('wRunFlags') == RUN_ACTIVE | RUN_CLASSIC and g.rd('wPartyCount') == 4,
+    start_run(g, classic=True)
+    check('classic run started on the node map with one starter',
+          where(g) == NODE_MAP and g.rd('wRunFlags') == RUN_ACTIVE | RUN_CLASSIC and g.rd('wPartyCount') == 1,
           (where(g), g.rd('wRunFlags'), g.rd('wPartyCount')))
     lone(g)
     types = g.rd('wRunBossTypes', 8)

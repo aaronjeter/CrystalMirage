@@ -39,8 +39,8 @@ MID_A_TILE, MID_B_TILE = 0x58, 0x5c  # + the routes through: MID_DOWN, MID_UP
 MID_DOWN, MID_UP = 1, 2
 BLANK = 0x7f
 PAL_TEXT, PAL_OPEN, PAL_DIM, PAL_TRAIL, PAL_CURSOR, PAL_BOSS = 7, 1, 2, 3, 4, 5
-ICON_HIDDEN, ICON_CENTER, ICON_WILD_BOSS, ICON_BOSS, ICON_CHAMPION = 10, 11, 12, 13, 14
-NODE_WILD, NODE_TRAINER, NODE_ITEM, NODE_EVENT, NODE_CENTER, NODE_WILD_BOSS, NODE_BOSS, NODE_PACT = range(1, 9)
+ICON_HIDDEN, ICON_CENTER, ICON_WILD_BOSS, ICON_BOSS, ICON_CHAMPION, ICON_PICK = 10, 11, 12, 13, 14, 15
+NODE_WILD, NODE_TRAINER, NODE_ITEM, NODE_EVENT, NODE_CENTER, NODE_WILD_BOSS, NODE_BOSS, NODE_PACT, NODE_PICK = range(1, 10)
 
 
 def row_of(slot):
@@ -64,7 +64,7 @@ def icon_of(byte, stage):
         return 2 + param
     return {NODE_WILD: 0, NODE_TRAINER: 1, NODE_EVENT: ICON_HIDDEN, NODE_CENTER: ICON_CENTER,
             NODE_WILD_BOSS: ICON_WILD_BOSS, NODE_BOSS: ICON_CHAMPION if stage == 9 else ICON_BOSS,
-            NODE_PACT: ICON_HIDDEN}[kind]
+            NODE_PACT: ICON_HIDDEN, NODE_PICK: ICON_PICK}[kind]
 
 
 def edge_list(nodes, edges):
@@ -230,7 +230,7 @@ def main():
     lv = g.rd('wPartyMon1Level')
     t = info(g)
     check('the info box: the node\'s name, the party\'s level now and after it',
-          t[0] == 'Wild Pok mon' and t[3] == f'Party: Lv{lv} to {lv + 1}', t)
+          t[0] == 'Pok mon' and t[1] == 'Pick 1 of 3 to' and t[3] == f'Party: Lv{lv} to {lv + 1}', t)  # (stage 1's first column)
     g.press('R', after=30)
     col1 = cursor(g)
     g.press('A', after=60)

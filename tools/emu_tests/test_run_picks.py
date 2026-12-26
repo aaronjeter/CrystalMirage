@@ -26,7 +26,7 @@ import test_run_stops as stops
 from test_run_stops import asm, check, rom_at, rom_word, word_at, RAW, take, shown, fight, farsjump
 
 ROM, SYM, STATE = sys.argv[1:4]
-NODE_TRAINER, NODE_ITEM, NODE_EVENT = 2, 3, 4
+NODE_TRAINER, NODE_ITEM, NODE_EVENT, NODE_PICK = 2, 3, 4, 9
 THEME_RECOVERY, THEME_EVOLUTION, THEME_POWER, THEME_UTILITY, THEME_MOVES, THEME_TRICKSTER = 0, 1, 2, 3, 4, 7
 POOL_OF_THEME = {THEME_RECOVERY: 0, THEME_POWER: 1, THEME_UTILITY: 2}
 POOL_EVOLUTION, POOL_TRICKSTER = 3, 4
@@ -138,32 +138,25 @@ def main():
     # the starter
     table = starters(g)
     start_to_pick(g)
-    offers, chosen = [], []
-    for r in range(4):
-        for _ in range(30):  # the last one received, no nickname, the next pick
-            if pick_shown(g) and g.rd('wPartyCount') == r and indexes(g, 'mon') not in offers:
-                break
-            g.press('B', after=60)
-        g.frames(60)
-        offers.append(indexes(g, 'mon'))
-        choose(g, 1)
-        chosen.append(offers[-1][1] if len(offers[-1]) > 1 else None)
-    types = [[table.get(s) for s in o] for o in offers]
-    check('Celebi offers 3 starters from the table (as a run gives them: evolved to fit), of 3 different types, four times',
-          all(len(o) == 3 and None not in t and len(set(t)) == 3 for o, t in zip(offers, types)), (offers, types))
-    check('no starter is offered twice, and none of a type chosen before',
-          len({s for o in offers for s in o}) == 12
-          and all(table.get(chosen[k]) not in types[r] for r in range(4) for k in range(r)), (offers, types, chosen))
+    for _ in range(30):
+        if pick_shown(g):
+            break
+        g.press('B', after=60)
+    g.frames(60)
+    offer1 = indexes(g, 'mon')
+    types = [table.get(s) for s in offer1]
+    choose(g, 1)
+    check('Celebi offers 3 starters from the table (as a run gives them: evolved to fit), of 3 different types',
+          len(offer1) == 3 and None not in types and len(set(types)) == 3, (offer1, types))
     for _ in range(80):
         if loop.where(g) == stops.NODE_MAP:
             break
         g.press('B', after=60)
     loop.to_menu(g)
-    party = [to_index(g, 'mon', s) for s in g.rd('wPartySpecies', 4)]
-    check('the four chosen join at the stage 1 level',
-          g.rd('wPartyCount') == 4 and party == chosen
-          and all(g.rd(f'wPartyMon{i}Level') == loop.START_LEVEL for i in range(1, 5)), (g.rd('wPartyCount'), party, chosen))
-    loop.lone(g)
+    party = [to_index(g, 'mon', g.rd('wPartySpecies'))]
+    check('the one chosen joins alone at the stage 1 level and is noted as the run\'s starter',
+          g.rd('wPartyCount') == 1 and party == offer1[1:2] and g.rd('wPartyMon1Level') == loop.START_LEVEL
+          and g.rd('wRunStarters') != 0, (g.rd('wPartyCount'), party, offer1, g.rd('wRunStarters')))
     menu = 'picks_menu.state'
     g.save(menu)
     # item nodes
@@ -183,22 +176,72 @@ def main():
               pack_count(g) == before + 1 and loop.where(g) == stops.NODE_MAP and loop.at_menu(g)
               and loop.choices(g)[0] == loop.expected_choices(g), (offer[2], loop.where(g)))
         if theme == THEME_RECOVERY:
-            # at a stop (no script running), the first starter alone: the second pick again
+            # at a stop (no script running): the Twin Start boon's pick, the other two of the three
             g.load(menu)
             at_stop(g, NODE_EVENT, 0)
-            g.wr('wScriptVar', 1)
-            b, a = g.sym['MirageOfferStarters']
+            b, a = g.sym['MirageOfferTwin']
             g.run_script(f'TestScript:\n\tcallasm .code\n\tend\n.code\n\trst $08\n\tdb {b}\n\tdw {a}\n\tret\n')
             for _ in range(40):
                 if pick_shown(g):
                     break
                 g.frames(15)
             again = indexes(g, 'mon')
-            check('the same seed and first choice offer the same three at the second pick', again == offers[1],
-                  (again, offers[1]))
+            check('Twin Start\'s pick offers the other two of the same three', again == [offer1[0], offer1[2]],
+                  (again, offer1))
             g.load(menu)
             item_node(g, theme)
             check('the same node offers the same three again', indexes(g, 'item') == offer)
+
+    # a Pokemon pick node
+    g.load(menu)
+    kinds = loop.choices(g)[1]
+    nodes = g.rd('wStageNodes', 8)
+    take(g, NODE_PICK)
+    for _ in range(40):
+        if pick_shown(g):
+            break
+        g.frames(15)
+    offer = indexes(g, 'mon')
+    shown = ' '.join(g.screen_text().split())
+    choose(g, 2)
+    for _ in range(60):
+        if loop.at_menu(g):
+            break
+        g.press('B', after=60)
+    level = loop.node_level(g)
+    check("stage 1's first column is all Pokemon picks, its second all wild stops",
+          set(kinds) == {NODE_PICK} and {n >> 4 for n in nodes[:4] if n} == {NODE_PICK}
+          and {n >> 4 for n in nodes[4:] if n} == {1}, (kinds, nodes))
+    check('a Pokemon pick node offers 3 different Pokemon at the party\'s level; the chosen one joins and '
+          'is raised with the party; back at the node menu, the next column',
+          len(offer) == 3 and len(set(offer)) == 3 and f'Lv.{loop.START_LEVEL}' in shown and g.rd('wPartyCount') == 2
+          and to_index(g, 'mon', g.rd('wPartySpecies+1')) == offer[2]
+          and g.rd('wPartyMon2Level') == level == g.rd('wPartyMon1Level')
+          and loop.choices(g)[0] == loop.expected_choices(g),
+          (offer, shown[-40:], g.rd('wPartyCount'), g.rd('wPartyMon2Level'), level))
+    # with a full party the chosen one goes to the box
+    def fill(g):
+        g.run_script('TestScript:\n' + '\tgivepoke RATTATA, 20\n' * 5 + '\tend\n')
+        for _ in range(60):
+            if g.rd('wPartyCount') == 6 and not g.rd('wScriptRunning'):
+                break
+            g.press('B', after=40)
+    menu_after(g, menu, fill)
+    take(g, NODE_PICK)
+    for _ in range(40):
+        if pick_shown(g):
+            break
+        g.frames(15)
+    choose(g, 0)
+    text = ''
+    for _ in range(60):
+        if loop.at_menu(g):
+            break
+        text += ' ' + ' '.join(g.screen_text().split())
+        g.press('B', after=60)
+    check('with a full party the chosen Pokemon is sent to the box; the node menu is back',
+          g.rd('wPartyCount') == 6 and loop.at_menu(g) and ('sent to' in text or 'PC' in text or 'Box' in text or 'box' in text),
+          (g.rd('wPartyCount'), text[-160:]))
 
     # a won trainer stop
     g.load(menu)

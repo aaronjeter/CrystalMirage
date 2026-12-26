@@ -20,46 +20,7 @@ MirageOfferStarters::
 ; out: wScriptVar = the chosen 8-bit species ID
 	ld a, [wScriptVar]
 	push af ; the pick
-	inc a
-	ld c, a
-	assert STARTER_OFFERS == 3
-	add a
-	add c
-	ld [wStringBuffer2 + 2], a ; the offers to draw
-	xor a
-	ld [wStringBuffer2], a ; the pick being drawn
-	ld [wStringBuffer2 + 1], a ; its first offer
-	ld b, RUN_STREAM_RUN
-	ld c, 0
-	ld d, 0
-	ld e, STARTER_KEY
-	call MirageSeedStream
-	ld b, 0 ; drawn so far (wStringBuffer1: their table indexes)
-.draw
-	ld c, NUM_MIRAGE_STARTERS
-	call MirageRandomRange
-	ld e, a
-	call .Type
-	ld d, a
-	call .CanOffer
-	jr c, .draw
-	ld hl, wStringBuffer1
-	ld a, b
-	call Gen_AddAToHL
-	ld [hl], e
-	inc b
-	; after a pick's last offer, the next pick's
-	ld a, [wStringBuffer2 + 1]
-	add STARTER_OFFERS
-	cp b
-	jr nz, .same_pick
-	ld [wStringBuffer2 + 1], a
-	ld hl, wStringBuffer2
-	inc [hl]
-.same_pick
-	ld a, [wStringBuffer2 + 2]
-	cp b
-	jr nz, .draw
+	call .Draw
 
 	; the options (the last STARTER_OFFERS drawn), each species ID locked as it is made
 	ld a, PICK_MONS
@@ -122,6 +83,51 @@ MirageOfferStarters::
 	ld a, b
 	inc a
 	jmp Mirage_WriteRun
+
+.Draw:
+; The offers of the picks up to pick a, drawn in wStringBuffer1 (MirageStarters entries);
+; b = how many (the last STARTER_OFFERS are pick a's).
+	inc a
+	ld c, a
+	assert STARTER_OFFERS == 3
+	add a
+	add c
+	ld [wStringBuffer2 + 2], a ; the offers to draw
+	xor a
+	ld [wStringBuffer2], a ; the pick being drawn
+	ld [wStringBuffer2 + 1], a ; its first offer
+	ld b, RUN_STREAM_RUN
+	ld c, 0
+	ld d, 0
+	ld e, STARTER_KEY
+	call MirageSeedStream
+	ld b, 0 ; drawn so far (wStringBuffer1: their table indexes)
+.draw
+	ld c, NUM_MIRAGE_STARTERS
+	call MirageRandomRange
+	ld e, a
+	call .Type
+	ld d, a
+	call .CanOffer
+	jr c, .draw
+	ld hl, wStringBuffer1
+	ld a, b
+	call Gen_AddAToHL
+	ld [hl], e
+	inc b
+	; after a pick's last offer, the next pick's
+	ld a, [wStringBuffer2 + 1]
+	add STARTER_OFFERS
+	cp b
+	jr nz, .same_pick
+	ld [wStringBuffer2 + 1], a
+	ld hl, wStringBuffer2
+	inc [hl]
+.same_pick
+	ld a, [wStringBuffer2 + 2]
+	cp b
+	jr nz, .draw
+	ret
 
 .CanOffer:
 ; carry if MirageStarters entry e (its first type in d) can't be offered now, with b
@@ -194,7 +200,6 @@ MirageOfferStarters::
 	ld a, [hl]
 	pop hl
 	ret
-
 
 ; scratch while a pick is made (wStringBuffer1 holds the drawn 16-bit indexes)
 DEF wMiragePickFilter EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS"     ; TRUE: Evolution items only if usable

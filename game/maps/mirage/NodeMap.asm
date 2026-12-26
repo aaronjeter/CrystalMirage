@@ -45,6 +45,7 @@ NodeMapScreenScript:
 	ifequal NODE_BOSS, .Boss
 	ifequal NODE_WILD_BOSS, .WildBoss
 	ifequal NODE_ITEM, .Item
+	ifequal NODE_PICK, .Pick
 	special MirageEnterStop
 	end
 
@@ -71,6 +72,13 @@ NodeMapScreenScript:
 	setval 0
 	special MirageItemPick
 	farscall MiragePickGotScript
+	sjump .Next
+
+.Pick:
+; a Pokémon pick node has no stop: one of three joins (the party, or the box), given at
+; the run's first level and raised with the party at .Next
+	special MiragePokemonPick
+	givepoke 0, RUN_START_LEVEL
 .Next:
 ; a node is behind the player without a stop to come back from: the party's level
 	special MirageSetStageLevel

@@ -49,6 +49,7 @@ DEF NODEMAP_LANE_HEIGHT EQU 3 ; rows from a slot to the next
 	const NODEMAP_ICON_WILD_BOSS
 	const NODEMAP_ICON_BOSS
 	const NODEMAP_ICON_CHAMPION
+	const NODEMAP_ICON_PICK
 DEF NUM_NODEMAP_ICONS EQU const_value
 
 ; BG palettes (PAL_BG_TEXT: the header and the boxes)
@@ -636,6 +637,7 @@ NodeMap_Icon:
 	db NODEMAP_ICON_WILD_BOSS ; NODE_WILD_BOSS
 	db NODEMAP_ICON_BOSS      ; NODE_BOSS
 	db NODEMAP_ICON_HIDDEN    ; NODE_PACT
+	db NODEMAP_ICON_PICK      ; NODE_PICK
 	assert_table_length NUM_NODE_TYPES
 
 NodeMap_DrawNodes:
@@ -1152,6 +1154,7 @@ NodeMap_Info:
 	dw .WildBoss
 	dw .Boss
 	dw .Champion
+	dw .Pick
 	assert_table_length NUM_NODEMAP_ICONS
 
 ; a name, then two lines (up to 18 characters each)
@@ -1195,6 +1198,10 @@ NodeMap_Info:
 	db "Trickster's cache@"
 	db "Pick 1 of 3 rare@"
 	db "tools.@"
+.Pick:
+	db "#mon@"
+	db "Pick 1 of 3 to@"
+	db "join you.@"
 .Hidden:
 	db "?@"
 	db "Nobody knows what@"

@@ -85,20 +85,10 @@ HubShoreCelebiScript:
 	special MirageOfferStarters
 .FirstGiven:
 	givepoke 0, RUN_START_LEVEL ; the species in wScriptVar, at the stage 1 level
-	setval 1
-	special MirageOfferStarters
-	givepoke 0, RUN_START_LEVEL
-	setval 2
-	special MirageOfferStarters
-	givepoke 0, RUN_START_LEVEL
-	setval 3
-	special MirageOfferStarters
-	givepoke 0, RUN_START_LEVEL
 	setval RUNBOON_TWIN_START
 	special MirageHasBoon
 	iffalse .NoTwin
-	setval NUM_RUN_STARTERS
-	special MirageOfferStarters
+	special MirageOfferTwin
 	givepoke 0, RUN_START_LEVEL
 .NoTwin:
 	clearevent EVENT_RUN_START_ITEM
@@ -212,9 +202,9 @@ HubShoreCelebiModeText:
 	done
 
 HubShoreCelebiPartnerText:
-	text "Celebi: Choose"
-	line "four partners for"
-	cont "the run!"
+	text "Celebi: Choose a"
+	line "partner for the"
+	cont "run!"
 	done
 
 HubShoreCelebiOffYouGoText:

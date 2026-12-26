@@ -352,17 +352,21 @@ Gen_Pact:
 	ret
 
 Gen_Stage1Wild:
-; Stage 1's first two columns are all wild.
+; Stage 1's first column is all Pokémon picks, its second all wild.
 	ld a, [wStageNumber]
 	cp 1
 	ret nz
 	ld hl, wStageNodes
-	ld b, 2 * 4
+	ld c, NODE_PICK << 4
+	call .column
+	ld c, NODE_WILD << 4
+.column
+	ld b, 4
 .loop
 	ld a, [hl]
 	and a
 	jr z, .next
-	ld [hl], NODE_WILD << 4
+	ld [hl], c
 .next
 	inc hl
 	dec b

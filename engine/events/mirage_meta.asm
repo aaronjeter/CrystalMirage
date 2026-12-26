@@ -70,7 +70,7 @@ MirageMetaRunStarted::
 ; it: more wild boss nodes once one was ever beaten; with the boosts on, the bigger item
 ; pool and a Reroll Token.
 	ld hl, .Do
-	jmp Meta_Do
+	jr Meta_Do
 
 .Do:
 	ld hl, wMetaCounters + META_RUNS_STARTED

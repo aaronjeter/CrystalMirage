@@ -35,7 +35,7 @@ DEF NUM_PACTS EQU const_value - FIRST_PACT
 DEF FIRST_START_BOON EQU const_value
 	const RUNBOON_CLAIRVOYANCE ; the node map names what waits at a "?" node
 	const RUNBOON_FIELD_MEDIC  ; after a won battle the party's standing Pokémon get FIELD_MEDIC_PERCENT of their HP back
-	const RUNBOON_TWIN_START   ; one more starter pick
+	const RUNBOON_TWIN_START   ; a second of the starters offered
 	const RUNBOON_SECOND_NET   ; two catches at a wild stop
 	const RUNBOON_HAGGLER      ; a Reroll Token as each stage starts
 	const RUNBOON_PEDIGREE     ; wild Pokémon are built a tier better (engine/pokemon/wild_quality.asm)

@@ -6,7 +6,7 @@ RNG draws), so the game's maps can be checked byte for byte. The test:
     for SAMPLE seeds x 9 stages;
   - every rule (roguelike-m2.md §3) on the game's maps and on the model's for
     SEEDS seeds x 9 stages: the shape, the edges (reachable, 1-2 out, neighbouring lanes,
-    no crossings), stage 1's wild columns, a Center after every column-2 node, one
+    no crossings), stage 1's Pokemon pick and wild columns, a Center after every column-2 node, one
     Center per lane, an item pick on every route, the side nodes, one pact per run in
     its stage, no Ability theme in stage 1, the Champion's stage;
   - and prints the node mix.
@@ -23,8 +23,8 @@ from harness import H
 from test_run_rng import Rng, roll_run, load_tiers, callasm
 
 STREAM_MAP = 2
-NONE, WILD, TRAINER, ITEM, EVENT, CENTER, WILD_BOSS, BOSS, PACT = range(9)
-TYPE_NAMES = ['-', 'Wild', 'Trainer', 'Item', 'Event', 'Center', 'WildBoss', 'Boss', 'Pact']
+NONE, WILD, TRAINER, ITEM, EVENT, CENTER, WILD_BOSS, BOSS, PACT, PICK = range(10)
+TYPE_NAMES = ['-', 'Wild', 'Trainer', 'Item', 'Event', 'Center', 'WildBoss', 'Boss', 'Pact', 'Pick']
 ITEM_THEMES = ['Recovery', 'Evolution', 'Power', 'Utility', 'Moves', 'Charm', 'Ability', 'Trickster']
 ABILITY = 6
 def load_event_weights():
@@ -132,7 +132,7 @@ def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
     if stage == 1:
         for i in range(8):
             if nodes[i]:
-                nodes[i] = WILD << 4
+                nodes[i] = (PICK if i < 4 else WILD) << 4
     if row['smax']:
         k = row['smin'] + r.range(row['smax'] - row['smin'] + 1)
         cols = [1 + r.range(3)]
@@ -265,8 +265,8 @@ def rule_errors(nodes, edges, stage, row):
             i = c * 4 + s
             if nodes[i] and not any(edges[(c - 1) * 4 + p] >> s & 1 for p in range(4)):
                 err.append(f'node {i} unreachable')
-    if stage == 1 and any(typ[i] != WILD for i in range(8) if nodes[i]):
-        err.append('stage 1 first columns not all wild')
+    if stage == 1 and any(typ[i] != (PICK if i < 4 else WILD) for i in range(8) if nodes[i]):
+        err.append("stage 1's first column not all Pokemon picks, or its second not all wild")
     for s in range(4):
         i = 8 + s
         if nodes[i] and not any(edges[i] >> t & 1 and typ[12 + t] == CENTER for t in range(3)):

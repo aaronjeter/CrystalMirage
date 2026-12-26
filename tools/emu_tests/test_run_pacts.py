@@ -215,7 +215,7 @@ def main():
     bosses.win_battle(g)
     seen = ''
     low = before
-    for _ in range(80):
+    for _ in range(240):
         if loop.at_menu(g):
             break
         low = min(low, g.rd('wPartyCount'))

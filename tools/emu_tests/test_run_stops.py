@@ -171,6 +171,22 @@ def take(g, kind, param=0):
     return i
 
 
+def give(g, n, species='RATTATA'):
+    """n more party Pokemon at the run's first level (at a stop: a script must be able to run)."""
+    want = g.rd('wPartyCount') + n
+    g.run_script('TestScript:\n' + f'\tgivepoke {species}, {loop_start_level()}\n' * n + '\tend\n')
+    for _ in range(40 * n):
+        if g.rd('wPartyCount') == want and not g.rd('wScriptRunning'):
+            break
+        g.press('B', after=40)
+    g.frames(30)
+
+
+def loop_start_level():
+    import test_run_loop
+    return test_run_loop.START_LEVEL
+
+
 def hold_spawns(g):
     """No spawns, now or later: they'd wander into the player while a test's scripts run."""
     g.wr('wStatusFlags', g.rd('wStatusFlags') | 1 << NO_WILD_ENCOUNTERS_F)
@@ -231,8 +247,11 @@ def fight(g, win):
             g.press('B', hold=3, after=10)
         if not g.in_battle():
             break
-        moves = sum(1 for m in g.rd('wBattleMonMoves', 4) if m)
-        if d.turn(turn % max(moves, 1), pre) == 'ended':
+        import test_run_bosses  # (its list of the moves that knock their user out: not used)
+        from test_run_picks import to_index
+        safe = [i for i, m in enumerate(g.rd('wBattleMonMoves', 4))
+                if m and to_index(g, 'move', m) not in test_run_bosses.self_ko_moves()] or [0]
+        if d.turn(safe[turn % len(safe)], pre) == 'ended':
             break
     for _ in range(40):
         if not g.in_battle() and not g.rd('wScriptRunning'):
@@ -422,8 +441,7 @@ def main():
 
     # an item node has no stop: its pick on the node map, then the next column
     g.load(menu)
-    g.wr('wPartyCount', 2)  # the second starter again, fainted
-    g.wr('wPartySpecies+1', [g.rd('wPartyMon2Species'), 0xff])
+    loop.copies(g, 1)  # a second Pokemon, fainted
     g.wr('wPartyMon2HP', [0, 0])
     take(g, NODE_ITEM)
     t = texts(g, 6)  # the pick: its first item, Yes, then the "took" text

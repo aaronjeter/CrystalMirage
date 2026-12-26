@@ -100,8 +100,8 @@ RunBoonDescriptions:
 	db   "One more choice in"
 	next "every boss reward.@"
 .ColdFeet:
-	db   "Bosses bring one"
-	next "#mon fewer.@"
+	db   "Bosses: one #mon"
+	next "or one bar fewer.@"
 .Tailwind:
 	db   "A tailwind for two"
 	next "turns each battle.@"
@@ -109,8 +109,8 @@ RunBoonDescriptions:
 	db   "Your terrain at"
 	next "every battle start@"
 .Caltrops:
-	db   "Spikes on the foe"
-	next "in trainer battles@"
+	db   "Spikes on trainers"
+	next "and boss #mon.@"
 .LuckyStar:
 	db   "Foes never land"
 	next "critical hits.@"
@@ -176,8 +176,8 @@ RunBoonDescriptions:
 	db   "Your party heals a"
 	next "little after wins.@"
 .TwinStart:
-	db   "One more partner"
-	next "to start with.@"
+	db   "Take a second of"
+	next "the three offered.@"
 .SecondNet:
 	db   "Two catches at"
 	next "each wild stop.@"

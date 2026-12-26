@@ -1,6 +1,6 @@
 """Crystal Mirage's milestones and counters (roguelike-m8.md, part A; mirage_meta.asm).
 
-  - a run's start: counted, stage 1 is the best stage, the four starters are noted;
+  - a run's start: counted, stage 1 is the best stage, the starter is noted;
   - giving up: the run is finished, its boons are cleared, the first milestone is reached,
     Celebi tells of it on the hub once and never again; the hub's save holds it;
   - a boss beaten at stage 4: the best stage is 5, the stage 5 milestone;
@@ -85,10 +85,10 @@ def main():
 
     loop.start_run(g, classic=False, alone=False)
     loop.to_menu(g)
-    starters = list(g.rd('wRunStarters', 4))
-    check("a run's start: counted, stage 1 reached, four different starters noted",
+    starters = [g.rd('wRunStarters')]
+    check("a run's start: counted, stage 1 reached, the starter noted",
           counter(g, RUNS_STARTED, 2) == 1 and counter(g, BEST_STAGE) == 1 and counter(g, RUNS_FINISHED, 2) == 0
-          and all(starters) and len(set(starters)) == 4 and not reached(g),
+          and all(starters) and not reached(g),
           (list(g.rd('wMetaCounters', 12)), starters, reached(g)))
     g.wr('wRunBoons', [0xff] * 8)
     said = give_up(g)
@@ -106,7 +106,7 @@ def main():
     # a second run: a boss at stage 4, wild bosses, then the Champion
     loop.start_run(g, classic=True, alone=False)
     loop.to_menu(g)
-    starters = list(g.rd('wRunStarters', 4))
+    starters = [g.rd('wRunStarters')]
     loop.lone(g)
     menu = 'meta_menu.state'
     g.save(menu)

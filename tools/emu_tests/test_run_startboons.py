@@ -3,7 +3,7 @@
   - a run's start offers none before a milestone is reached; with the Champion milestone two
     of the unlocked ones, never one whose milestone is missing or that isn't offered yet;
     the one picked is held and Celebi says so;
-  - Twin Start: a fifth starter pick; Haggler: a Reroll Token when picked and at each stage;
+  - Twin Start: a second starter, of the three offered; Haggler: a Reroll Token when picked and at each stage;
   - Field Medic: after a won battle a hurt party Pokemon gets 15% of its HP back, a fainted
     one nothing; without the boon nothing changes;
   - Second Net: a wild stop's second catch uses it up, not its first; without: the first;
@@ -115,7 +115,7 @@ def main():
 
     milestones(g)
     offers, _ = start(g, False)
-    check('no milestone: no starting boon is offered, four starters', offers == [] and not boons(g) and g.rd('wPartyCount') == 4,
+    check('no milestone: no starting boon is offered, one starter', offers == [] and not boons(g) and g.rd('wPartyCount') == 1,
           (offers, boons(g), g.rd('wPartyCount')))
 
     g.load(hub)
@@ -136,11 +136,11 @@ def main():
     g.load(hub)
     milestones(g, CHAMPION)
     offers, said = start(g, False, ids['Twin Start'])
-    check('the Champion milestone alone: Twin Start and Second Net; Twin Start taken: a fifth starter, the first four noted',
+    check('the Champion milestone alone: Twin Start and Second Net; Twin Start taken: a second starter, the first one noted',
           set(offers) == {ids['Twin Start'], ids['Second Net']} and boons(g) == {ids['Twin Start']}
-          and g.rd('wPartyCount') == 5 and all(g.rd('wRunStarters', 4))
-          and len({g.rd(f'wPartySpecies+{i}') for i in range(5)}) == 5,
-          (offers, boons(g), g.rd('wPartyCount'), list(g.rd('wRunStarters', 4))))
+          and g.rd('wPartyCount') == 2 and g.rd('wRunStarters')
+          and len({g.rd(f'wPartySpecies+{i}') for i in range(2)}) == 2,
+          (offers, boons(g), g.rd('wPartyCount'), g.rd('wRunStarters')))
 
     g.load(hub)
     milestones(g, CLASSIC_WIN)
@@ -167,6 +167,7 @@ def main():
         g.load(menu)
         set_boon(g, ids['Field Medic'], on)
         stops.take(g, stops.NODE_TRAINER)
+        stops.give(g, 2)
         g.wr(f'wPartyMon1HP+{PL}', [0, 1])  # the second: hurt
         g.wr(f'wPartyMon1HP+{2 * PL}', [0, 0])  # the third: fainted
         m = g.rd(f'wPartyMon1MaxHP+{PL}', 2)
@@ -185,7 +186,7 @@ def main():
         g.frames(60)
         hp = [g.rd(f'wPartyMon1HP+{i * PL}', 2) for i in (1, 2)]
         got[on] = ([h[0] << 8 | h[1] for h in hp], mx, g.rd('wBattleResult') & 0xf)
-    (off_hp, mx, r0), (on_hp, _, r1) = got[False], got[True]
+    (off_hp, _, r0), (on_hp, mx, r1) = got[False], got[True]
     want = 1 + max(1, mx * 15 // 100)
     check('Field Medic: after a win the hurt Pokemon has 15% more, the fainted one nothing; without it no change',
           r0 == 0 and r1 == 0 and off_hp == [1, 0] and on_hp == [want, 0], (got, want))

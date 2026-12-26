@@ -4,10 +4,10 @@
     highlighted one's state and gift; B leaves;
   - Celebi's Run record: the Passport's run record page with the counters; B leaves;
   - the Hall of Fame stone: a text before any win;
-  - a run reaching stage 5: its starters are favourites; beating the Champion: the party is
+  - a run reaching stage 5: its starter is a favourite; beating the Champion: the party is
     in the Hall of Fame, and the stone shows it;
   - the next run: Celebi offers a favourite as the first partner; Yes and the list's first
-    entry gives it, three more picks follow, and it is noted as the run's starter.
+    entry gives it, and it is noted as the run's starter.
 
 usage: test_run_hub.py ROM SYM STATE [--shots]
 """
@@ -120,12 +120,12 @@ def main():
     sb.milestones(g)
     sb.start(g, True)
     loop.to_menu(g)
-    starters = [s for s in g.rd('wRunStarters', 4)]
+    starters = [g.rd('wRunStarters')]
     loop.lone(g)
     at_stage(g, 4)
     stops.take(g, loop.NODE_BOSS)
     loop.boss_fight(g)
-    check("stage 5 reached: the run's starters are the favourites",
+    check("stage 5 reached: the run's starter is a favourite",
           g.rd('wRunStage') == 5 and bits(g, 'wFavourites') == {s - 1 for s in starters}, (starters, bits(g, 'wFavourites')))
     at_stage(g, 9)
     stops.take(g, loop.NODE_BOSS)
@@ -169,8 +169,8 @@ def main():
         g.press('B' if 'nickname' in g.screen_text().lower() else 'A', after=90)
     g.frames(200)
     check('the next run: Celebi offers a favourite; the list; its first entry is the first partner and the run\'s starter',
-          'yours?' in asked and 'Your favourites' in listed and g.rd('wPartyCount') == 4
-          and g.rd('wRunStarters') == favs[0] + 1 and len({g.rd(f'wPartySpecies+{i}') for i in range(4)}) >= 3,
+          'yours?' in asked and 'Your favourites' in listed and g.rd('wPartyCount') == 1
+          and g.rd('wRunStarters') == favs[0] + 1,
           (asked[-60:], listed[:120], g.rd('wPartyCount'), g.rd('wRunStarters'), favs))
 
     good = sum(bool(ok) for _, ok in loop.RESULTS)

@@ -1,6 +1,7 @@
 """Plays Crystal Mirage runs start to finish, the way a player would: real battles (the
 player's battler at 999 HP each turn, so a run doesn't end early), a catch at every wild stop,
-every pick taken and given, the bosses and the Champion. Prints each stage's length
+every pick taken and given, the bosses (trainers and raids), the wild boss nodes (caught) and
+the Champion. Prints each stage's length
 in game time (walking not included) and checks the run as it goes: nothing gets stuck, each
 Pokemon is at the stage level, extras entries and owned charms stay consistent.
 
@@ -17,19 +18,28 @@ import test_run_stops as stops
 CSE = __file__.rsplit('/tools/', 1)[0]
 MOVES = [None] + [(m.group(3), int(m.group(1)), m.group(2)) for m in re.finditer(
     r'^\tmove[ \t]+\w+\s*,[ \t]*(\d+),[ \t]*(\w+),[^\n;]*;?[ \t]*(\w*)', open(f'{CSE}/data/moves/moves.asm', encoding='latin-1').read(), re.M)]
-KINDS = {1: 'wild', 2: 'trainer', 3: 'item', 4: 'event', 5: 'Center', 6: 'wild boss', 7: 'boss', 8: 'pact'}
-problems, incompatible, taught = [], [0], [False]
+KINDS = {1: 'wild', 2: 'trainer', 3: 'item', 4: 'event', 5: 'Center', 6: 'wild boss', 7: 'boss', 8: 'pact', 9: 'pick'}
+problems, incompatible, taught, switch_tries = [], [0], [False], [0]
 VERBOSE = 'VERBOSE' in os.environ
 RESUME = os.environ.get('RESUME')  # a state saved when a run got stuck at a stop
+RESUME_BATTLE = os.environ.get('RESUME_BATTLE')  # a state saved in a battle (stuck_battle.state)
 
 def flat(g): return ' '.join(g.screen_text().split())
 
 def battle_step(g):
     """One press for whatever a battle shows outside its menu."""
     t = flat(g)
-    if '0123456789' in t and 'STUV' in t:  # the party menu: the lead fainted
-        hp = [g.rd(f'wPartyMon{i + 1}HP', 2) != [0, 0] and i != g.rd('wCurBattleMon') and any(g.rd(f'wPartyMon{i + 1}HP', 2)) for i in range(g.rd('wPartyCount'))]
-        want = hp.index(True) + 1 if True in hp else 1
+    if 'ickname' in t:
+        g.press('B', after=30)
+        return t
+    if g.rd('wRaidFlags') & 0x21 == 0x21:  # a beaten wild boss: the Pack is open on the balls; the first one
+        g.frames(60); g.press('A', after=30); g.press('A', after=30)
+        return t
+    if '0123456789' in t and 'STUV' in t:  # the party menu: a battler fainted
+        # each one that can battle in turn (in a double battle or a raid some are out already)
+        able = [i + 1 for i in range(g.rd('wPartyCount')) if i != g.rd('wCurBattleMon') and any(g.rd(f'wPartyMon{i + 1}HP', 2))]
+        want = able[switch_tries[0] % len(able)] if able else 1
+        switch_tries[0] += 1
         for i in range(16):
             at = g.rd('wMenuCursorY')
             if at == want: break
@@ -66,7 +76,7 @@ def fight(g, ball=False):
         if VERBOSE: print('     turn', turns, MOVES[index[slot]][0], 'foe', foe, hp, flush=True)
         g.wr('wBattleMonMaxHP', [3, 0xe7]); g.wr('wBattleMonHP', [3, 0xe7]); g.wr('wBattleMonStatus', 0)
         turns += 1
-        if turns > 150: g.save('stuck_battle.state'); raise RuntimeError('battle too long: ' + flat(g))
+        if turns > (600 if g.rd('wRaidFlags') & 1 else 150): g.save('stuck_battle.state'); raise RuntimeError('battle too long: ' + flat(g))  # (a raid: three battlers a round)
         g.wr('wCurMoveNum', slot)
         # the menu remembers Pack after a ball
         if g.rd('wMenuCursorY') != 1: g.press('U', hold=3, after=10)
@@ -124,16 +134,18 @@ def check_state(g, stage):
 def play(seed):
     rng = random.Random(seed)
     g = H(stops.ROM, None, stops.SYM)
-    g.load(RESUME or stops.STATE)
+    g.load(RESUME_BATTLE or RESUME or stops.STATE)
     clock, run = [0], g.frames
     def counted(k=1): clock[0] += k; run(k)
     g.frames = counted
-    if RESUME:
+    if RESUME_BATTLE:
+        pass
+    elif RESUME:
         incompatible[0], taught[0] = 1, True
         advance(g, lambda x: not x.rd('wScriptRunning') and not x.in_battle()); taught[0] = False
         loop.farsjump(g, 'MirageStopExitScript'); g.frames(200); g.press('A', after=200)
     else:
-        loop.start_run(g, classic=seed % 2 == 1, alone=False)
+        loop.start_run(g, classic=seed % 2 == 1)
     advance(g, loop.at_menu)
     stage, start, trail, rows = g.rd('wRunStage'), clock[0], [], []
     while True:
@@ -156,22 +168,20 @@ def play(seed):
         k = rng.randrange(len(idx))
         for j, i in enumerate(idx):  # charms and abilities when they come up: they're rare
             if kinds[j] == 3 and g.rd(f'wStageNodes+{i}') & 15 in (5, 6): k = j
-        if kinds[k] == 6: k = next(j for j in range(len(kinds)) if kinds[j] != 6)  # a raid isn't played
         for _ in range(k): g.press('D', after=20)
         kind = kinds[k]
         param = g.rd(f'wStageNodes+{idx[k]}') & 15
         trail.append(KINDS[kind] + (f'({("rec","evo","pow","util","mov","charm","abil","cache")[param]})' if kind == 3 else ''))
         if VERBOSE: print('   ', clock[0], trail[-1], flat(g)[:60], flush=True)
         g.press('A', after=60)
-        if kind == 7: continue
-        if kind == 3:  # its pick, on the node map
+        if kind in (6, 7): continue  # a battle on the node map: advance plays it
+        if kind in (3, 9):  # its pick, on the node map
             incompatible[0], taught[0] = 0, True
             advance(g, lambda x: picks.pick_shown(x) and x.rd('wPickCount') or loop.at_menu(x), 20)
             if not loop.at_menu(g): seen['pick', g.rd('wPickMode')] = seen.get(('pick', g.rd('wPickMode')), 0) + 1
             advance(g, loop.at_menu); taught[0] = False
             continue
         here = lambda x: loop.where(x) != loop.NODE_MAP and not x.rd('wScriptRunning')
-        if kind == 6: continue
         if not advance(g, here, 60): problems.append(f'stage {stage}: never reached the {KINDS[kind]} stop: {flat(g)}'); return rows
         if kind == 1: stops.hold_spawns(g)
         g.frames(60)

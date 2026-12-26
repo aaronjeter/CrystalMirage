@@ -75,6 +75,7 @@ DEF NUM_MID_GIMMICKS   EQU BOSS_GIMMICK_CHARM_F + 1 - NUM_EARLY_GIMMICKS
 	const NODE_WILD_BOSS
 	const NODE_BOSS
 	const NODE_PACT
+	const NODE_PICK ; a pick of one of three Pokémon (no stop)
 DEF NUM_NODE_TYPES EQU const_value
 
 ; item themes (an item node's param)
@@ -212,7 +213,7 @@ DEF CHAMPION_STARTERS_MARK EQU 3
 DEF ENDLESS_MARK_1 EQU 15
 DEF ENDLESS_MARK_2 EQU 25
 
-DEF NUM_RUN_STARTERS EQU 4 ; wRunStarters: a run's starter picks
+DEF NUM_RUN_STARTERS EQU 1 ; wRunStarters: a run's starter picks
 DEF RUN_START_LEVEL EQU 20 ; stage 1's level (RunShape), the starters'
 
 ; wBoardFlags: Mew's challenge board, kept between runs
