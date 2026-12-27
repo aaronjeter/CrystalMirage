@@ -114,7 +114,7 @@ def run_menu():
     g = H(ROM, None, SYM)
     if not os.path.exists(MENU):
         g.load(STATE)
-        loop.start_run(g, classic=True); loop.to_menu(g)
+        loop.start_run(g, classic=True); loop.to_menu(g); loop.drop_start_charm(g)
         g.save(MENU)
     g.load(MENU)
     return g
@@ -243,7 +243,7 @@ if want('menus'):
     g.press('A', after=130); dvs = 'Hid.Power' in flat(g)
     g.press('A', after=130)  # (no EVs page: stats don't read them)
     t = flat(g)
-    check(more and dvs and 'Float Charm' in t and 'Bug Pin' in t and 'Technician' in t and 'Opens at stage 6' in t, f"the stats screen: DVs, then the extras page ({t[-130:]})")
+    check(more and dvs and 'Float Charm' in t and 'Bug Pin' in t and 'Technician' in t and ('Opens at stage 3' in t or '---' in t), f"the stats screen: DVs, then the extras page ({t[-130:]})")
     g.press('A', after=130)
     check('nature' in flat(g), "A again: back to the stats")
 
@@ -258,7 +258,7 @@ if want('box'):
         g.wr('wRunStage', s); g.wr('wScriptVar', 0xee)
         stops.asm(g, '\tfarcall MirageSlotOpened\n', farcalls=('MirageSlotOpened',))
         got[s] = g.rd('wScriptVar')
-    check(got == {s: int(s in (2, 4, 6)) for s in range(1, 9)}, f"a slot's text comes at stages 2, 4 and 6 ({got})")
+    check(got == {s: int(s in (2, 3)) for s in range(1, 9)}, f"a slot's text comes at stages 2 and 3 ({got})")
 
 print(f'{len(fails)} failed' if fails else 'all passed')
 sys.exit(1 if fails else 0)

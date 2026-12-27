@@ -126,7 +126,7 @@ PickOneShowAtCursor::
 
 Pick_SetOption::
 ; Option c (from 0) = ID d (a species with PICK_MONS in wPickMode, else an item) at
-; level e. The ID is locked: the index table can't recycle it while later options
+; level e, with nothing in wPickBonus. The ID is locked: the index table can't recycle it while later options
 ; get their IDs or while the screen is open. Preserves bc, de, hl.
 	push hl
 	ld hl, wPickIDs
@@ -145,6 +145,14 @@ Pick_SetOption::
 	ld h, a
 	assert wPickParams == wPickIDs + MAX_PICK_OPTIONS
 	ld [hl], e
+	ld a, l
+	add MAX_PICK_OPTIONS
+	ld l, a
+	adc h
+	sub l
+	ld h, a
+	assert wPickBonus == wPickParams + MAX_PICK_OPTIONS
+	ld [hl], 0
 	ld a, [wPickMode]
 	cp PICK_CHARMS
 	jr nc, .no_lock ; not IDs of an index table
@@ -619,6 +627,21 @@ PickMons_Update:
 	ld a, [wPickFlags]
 	bit PICK_SHOP_F, a
 	jmp nz, MonShop_DrawInfo ; the price, the balance and "A: Buy  B: Quit" instead
+	; what it comes with, if anything, in place of the category
+	ld a, [wPickCursor]
+	ld c, a
+	ld hl, wPickBonus
+	add l
+	ld l, a
+	adc h
+	sub l
+	ld h, a
+	ld a, [hl]
+	and a
+	jr z, .category
+	farcall MirageJoinBonusLine ; wStringBuffer1 = its line
+	jr .place
+.category
 	ld a, [wCurPartySpecies]
 	ld b, a
 	farcall GetDexEntryPointer ; b:de = the category
@@ -633,6 +656,7 @@ PickMons_Update:
 	inc de
 	cp '@'
 	jr nz, .copy
+.place
 	hlcoord 1, 14
 	ld de, wStringBuffer1
 	rst PlaceString

@@ -221,6 +221,8 @@ SpecialsPointers::
 	add_special MirageItemPick
 	add_special MiragePokemonPick
 	add_special MirageBossStopSetup
+	add_special MirageBossGivesCharm
+	add_special MirageJoinBonusGive
 	add_special MirageOfferTwin
 	add_special MirageUseSkipTicket
 	add_special MirageLoadBoss

@@ -448,6 +448,41 @@ def main():
     t = throw_trial_ball(g)
     check('a second catch at the stop is refused', 'one' in t and g.rd('wPartyCount') == 2, t[-80:])
 
+    # a catch that comes with something (the roll forced: MirageCatchRoll's percent in the ROM)
+    g.load(menu)
+    take(g, NODE_WILD)
+    hold_spawns(g)
+    b, a = g.sym['MirageCatchRoll']
+    at = b * 0x4000 + a - 0x4000 + 5  # (after its far call and ret nc: ld a, CATCH_BONUS_PERCENT)
+    old = g.rom()[at:at + 2]
+    g.poke_rom(at + 1, [100])
+    fb, fa = g.sym['MirageJoinBonusScript']
+    gb, ga = g.sym['MirageJoinBonusGive']
+    g.run_script('TestScript:\n\tloadwildmon CATERPIE, 0\n\tstartbattle\n\treloadmapafterbattle\n\tcallasm .give\n'
+                 f'\tdb $01, {fb}\n\tdw {fa}\n\tend\n.give\n\trst $08\n\tdb {gb}\n\tdw {ga}\n\tret\n')
+    for _ in range(80):
+        if battle_menu(g):
+            break
+        g.frames(10)
+    throw_trial_ball(g)
+    said = ''
+    for _ in range(40):
+        t = ' '.join(g.screen_text().split())
+        said += t + ' | '
+        if not g.rd('wScriptRunning') and not g.in_battle():
+            break
+        g.press('B' if 'nickname' in t.lower() else 'A', after=50)
+    g.poke_rom(at + 1, [old[1]])
+    size = g.sym['wPartyMon2'][1] - g.sym['wPartyMon1'][1]
+    charm = g.rd('wPartyMon2Charm')
+    entry = (g.rd('wPartyMon2Flags') & 0x3e) >> 1
+    ability = g.rd(f'wRunExtras+{(entry - 1) * 3}') if entry else 0
+    check('a caught Pokemon that comes with something: said after the battle, and it has the charm (owned now) '
+          'or the extra ability',
+          old[0] == 0x3e and g.rd('wPartyCount') == 2 and 'came with' in said
+          and (charm and charm in g.rd('wCharmsOwned', 16)) != bool(ability),
+          (old, g.rd('wPartyCount'), charm, entry, ability, said[-120:]))
+
     # an item node has no stop: its pick on the node map, then the next column
     g.load(menu)
     loop.copies(g, 1)  # a second Pokemon, fainted

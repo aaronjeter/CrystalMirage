@@ -91,6 +91,7 @@ HubShoreCelebiScript:
 	special MirageOfferTwin
 	givepoke 0, RUN_START_LEVEL
 .NoTwin:
+	setevent EVENT_RUN_START_CHARM
 	clearevent EVENT_RUN_START_ITEM
 	setval MILESTONE_WILD_BOSS
 	special MirageBoostUnlocked

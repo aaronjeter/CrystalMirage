@@ -352,6 +352,7 @@ def main():
               opened and loop.at_menu(g) and cursor(g) == idx3[0] == idx2[0]
               and tilemap(g)[1:12] == expected_map(*stage_data(g), g.rd('wRunStage')), (opened, cursor(g), idx3))
     # a charm given from the map
+    loop.drop_start_charm(g)
     g.wr('wCharmsOwned', [1] + [0] * 15)
     loop.menu_entry(g, loop.MENU_CHARMS, after=200)
     for key in ('A', 'A', 'A', 'A', 'A'):

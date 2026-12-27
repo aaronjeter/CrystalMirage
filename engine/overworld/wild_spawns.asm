@@ -2300,6 +2300,8 @@ WildSpawnScript::
 	startbattle
 	callasm WildSpawnRemoveLastTalked
 	reloadmapafterbattle
+	special MirageJoinBonusGive ; (a Crystal Mirage catch may come with something)
+	farscall MirageJoinBonusScript
 	callasm WildSpawnAlphaDrop
 	iffalse .done
 	opentext

@@ -85,10 +85,18 @@ def menu_entry(g, entry, after=150):
 def to_menu(g, limit=300):
     """Presses A through texts until the node map takes input (or the hub is reached). The map
     comes up with its menu open on Map: an A closes it."""
+    has = False
     for _ in range(limit):
         if at_menu(g) or (where(g) == HUB and not g.rd('wScriptRunning')):
             return True
-        g.press('A', after=90)
+        t = g.screen_text()
+        flat = ' '.join(t.split())
+        if ' has ' in flat and ' has been ' not in flat and 'Leave the ability' not in t:
+            has = True  # an Ability pick the Pokémon chosen has already
+        if has and '0123456789' in flat and 'Leave the ability' not in t:
+            g.press('B', after=90)  # the party menu again: out of it, to "Leave the ability?" (Yes)
+        else:
+            g.press('A', after=90)
     return at_menu(g)
 
 
@@ -153,6 +161,12 @@ def start_run(g, classic, alone=True):
     g.frames(200)
     if not alone:
         copies(g, 3)
+
+
+def drop_start_charm(g):
+    """Takes away the charm a run starts with (owned and worn), for checks that count charms."""
+    g.wr('wCharmsOwned', [0] * 20)
+    g.wr('wPartyMon1Charm', 0)
 
 
 def copies(g, n):
@@ -238,22 +252,15 @@ def boss_fight(g):
         t = g.screen_text()
         if at_menu(g) or where(g) == HUB:
             return
-        if has and 'Leave the ability' not in t:  # the spoils' ability: the lone Pokémon has it already
-            g.press('B', after=30)  # out of the party menu, then Yes once the question is up
-            for _ in range(40):
-                if 'Leave the ability' in g.screen_text():
-                    g.frames(30)
-                    g.press('A', after=90)
-                    break
-                g.frames(10)
-            has = False
-        elif ' has ' in ' '.join(t.split()) and ' has been ' not in ' '.join(t.split()) and 'Leave the ability' not in t:
-            has = True
+        flat = ' '.join(t.split())
+        if ' has ' in flat and ' has been ' not in flat and 'Leave the ability' not in t:
+            has = True  # the spoils' ability: the Pokémon chosen has it already
             g.press('A', after=90)
+        elif has and '0123456789' in flat and 'Leave the ability' not in t:
+            g.press('B', after=90)  # the party menu again: out of it, to "Leave the ability?" (Yes)
         elif 'PC first' in t or 'Stop learning' in t or 'stop learning' in t:
             g.press('B', after=90)
         else:
-            has = False
             g.press('A', after=90)
 
 
@@ -280,7 +287,12 @@ def main():
     lone(g)
     types = g.rd('wRunBossTypes', 8)
     check('the run rolls are made (8 different boss types)', len(set(types)) == 8 and 0xff not in types, types)
-    check('the start checkpoint text shows', 'remember' in g.screen_text())
+    for _ in range(30):  # (the starting Charm pick comes first)
+        if 'remember' in g.screen_text() or at_menu(g):
+            break
+        g.press('A', after=70)
+    check('the start checkpoint text shows, after the starting Charm pick',
+          'remember' in g.screen_text() and g.rd('wPartyMon1Charm') != 0, g.rd('wPartyMon1Charm'))
     to_menu(g)
     check('the node menu shows stage 1\'s first column', at_menu(g) and choices(g)[0] == expected_choices(g),
           (choices(g), expected_choices(g)))

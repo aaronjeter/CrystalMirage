@@ -678,6 +678,20 @@ def main():
     g = H(ROM, None, SYM)
     g.load(STATE)
     boss_kinds(g)
+    # which bosses leave a Charm pick: trainers, not the Champion, not a boss Pokemon
+    gives = {}
+    for label, stage, kinds in (('trainer', 3, None), ('Champion', 9, None), ('raid', 1, 'built')):
+        if kinds:
+            old = boss_kinds(g)  # (all trainers now; what was there is all trainers too: use the sources)
+            boss_kinds(g, [(1 if s + 1 in loop.STAGE_RAIDS else 0, loop.STAGE_RAIDS.get(s + 1, 0)) for s in range(len(loop.STAGE_ROWS))])
+        g.wr('wStageNumber', stage)
+        g.wr('wScriptVar', 0xee)
+        asm(g, '\tfarcall MirageBossGivesCharm\n', farcalls=('MirageBossGivesCharm',))
+        gives[label] = g.rd('wScriptVar')
+        if kinds:
+            boss_kinds(g)
+    check('a beaten trainer boss leaves a Charm pick; the Champion and a boss Pokemon don\'t',
+          gives == {'trainer': 1, 'Champion': 0, 'raid': 0}, gives)
     g.wr('wStageNumber', 9)
     g.wr('wRunChampion', 2)
     g.wr('wBaseLevel', 68)  # the party's level, as the node map sets it

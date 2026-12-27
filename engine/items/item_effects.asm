@@ -884,6 +884,7 @@ PokeBallEffect:
 	jr z, .toss
 
 	farcall MirageNoteCatch
+	farcall MirageCatchRoll
 	call ClearBGPalettes
 	call ClearTilemap
 

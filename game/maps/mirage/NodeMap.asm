@@ -20,6 +20,13 @@ NodeMapScreenScript:
 	special MirageBattleMarkCheck
 	iftrue .BattleLeft
 	special MirageBuildStage
+	checkevent EVENT_RUN_START_CHARM
+	iffalse .NoStartCharm
+	clearevent EVENT_RUN_START_CHARM
+	setval 8 + ITEM_THEME_CHARM
+	special MirageItemPick
+	farscall MiragePickGotScript
+.NoStartCharm:
 	checkevent EVENT_RUN_START_ITEM
 	iffalse .Arrive
 	clearevent EVENT_RUN_START_ITEM
@@ -78,6 +85,8 @@ NodeMapScreenScript:
 ; the run's first level and raised with the party at .Next
 	special MiragePokemonPick
 	givepoke 0, RUN_START_LEVEL
+	special MirageJoinBonusGive
+	farscall MirageJoinBonusScript
 .Next:
 ; a node is behind the player without a stop to come back from: the party's level
 	special MirageSetStageLevel

@@ -531,6 +531,11 @@ MirageBoonsBattleStart::
 ; is left as it was.
 	farcall MirageRunActive
 	ret nc
+	; for a Pokémon caught in this battle (MirageCatchRoll, MirageJoinBonusGive)
+	xor a
+	ld [wRunJoinBonus], a
+	ld a, [wPartyCount]
+	ld [wRunJoinParty], a
 	ldh a, [hBattleTurn]
 	push af
 	call .Do
@@ -1476,11 +1481,15 @@ MiragePokemonPick::
 ; special: a Pokémon pick node: MON_PICK_OFFERS Pokémon of the stage theme's wild pool
 ; on the pick-one screen (no cancel), each drawn as a wild stop's (MirageWildSpawnMon:
 ; its rarity by the stage's band, evolved to fit the party's level) and no species twice.
+; Each may come with a charm or an extra ability (JOIN_BONUS_PERCENT, MirageRollJoinBonus),
+; named on the screen; the chosen one's is kept for MirageJoinBonusGive.
 ; out: wScriptVar = the chosen 8-bit species ID
 	ld a, PICK_MONS
 	ld [wPickMode], a
 	ld a, MON_PICK_OFFERS
 	ld [wPickCount], a
+	xor a
+	ld [wPickBonusCharms], a
 	ld c, 0
 .option
 	ld b, MON_PICK_TRIES
@@ -1512,10 +1521,68 @@ MiragePokemonPick::
 	push bc
 	farcall Pick_SetOption
 	pop bc
+	; what it comes with
+	ld a, JOIN_BONUS_PERCENT
+	farcall MirageRollJoinBonus
+	push af
+	ld hl, wPickBonus
+	ld b, 0
+	add hl, bc
+	ld [hl], a
+	pop af
+	ld hl, wPickBonusCharms
+	jr nc, .next
+	ld a, c
+	inc a
+	ld b, a
+	xor a
+	scf
+.bit
+	rla
+	dec b
+	jr nz, .bit
+	or [hl]
+	ld [hl], a
+.next
 	inc c
 	ld a, c
 	cp MON_PICK_OFFERS
 	jr nz, .option
 	ld a, PICK_NO_CANCEL | PICK_RETURN_ID
 	ld [wPickFlags], a
-	farjp PickOneShow
+	farcall PickOneShow
+	; the chosen one's, for MirageJoinBonusGive once it has joined
+	ld a, [wPickCursor]
+	ld c, a
+	ld b, 0
+	ld hl, wPickBonus
+	add hl, bc
+	ld a, [hl]
+	ld [wRunJoinBonus], a
+	ld a, [wPickBonusCharms]
+	inc c
+.chosen_bit
+	rra
+	dec c
+	jr nz, .chosen_bit
+	ld a, 0
+	rla
+	ld [wRunJoinBonusCharm], a
+	ld a, [wPartyCount]
+	ld [wRunJoinParty], a
+	ret
+
+MirageBossGivesCharm::
+; special, after a stage's boss is beaten: wScriptVar = TRUE if it leaves a Charm pick:
+; a trainer who isn't the Champion.
+	xor a ; FALSE
+	ld [wScriptVar], a
+	farcall Mirage_StageRaidRank
+	ret c
+	ld hl, wStageNumber
+	farcall Mirage_ReadStage
+	cp CHAMPION_STAGE
+	ret z
+	ld a, TRUE
+	ld [wScriptVar], a
+	ret

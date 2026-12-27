@@ -248,6 +248,43 @@ MirageStopNpcScript:
 	db "Search@"
 	db "Leave@"
 
+MirageJoinBonusScript::
+; wScriptVar = MirageJoinBonusGive's answer: says what the Pokémon that just joined came
+; with (1), or that its charm went to the player's charms (2: it went to the box)
+	iffalse .None
+	ifequal 2, .Boxed
+	opentext
+	writetext MirageJoinBonusText
+	playsound SFX_ITEM
+	waitsfx
+	waitbutton
+	closetext
+.None:
+	end
+
+.Boxed:
+	opentext
+	writetext MirageJoinBonusBoxedText
+	waitbutton
+	closetext
+	end
+
+MirageJoinBonusText:
+	text_ram wStringBuffer1
+	text " came"
+	line "with @"
+	text_ram wStringBuffer2
+	text "!"
+	done
+
+MirageJoinBonusBoxedText:
+	text "Its @"
+	text_ram wStringBuffer2
+	text ""
+	line "went to your"
+	cont "charms."
+	done
+
 MiragePickGotScript:
 ; wScriptVar = the item picked and given (FALSE: the Pack had no room; MIRAGE_PICK_TAUGHT:
 ; a move was taught, which said so itself; MIRAGE_PICK_CHARM or MIRAGE_PICK_ABILITY: one to

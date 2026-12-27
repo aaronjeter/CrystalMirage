@@ -131,8 +131,8 @@ if want('table'):
                       farcalls=('ExtraSlotOpen',), labels=('wScriptVar',))
             row.append(g.rd('wScriptVar'))
         opened[stage] = row
-    check(opened == {1: [0, 0, 0], 2: [1, 0, 0], 3: [1, 0, 0], 4: [1, 0, 1], 5: [1, 0, 1], 6: [1, 1, 1], 8: [1, 1, 1]},
-          f"slots open by stage: ability 1 at 2, charm 2 at 4, ability 2 at 6 ({opened})")
+    check(opened == {1: [1, 0, 0], 2: [1, 0, 1], 3: [1, 1, 1], 4: [1, 1, 1], 5: [1, 1, 1], 6: [1, 1, 1], 8: [1, 1, 1]},
+          f"slots open by stage: ability 1 from the start, charm 2 at 2, ability 2 at 3 ({opened})")
     g.wr('wScriptVar', 0)
     stops.asm(g, '\tfarcall MirageStartRun\n', farcalls=('MirageStartRun',))
     check(not any(g.rd('wRunExtras', NUM_EXTRAS * 3)), "a new run starts with every entry free")

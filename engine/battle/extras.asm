@@ -687,8 +687,8 @@ DropBoxedCharms::
 
 ExtraSlotOpen::
 ; carry if extras slot e (RUN_EXTRA_*) is open at the run's stage: the first extra
-; ability from stage 2, the second charm from stage 4, the second extra ability from
-; stage 6; all with the Fortress pact. Preserves de.
+; ability from the start, the second charm from stage 2, the second extra ability from
+; stage 3; all with the Fortress pact. Preserves de.
 	ld a, RUNPACT_FORTRESS
 	call CheckRunBoon
 	scf
@@ -715,9 +715,9 @@ ExtraSlotOpen::
 
 .Stages:
 	table_width 1
-	db 2 ; RUN_EXTRA_ABILITY_1
-	db 6 ; RUN_EXTRA_ABILITY_2
-	db 4 ; RUN_EXTRA_CHARM
+	db 1 ; RUN_EXTRA_ABILITY_1
+	db 3 ; RUN_EXTRA_ABILITY_2
+	db 2 ; RUN_EXTRA_CHARM
 	assert_table_length RUN_EXTRA_LENGTH
 
 INCLUDE "data/items/charms.asm"

@@ -73,6 +73,13 @@ StopBossScript:
 	iffalse .NoSpoils
 	scall MiragePickGotScript
 .NoSpoils:
+	; one of Mew's illusions leaves a Charm pick too
+	special MirageBossGivesCharm
+	iffalse .NoCharm
+	setval 8 + ITEM_THEME_CHARM
+	special MirageItemPick
+	scall MiragePickGotScript
+.NoCharm:
 	opentext
 	special MirageStageCleared
 	iftrue .Won
