@@ -3449,6 +3449,8 @@ wMirageRNG:: ds 4 ; the seeded RNG's state (xorshift32, low byte first)
 wRunBossTypes:: ds NUM_BOSS_STAGES ; each stage's boss type
 wRunPactStage:: db ; the stage with Celebi's pact (PACT_FIRST_STAGE-PACT_LAST_STAGE)
 wRunChampion:: db ; the Champion (0 to NUM_CHAMPIONS - 1)
+wStageBossType:: db ; the boss type of the stage built (MirageEndlessRoll)
+wEndlessTypes:: ds NUM_BOSS_STAGES ; MirageEndlessRoll's scratch: the boss types of the stages before the one it draws
 ; the current stage's map (engine/events/mirage_gen.asm)
 wStageNumber:: db ; the stage it's for
 wStageNodes:: ds 5 * 4 ; column * 4 + slot: a node type << 4 | param (0: none)

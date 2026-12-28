@@ -1,17 +1,20 @@
 ; Crystal Mirage's run loop (M1): starting a run, the node map's stops and checkpoints.
 
 MirageStartRun::
-; special: starts a run. [wScriptVar] = 0 casual, 1 classic.
+; special: starts a run. [wScriptVar] = 0 casual, 1 classic; 2 more for an endless run.
 ; Clears the run state, the party, boxes 1 and 2 (the run box and the fallen box, which
 ; gets its name), the Pack (but its key items) and the TMs,
 ; gives the Trial Ball, rolls the run seed, then the run's own rolls (MirageRollRun).
 	ld a, [wScriptVar]
-	and a
-	ld a, 1 << RUN_ACTIVE_F
-	jr z, .got_mode
-	or 1 << RUN_CLASSIC_F
+	ld d, 1 << RUN_ACTIVE_F
+	rra
+	jr nc, .not_classic
+	set RUN_CLASSIC_F, d
+.not_classic
+	rra
+	jr nc, .got_mode
+	set RUN_ENDLESS_F, d
 .got_mode
-	ld d, a
 	ldh a, [rSVBK]
 	push af
 	ld a, BANK(wRunFlags)

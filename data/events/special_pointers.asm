@@ -247,6 +247,8 @@ SpecialsPointers::
 	add_special MirageHasBoon
 	add_special MirageBoostUnlocked
 	add_special MirageBoardBoosts
+	add_special MirageBoardMenu
+	add_special MirageEndlessUnlocked
 	add_special MirageShrinePage
 	add_special MirageRunRecord
 	add_special MirageHallOfFame

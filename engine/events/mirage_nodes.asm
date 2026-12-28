@@ -242,7 +242,7 @@ Mirage_NodeNameRevealed:
 	ld hl, wRunStage
 	call Mirage_ReadRun
 	pop hl
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
 	ld de, .Boss
 	jp nz, Mirage_CopyString
 	ld de, .Champion
@@ -322,7 +322,7 @@ MirageRunInfo::
 	call Mirage_ReadRun
 	ld b, a
 	ld hl, wStringBuffer3
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
 	jr nz, .stage
 	ld de, .TheChampion
 	call Mirage_CopyString
@@ -341,18 +341,10 @@ MirageRunInfo::
 .stage
 	ld de, .Stage
 	call Mirage_CopyString
-	dec hl
-	ld a, b
-	add '0'
-	ld [hli], a
-	ld de, .OfEight
-	call Mirage_CopyString
+	farcall MirageInfoStageNumber
 	; the boss's type
 	ld a, b
-	dec a
-	ld hl, wRunBossTypes
-	call Gen_AddAToHL
-	call Mirage_ReadStage
+	call Mirage_BossTypeOf
 	ld [wNamedObjectIndex], a
 	farcall GetTypeName
 	ld hl, wStringBuffer4
@@ -411,7 +403,6 @@ MirageRunInfo::
 	ret
 
 .Stage:       db "Stage @"
-.OfEight:     db " of 8@"
 .TheChampion: db "The Champion@"
 .BossType:    db "Boss: @"
 .Casual:      db "Casual@"
@@ -444,9 +435,10 @@ MirageStageCleared::
 	farcall MirageMetaStage
 	farcall MirageHagglerToken
 	pop af
-	cp CHAMPION_STAGE + 1
+	dec a ; the stage cleared
+	call Mirage_IsChampion
 	ld a, FALSE
-	jr c, .not_won
+	jr nz, .not_won
 	ld a, TRUE
 .not_won
 	ld [wScriptVar], a

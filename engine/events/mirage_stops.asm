@@ -21,9 +21,9 @@ MirageEnterStop::
 	; the stage theme's arena; the Champion's room is the table's last
 	ld hl, wStageNumber
 	call Mirage_ReadStage
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
 	ld a, NUM_STAGE_THEMES
-	call c, Mirage_StageTheme
+	call nz, Mirage_StageTheme
 	add a
 	add a
 	ld hl, MirageBossStops
@@ -77,7 +77,7 @@ MirageBossStopSetup::
 	jr c, .got_sprite
 	ld hl, wStageNumber
 	call Mirage_ReadStage
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
 	ld b, SPRITE_LANCE
 	jr z, .got_sprite
 	ld b, SPRITE_COOLTRAINER_M
@@ -231,8 +231,7 @@ MirageLoadBoss::
 	jmp c, MirageLoadStageRaid
 	xor a ; FALSE
 	ld [wScriptVar], a
-	ld hl, wBaseLevel
-	inc [hl]
+	farcall MirageBossLevelUp
 	xor a
 	ld hl, wRunBossGimmick
 	call Mirage_WriteStage
@@ -240,7 +239,7 @@ MirageLoadBoss::
 	call Mirage_WriteStage
 	ld hl, wStageNumber
 	call Mirage_ReadStage
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
 	jr z, .champion
 	call Mirage_StageBoss
 	push hl
@@ -399,23 +398,15 @@ Mirage_StageRaidSpecies:
 
 MirageLoadStageRaid:
 ; MirageLoadBoss, for a stage whose boss is a Pokémon: loads it for startbattle, a raid
-; that can't be caught (wBossNoCatch), two levels above the party's. Its species is
-; Mirage_StageRaidSpecies's; its rank the stage's, one more with the Hubris pact (up to
-; NUM_RAID_RANKS). From rank 1 it has one of the styles that suit its species
+; that can't be caught (wBossNoCatch), two levels above the party's (MirageRaidLevel). Its
+; species is Mirage_StageRaidSpecies's; its rank the stage's, raised by the Hubris pact and
+; a legendary start (MirageRaidRankUp). From rank 1 it has one of the styles that suit its species
 ; (LoadRaidRolledStyle). At rank 0 it has one of the BOSS_STAGE_RAID* records: a raised
 ; stat at its bar's break, its boss type's item (MirageBossTypeItems, wRunRaidItem) or,
 ; for a boss type in MirageFieldTypes, its field. All drawn from the BOSS stream. No
 ; gimmicks. Its ability (its species' first) is kept for the spoils
 ; (wRunBossAceAbility). Its name goes in wStringBuffer3; wScriptVar = TRUE.
-	ld b, a
-	ld a, RUNPACT_HUBRIS
-	call CheckRunBoon
-	jr z, .got_rank
-	ld a, b
-	cp NUM_RAID_RANKS
-	jr z, .got_rank
-	inc b
-.got_rank
+	farcall MirageRaidRankUp
 	push bc
 	xor a
 	ld hl, wRunBossGimmick
@@ -503,9 +494,7 @@ MirageLoadStageRaid:
 	ld a, b
 	ld [wBossID], a
 .loaded
-	ld a, [wBaseLevel]
-	add 2
-	ld [wCurPartyLevel], a
+	farcall MirageRaidLevel
 	ld a, TRUE
 	ld [wBossNoCatch], a
 	ld [wScriptVar], a
@@ -663,10 +652,7 @@ Mirage_StageBossType:
 	ld hl, wStageNumber
 	call Mirage_ReadStage
 	ld c, a
-	dec a
-	ld hl, wRunBossTypes
-	call Gen_AddAToHL
-	jmp Mirage_ReadStage
+	jmp Mirage_BossTypeOf
 
 Mirage_RollGimmick:
 ; The stage's boss's gimmicks (wRunBossGimmick, BOSS_GIMMICK_*_F bits), from the BOSS
@@ -1002,7 +988,7 @@ MirageBattleStart::
 	call SetEnemyTurn
 	ld hl, wStageNumber
 	call Mirage_ReadStage
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
 	jr nz, .not_champion
 	push de
 	ld hl, .MeddlingText
@@ -1026,7 +1012,7 @@ MirageBattleStart::
 	jr z, .done
 	ld hl, wStageNumber
 	call Mirage_ReadStage
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
 	jr z, .tailwind
 	call Mirage_StageBossType
 	cp ICE
@@ -1689,15 +1675,12 @@ Mirage_StageTheme:
 ; counts as a meadow. Keeps de.
 	ld hl, wStageNumber
 	call Mirage_ReadStage
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
+	ld b, a
 	ld a, STAGE_THEME_MEADOW
-	ret nc
-	ld hl, wStageNumber
-	call Mirage_ReadStage
-	dec a
-	ld hl, wRunBossTypes
-	call Gen_AddAToHL
-	call Mirage_ReadStage
+	ret z
+	ld a, b
+	call Mirage_BossTypeOf
 	jmp MirageStageTheme
 
 Mirage_NodeLevel:
@@ -1752,6 +1735,7 @@ Mirage_LevelPastColumn:
 
 .no_node
 	pop af
+	farcall MirageEndlessLevel
 	jr .stage_level
 
 .first_found
@@ -1785,11 +1769,51 @@ Mirage_StageRow:
 ; hl = the RunShape row of stage [wStageNumber]. Keeps de.
 	ld hl, wStageNumber
 	call Mirage_ReadStage
+Mirage_RowOfStage:
+; hl = the RunShape row of stage a: in an endless run past the boss stages, one of the
+; three rows after the table, by the stage's number. Keeps de.
+	cp CHAMPION_STAGE
+	jr c, .row
+	call Mirage_IsChampion
+	jr z, .row
+.thirds
+	sub 3
+	jr nc, .thirds
+	add 3 + NUM_RUN_STAGES + 1
+.row
 	dec a
 	ld hl, RunShape
 	ld bc, RUN_STAGE_LENGTH
 	rst AddNTimes
 	ret
+
+Mirage_IsChampion:
+; z if stage a is the Champion's: CHAMPION_STAGE of a run that isn't endless. Keeps a, bc,
+; de and hl.
+	cp CHAMPION_STAGE
+	ret nz
+	push hl
+	push bc
+	ld b, a
+	ld hl, wRunFlags
+	call Mirage_ReadRun
+	bit RUN_ENDLESS_F, a
+	ld a, b
+	pop bc
+	pop hl
+	ret
+
+Mirage_BossTypeOf:
+; a = the boss type of stage a: one of the run's (wRunBossTypes) or, for the stage built in
+; an endless run past them, wStageBossType.
+	cp NUM_BOSS_STAGES + 1
+	ld hl, wStageBossType
+	jr nc, .read
+	dec a
+	ld hl, wRunBossTypes
+	call Gen_AddAToHL
+.read
+	jmp Mirage_ReadStage
 
 DEF STOP_TRAINERS_KEY EQU $50 ; the NODE stream's extra key byte: a stop's trainer classes
 DEF TRIAL_KEY EQU $51 ; Mew's trial's team

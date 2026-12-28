@@ -28,11 +28,11 @@ START_LEVEL = int(re.search(r'RUN_START_LEVEL EQU (\d+)', open(
     os.path.join(os.environ.get('CSE', '.'), 'game/constants/run_constants.asm'), encoding='latin1').read()).group(1))
 # each stage's level, the Champion's last (RunShape)
 STAGE_LEVELS = [START_LEVEL if lv == 'RUN_START_LEVEL' else int(lv) for lv in re.findall(r'^\trun_stage (\w+),', open(
-    os.path.join(os.environ.get('CSE', '.'), 'game/data/run/run_shape.asm'), encoding='latin1').read(), re.M)]
+    os.path.join(os.environ.get('CSE', '.'), 'game/data/run/run_shape.asm'), encoding='latin1').read(), re.M)][:9]
 
-# each stage's row of RunShape, as written
+# each stage's row of RunShape, as written (the trial's nine; an endless run's three come after)
 STAGE_ROWS = [[v.strip() for v in row.split(';')[0].split(',')] for row in re.findall(r'^\trun_stage (.*)$', open(
-    os.path.join(os.environ.get('CSE', '.'), 'game/data/run/run_shape.asm'), encoding='latin1').read(), re.M)]
+    os.path.join(os.environ.get('CSE', '.'), 'game/data/run/run_shape.asm'), encoding='latin1').read(), re.M)][:9]
 # the stages (from 1) whose boss is a boss Pokémon, with its raid's rank
 STAGE_RAIDS = {n + 1: int(row[14]) for n, row in enumerate(STAGE_ROWS) if row[13] == 'RUN_BOSS_RAID'}
 

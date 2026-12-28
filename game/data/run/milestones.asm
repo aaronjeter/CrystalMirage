@@ -54,12 +54,14 @@ MilestoneGifts:
 	db   "More wild bosses;"
 	next "a starting item.@"
 .Champion:
-	db   "More boons to"
-	next "start with.@"
+	db   "More boons; three"
+	next "new partners.@"
 .ThreeStarters:
-	db   "Better item picks.@"
+	db   "Better item picks;"
+	next "four new partners.@"
 .ClassicWin:
-	db   "The Haggler boon.@"
+	db   "The Haggler boon;"
+	next "the Dragon's Path.@"
 .ThreeWins:
 .Secret:
 	db   "Still a secret.@"

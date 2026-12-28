@@ -57,11 +57,12 @@ HubShoreCelebiScript:
 	sjump .Bye
 
 .Casual:
-	setval 0
+	scall .TrialOrEndless
 	sjump .Go
 
 .Classic:
-	setval 1
+	scall .TrialOrEndless
+	addval 1
 .Go:
 	special MirageStartRun
 	special MirageStartBoonPick
@@ -137,6 +138,36 @@ HubShoreCelebiScript:
 	db "Classic@"
 	db "Cancel@"
 
+.TrialOrEndless:
+; once the Champion was beaten: the trial, or an endless run. wScriptVar = 0 or 2
+; (MirageStartRun).
+	special MirageEndlessUnlocked
+	iffalse .Trial
+	writetext HubShoreCelebiEndlessText
+	loadmenu .EndlessMenuHeader
+	verticalmenu
+	closewindow
+	ifequal 2, .Endless
+.Trial:
+	setval 0
+	end
+
+.Endless:
+	setval 2
+	end
+
+.EndlessMenuHeader:
+	db MENU_BACKUP_TILES ; flags
+	menu_coords 0, 6, 11, TEXTBOX_Y - 1
+	dw .EndlessMenuData
+	db 1 ; default option
+
+.EndlessMenuData:
+	db STATICMENU_CURSOR ; flags
+	db 2 ; items
+	db "The trial@"
+	db "Endless@"
+
 HubShoreHallOfFameStoneScript:
 	special MirageHallOfFame
 	iftrue .Shown
@@ -148,33 +179,11 @@ HubShoreTentScript:
 	jumptext HubShoreTentText
 
 HubShoreChallengeBoardScript:
-; Mew's board: the boosts' switch (kept between runs; a run takes it at its start).
+; Mew's board: its switches in a list (kept between runs; a run takes them at its start).
 	opentext
 	writetext HubShoreChallengeBoardText
 	promptbutton
-	setval FALSE
-	special MirageBoardBoosts
-	iffalse .Off
-	writetext HubShoreBoardBoostsOnText
-	yesorno
-	iffalse .Done
-	sjump .Flip
-.Off:
-	writetext HubShoreBoardBoostsOffText
-	yesorno
-	iffalse .Done
-.Flip:
-	setval TRUE
-	special MirageBoardBoosts
-	iffalse .NowOff
-	writetext HubShoreBoardNowOnText
-	waitbutton
-	closetext
-	end
-.NowOff:
-	writetext HubShoreBoardNowOffText
-	waitbutton
-.Done:
+	special MirageBoardMenu
 	closetext
 	end
 
@@ -189,6 +198,12 @@ HubShoreShrineScript:
 HubShoreCelebiHelloText:
 	text "Celebi: Shall we"
 	line "play?"
+	done
+
+HubShoreCelebiEndlessText:
+	text "Celebi: The trial,"
+	line "or a run with no"
+	cont "end?"
 	done
 
 HubShoreCelebiFavouriteText:
@@ -233,34 +248,9 @@ HubShoreTentText:
 
 HubShoreChallengeBoardText:
 	text "Mew's challenge"
-	line "board."
-
-	para "Boosts: the boons"
-	line "and gifts a run"
-	cont "starts with, once"
-	cont "you've earned them."
-	done
-
-HubShoreBoardBoostsOnText:
-	text "Boosts are ON."
-	line "Turn them off?"
-	done
-
-HubShoreBoardBoostsOffText:
-	text "Boosts are OFF."
-	line "Turn them on?"
-	done
-
-HubShoreBoardNowOnText:
-	text "Your runs start"
-	line "with their boosts."
-	done
-
-HubShoreBoardNowOffText:
-	text "Your runs start"
-	line "with nothing extra."
-
-	para "Mew looks pleased."
+	line "board: switches"
+	cont "for the runs you"
+	cont "start."
 	done
 
 HubShoreShrineText:

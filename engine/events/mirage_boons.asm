@@ -1090,7 +1090,8 @@ MirageLastStand::
 
 MiragePactGimmick::
 ; Mirage_RollGimmick: b = a boss's gimmick bits; with the Hubris pact one more of the mid
-; list (from the BOSS stream), with Doppelganger the mirror match. Returns them in b.
+; list (from the BOSS stream), and one more in an endless run from ENDLESS_GIMMICK_STAGE;
+; with Doppelganger the mirror match. Returns them in b.
 	ld a, RUNPACT_DOPPELGANGER
 	call CheckRunBoon
 	jr z, .no_mirror
@@ -1098,7 +1099,17 @@ MiragePactGimmick::
 .no_mirror
 	ld a, RUNPACT_HUBRIS
 	call CheckRunBoon
+	call nz, .More
+	ld hl, wRunFlags
+	farcall Mirage_ReadRun
+	bit RUN_ENDLESS_F, a
 	ret z
+	ld hl, wStageNumber
+	farcall Mirage_ReadStage
+	cp ENDLESS_GIMMICK_STAGE
+	ret c
+.More:
+; one more of the mid list that b doesn't have yet (eight tries)
 	ld d, 8
 .try
 	ld c, NUM_MID_GIMMICKS
@@ -1581,7 +1592,7 @@ MirageBossGivesCharm::
 	ret c
 	ld hl, wStageNumber
 	farcall Mirage_ReadStage
-	cp CHAMPION_STAGE
+	farcall Mirage_IsChampion
 	ret z
 	ld a, TRUE
 	ld [wScriptVar], a

@@ -620,7 +620,7 @@ NodeMap_Icon:
 .boss
 	ld hl, wRunStage
 	call Mirage_ReadRun
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
 	ld a, NODEMAP_ICON_BOSS
 	ret nz
 	ld a, NODEMAP_ICON_CHAMPION
@@ -936,7 +936,7 @@ NodeMap_DrawHeader:
 ; "Stage N" and the stage's theme; "Champion" for the last stage
 	ld hl, wRunStage
 	call Mirage_ReadRun
-	cp CHAMPION_STAGE
+	call Mirage_IsChampion
 	jr nz, .stage
 	hlcoord 0, 0
 	ld de, .Champion
@@ -949,9 +949,7 @@ NodeMap_DrawHeader:
 	ld de, .Stage
 	rst PlaceString
 	pop af
-	add '0'
-	hlcoord 6, 0
-	ld [hl], a
+	farcall MirageMapStageNumber
 	call Mirage_StageTheme
 	add a
 	ld hl, .Themes
@@ -959,7 +957,7 @@ NodeMap_DrawHeader:
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
-	hlcoord 8, 0
+	farcall MirageMapThemeCoord
 	rst PlaceString
 	ret
 
@@ -1074,10 +1072,7 @@ NodeMap_Info:
 	; its type
 	ld hl, wRunStage
 	call Mirage_ReadRun
-	dec a
-	ld hl, wRunBossTypes
-	call Gen_AddAToHL
-	call Mirage_ReadStage
+	call Mirage_BossTypeOf
 	ld [wNamedObjectIndex], a
 	farcall GetTypeName
 	hlcoord 1, 15
@@ -1107,6 +1102,7 @@ NodeMap_Info:
 	lb bc, 2, FALSE
 .team
 	; the party's level when it gets there, and the team's levels above
+	farcall MirageLegendLevels
 	push bc
 	ld a, [wNodeMapCursor]
 	rrca
@@ -1321,12 +1317,9 @@ NodeMap_SetPalettes:
 	; the boss's type
 	ld hl, wRunStage
 	call Mirage_ReadRun
-	cp CHAMPION_STAGE
-	ret nc
-	dec a
-	ld hl, wRunBossTypes
-	call Gen_AddAToHL
-	call Mirage_ReadStage
+	call Mirage_IsChampion
+	ret z
+	call Mirage_BossTypeOf
 	farcall TypePictureColors
 	push hl
 	ld a, BANK(TypePictureColors)

@@ -17,6 +17,7 @@ MirageGenerateStage::
 	push af
 	call MirageRollRun
 	pop bc
+	farcall MirageEndlessRoll
 	ldh a, [rSVBK]
 	push af
 	ld a, BANK(wStageNodes)
@@ -722,10 +723,7 @@ Gen_Row:
 ; hl = the stage's RunShape row. Keeps bc and de.
 	push bc
 	ld a, [wStageNumber]
-	dec a
-	ld hl, RunShape
-	ld bc, RUN_STAGE_LENGTH
-	rst AddNTimes
+	call Mirage_RowOfStage
 	pop bc
 	ret
 

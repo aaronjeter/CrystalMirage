@@ -40,6 +40,8 @@ DEF FAVOURITE_BYTES EQU 4 ; wFavourites
 DEF NUM_BOSS_STAGES EQU 8
 DEF CHAMPION_STAGE EQU NUM_BOSS_STAGES + 1
 DEF NUM_RUN_STAGES EQU CHAMPION_STAGE
+DEF ENDLESS_GIMMICK_STAGE EQU 13 ; from this stage an endless run's trainer bosses have one more gimmick
+DEF ENDLESS_BASE_LEVEL EQU 62 ; the last boss stage's level (RunShape): an endless run's stages after it are one level higher each
 
 ; seeded RNG streams (engine/events/mirage_rng.asm, MirageSeedStream's b)
 	const_def 1
@@ -219,11 +221,25 @@ DEF CATCH_BONUS_PERCENT EQU 35 ; how often a wild Pokémon caught has one
 DEF JOIN_BONUS_TRIES EQU 16 ; draws for a charm that can be given
 
 DEF NUM_RUN_STARTERS EQU 1 ; wRunStarters: a run's starter picks
+; MirageStarters' parts (game/data/run/starters.asm)
+DEF NUM_BASE_STARTERS   EQU 24
+DEF NUM_FIRST_VARIANTS  EQU 3 ; offered after MILESTONE_CHAMPION
+DEF NUM_SECOND_VARIANTS EQU 4 ; offered after MILESTONE_THREE_STARTERS
+DEF NUM_POOL_STARTERS   EQU NUM_BASE_STARTERS + NUM_FIRST_VARIANTS + NUM_SECOND_VARIANTS
+	assert NUM_POOL_STARTERS <= CHAMPION_STARTER_BYTES * 8
+	assert NUM_POOL_STARTERS <= FAVOURITE_BYTES * 8
+DEF FIRST_DRAGON_STARTER EQU NUM_POOL_STARTERS ; the Dragon's Path's
+DEF NUM_DRAGON_STARTERS  EQU 4
+DEF FIRST_LEGEND_STARTER EQU FIRST_DRAGON_STARTER + NUM_DRAGON_STARTERS ; a legendary start's
+DEF NUM_LEGEND_STARTERS  EQU 11
+DEF LEGEND_START_LEVELS  EQU 2 ; a legendary start: the bosses' levels are this much higher
 DEF RUN_START_LEVEL EQU 20 ; stage 1's level (RunShape), the starters'
 
 ; wBoardFlags: Mew's challenge board, kept between runs
 	const_def
 	const BOARD_BOOSTS_OFF_F ; runs start without the boosts (RUN_BOOSTS_OFF_F)
+	const BOARD_DRAGONS_PATH_F ; runs start on the Dragon's Path (RUN_DRAGONS_PATH_F; after MILESTONE_CLASSIC_WIN)
+	const BOARD_LEGEND_START_F ; runs start with a legendary Pokémon (RUN_LEGEND_START_F; after MILESTONE_FINALE)
 
 ; the boosts and unlocks a run takes from the milestones at its start (MirageMetaRunStarted)
 DEF MORE_WILD_BOSSES EQU 1
