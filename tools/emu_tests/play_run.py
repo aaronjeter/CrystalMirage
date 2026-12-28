@@ -20,6 +20,7 @@ MOVES = [None] + [(m.group(3), int(m.group(1)), m.group(2)) for m in re.finditer
     r'^\tmove[ \t]+\w+\s*,[ \t]*(\d+),[ \t]*(\w+),[^\n;]*;?[ \t]*(\w*)', open(f'{CSE}/data/moves/moves.asm', encoding='latin-1').read(), re.M)]
 KINDS = {1: 'wild', 2: 'trainer', 3: 'item', 4: 'event', 5: 'Center', 6: 'wild boss', 7: 'boss', 8: 'pact', 9: 'pick'}
 problems, incompatible, taught, switch_tries = [], [0], [False], [0]
+SELF_KO = ('SELFDESTRUCT', 'EXPLOSION', 'MEMENTO', 'DESTINY_BOND', 'PERISH_SONG')
 VERBOSE = 'VERBOSE' in os.environ
 RESUME = os.environ.get('RESUME')  # a state saved when a run got stuck at a stop
 RESUME_BATTLE = os.environ.get('RESUME_BATTLE')  # a state saved in a battle (stuck_battle.state)
@@ -69,13 +70,19 @@ def fight(g, ball=False):
             raise RuntimeError('ball stuck: ' + flat(g))
         ids = [m for m in g.rd('wBattleMonMoves', 4) if m]
         index = [picks.to_index(g, 'move', m) for m in ids]
-        pp = g.rd('wBattleMonPP', 4)
+        pp = list(g.rd('wBattleMonPP', 4))
+        if not any(p & 0x3f for p in pp):  # out of PP (it never faints, so its battles run long): 5 each
+            pp = [p | 5 for p in pp]; g.wr('wBattleMonPP', pp); refilled[0] += 1
         foe, hp = g.rd('wEnemyMonSpecies'), g.rd('wEnemyMonHP', 2)
-        order = [i for i in sorted(range(len(ids)), key=lambda i: -MOVES[index[i]][1]) if pp[i] & 0x3f] or [0]
+        order = [i for i in sorted(range(len(ids)), key=lambda i: -MOVES[index[i]][1]) if pp[i] & 0x3f]
+        # (a move that knocks its user out would lose a lone Pokemon's battle)
+        order = [i for i in order if MOVES[index[i]][0] not in SELF_KO] or order or [0]
         slot = next((i for i in order if (foe, i) not in tried), order[0])
         if VERBOSE: print('     turn', turns, MOVES[index[slot]][0], 'foe', foe, hp, flush=True)
         g.wr('wBattleMonMaxHP', [3, 0xe7]); g.wr('wBattleMonHP', [3, 0xe7]); g.wr('wBattleMonStatus', 0)
         turns += 1
+        if turns % 40 == 0:  # a foe that heals off the 999 HP faster than it's hurt: cut down by hand
+            g.wr('wEnemyMonHP', [0, 1]); forced[0] += 1
         if turns > (600 if g.rd('wRaidFlags') & 1 else 150): g.save('stuck_battle.state'); raise RuntimeError('battle too long: ' + flat(g))  # (a raid: three battlers a round)
         g.wr('wCurMoveNum', slot)
         # the menu remembers Pack after a ball
@@ -131,6 +138,17 @@ def check_state(g, stage):
     if len(set(own)) != len(own): problems.append(f'stage {stage}: owned twice {own}')
     return own, ent, worn
 
+def slots(g):
+    """The party's extras: (charms worn, abilities held, Pokemon), of two slots each a Pokemon."""
+    n = g.rd('wPartyCount')
+    charms = abilities = 0
+    for i in range(n):
+        e = (g.rd(f'wPartyMon{i + 1}Flags') & 0x3e) >> 1
+        row = g.rd(f'wRunExtras+{(e - 1) * 3}', 3) if e else [0, 0, 0]
+        charms += bool(g.rd(f'wPartyMon{i + 1}Charm') & 0x7f) + bool(row[2] & 0x7f)
+        abilities += bool(row[0]) + bool(row[1])
+    return charms, abilities, n
+
 def play(seed):
     rng = random.Random(seed)
     g = H(stops.ROM, None, stops.SYM)
@@ -159,16 +177,28 @@ def play(seed):
             print(f'  stage {stage}: {m}:{s:02d}  {rows[-1][2]}', flush=True)
             if won or stage >= LAST: 
                 if won and not any(g.rd('wMetaCounters', 2)): problems.append(f'stage {stage}: the run was lost')
+                c, a, n = slots(g)
+                print(f'  at the end: party {n}, charms owned {len([x for x in g.rd("wCharmsOwned", 16) if x])}, '
+                      f'slots filled: charms {c}/{2 * n}, abilities {a}/{2 * n}')
                 print('  run', 'over' if won else 'stopped', 'wins', g.rd('wMetaCounters', 2), 'party', g.rd('wPartyCount'))
                 return rows
             stage, start, trail = now, clock[0], []
             own, ent, worn = check_state(g, stage)
-            print(f'    at stage {stage}: party {g.rd("wPartyCount")}, lead Lv{g.rd("wPartyMon1Level")}, charms owned {own}, worn {worn}, entries {ent}', flush=True)
+            c, a, n = slots(g)
+            filled[stage] = (c, a, n, len(own))
+            print(f'    at stage {stage}: party {n}, lead Lv{g.rd("wPartyMon1Level")}, charms owned {len(own)}, '
+                  f'slots filled: charms {c}/{2 * n}, abilities {a}/{2 * n}', flush=True)
         idx, kinds = loop.choices(g)
         k = rng.randrange(len(idx))
         for j, i in enumerate(idx):  # charms and abilities when they come up: they're rare
             if kinds[j] == 3 and g.rd(f'wStageNodes+{i}') & 15 in (5, 6): k = j
-        for _ in range(k): g.press('D', after=20)
+        for _ in range(24):
+            if g.rd('wStringBuffer5') == idx[k]: break
+            # (the map's menu opens a moment after the map is ready: shut it if it's up)
+            if not loop.at_menu(g): g.press('B', after=40); continue
+            g.press('D', after=20)
+        else:
+            g.save('cursor.state'); problems.append(f'stage {stage}: the cursor never reached node {idx[k]}'); return rows
         kind = kinds[k]
         param = g.rd(f'wStageNodes+{idx[k]}') & 15
         trail.append(KINDS[kind] + (f'({("rec","evo","pow","util","mov","charm","abil","cache")[param]})' if kind == 3 else ''))
@@ -190,7 +220,11 @@ def play(seed):
         if kind == 1:
             sp, lv = stops.draws(g, 30)[rng.randrange(30)]
             g.wr('wWildLevel', lv)
-            g.run_script(f'\tloadwildmon {sp}, 0\n\tstartbattle\n\treloadmapafterbattle\n\tend\n')
+            gb, ga = g.sym['MirageJoinBonusGive']
+            fb, fa = g.sym['MirageJoinBonusScript']
+            # (as the spawn's own script: what a caught Pokemon came with is given after the battle)
+            g.run_script(f'TestScript:\n\tloadwildmon {sp}, 0\n\tstartbattle\n\treloadmapafterbattle\n\tcallasm .give\n'
+                         f'\tdb $01, {fb}\n\tdw {fa}\n\tend\n.give\n\trst $08\n\tdb {gb}\n\tdw {ga}\n\tret\n')
             for _ in range(80):
                 if g.in_battle() and battle_menu(g): break
                 g.press('B', after=10)
@@ -214,11 +248,14 @@ def play(seed):
             loop.farsjump(g, 'MirageStopExitScript')
             for _ in range(30):
                 if 'Yes' in g.screen_text(): break
-                if 'Beat the' in flat(g): problems.append(f'stage {stage}: the way out is shut'); return rows
+                if 'Beat the' in flat(g): g.save('shut.state'); problems.append(f'stage {stage}: the way out is shut at a {KINDS[kind]} stop'); return rows
                 g.frames(10)
             g.press('A', after=200)
 
 seen = {}
+filled = {}
+forced = [0]
+refilled = [0]
 allrows = []
 for r in range(RUNS):
     print(f'run {r + 1}', flush=True)
@@ -228,5 +265,6 @@ by = {}
 for s, t, _ in allrows: by.setdefault(s, []).append(t)
 print('average length:', ', '.join(f'{s}: {sum(v) / len(v) / 60:.1f} min' for s, v in sorted(by.items())), '| a run:', f'{sum(sum(v) / len(v) for v in by.values()) / 60:.0f} min')
 print('item nodes by pick mode (1 items, 2 moves, 3 charms, 4 abilities):', {k[1]: v for k, v in sorted(seen.items())})
+print('foes cut down by hand after 40 turns:', forced[0], '| PP refilled by hand:', refilled[0])
 print('\n'.join('PROBLEM ' + p for p in problems) or 'no problems')
 sys.exit(1 if problems else 0)

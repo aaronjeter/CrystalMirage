@@ -169,6 +169,21 @@ def drop_start_charm(g):
     g.wr('wPartyMon1Charm', 0)
 
 
+def drop_lead(g):
+    """Takes the first Pokemon out of the party (the others move up)."""
+    count = g.rd('wPartyCount')
+    size = g.sym['wPartyMon2'][1] - g.sym['wPartyMon1'][1]
+    name = (g.sym['wPartyMonNicknames'][1] - g.sym['wPartyMonOTs'][1]) // 6
+    nlen = (g.sym['wPartyMonNicknamesEnd'][1] - g.sym['wPartyMonNicknames'][1]) // 6
+    for i in range(1, count):
+        g.wr(f'wPartyMon1+{(i - 1) * size}', g.rd(f'wPartyMon1+{i * size}', size))
+        g.wr(f'wPartyMonOTs+{(i - 1) * name}', g.rd(f'wPartyMonOTs+{i * name}', name))
+        g.wr(f'wPartyMonNicknames+{(i - 1) * nlen}', g.rd(f'wPartyMonNicknames+{i * nlen}', nlen))
+        g.wr(f'wPartySpecies+{i - 1}', g.rd(f'wPartySpecies+{i}'))
+    g.wr(f'wPartySpecies+{count - 1}', 0xff)
+    g.wr('wPartyCount', count - 1)
+
+
 def copies(g, n):
     """Adds n copies of the first party Pokemon to the party."""
     count = g.rd('wPartyCount')

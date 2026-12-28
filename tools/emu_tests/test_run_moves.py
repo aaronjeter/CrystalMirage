@@ -65,7 +65,17 @@ def main():
 
     g.load(STATE)
     g.wr('wBadges', [0, 0, 0])  # the test save's badges bring a professor's call
-    loop.start_run(g, classic=True, alone=False)
+    # a party of four fixed species (their level-up moves come at 12, 16, 20 and 24, so each
+    # knows four moves at the run's first level and has nothing new before level 24), given at
+    # the first node's stop in place of the starter, which changes from day to day
+    loop.start_run(g, classic=True)
+    loop.to_menu(g)
+    stops.take(g, stops.NODE_EVENT)
+    g.frames(60)
+    for species in ('RAIKOU', 'ENTEI', 'SUICUNE', 'ZAPDOS'):
+        stops.give(g, 1, species)
+    loop.drop_lead(g)
+    loop.leave_stop(g)
     loop.to_menu(g)
     n = g.rd('wPartyCount')
     g.save('moves_menu.state')
