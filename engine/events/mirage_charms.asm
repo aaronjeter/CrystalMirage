@@ -1059,64 +1059,285 @@ INCBIN "gfx/pack/charms_label.2bpp"
 
 ; ---------------------------------------------------------------- the stats screen
 
-StatsExtrasPage::
-; The stats screen's blue page, extras sub-page: the two charms and the two extra abilities
-; of the Pokémon in wTempMon, or the stage that opens the slot.
+DEF BUILD_ENTRIES   EQU 6   ; the build page's rows
+DEF BUILD_NO_CURSOR EQU $ff
+	const_def
+	const BUILD_ABILITY
+	const BUILD_ITEM
+	const BUILD_CHARM
+DEF wBuildPageCursor EQUS "wStringBuffer4" ; the row under the cursor, or BUILD_NO_CURSOR
+
+StatsScreen_FirstPage::
+; a = the page the stats screen opens on: the orange one (the build page) in a run.
+	farcall MirageRunActive
+	ld a, PINK_PAGE
+	ret nc
+	ld a, ORANGE_PAGE
+	ret
+
+StatsScreen_BuildSubpage::
+; A on the stats screen's orange page. In a run: a cursor over the build page's rows (Up
+; and Down, around the ends), the description under the list follows it; A or B ends it.
+; Out: carry outside a run (nothing was done).
+	farcall MirageRunActive
+	ccf
+	ret c
+	call PlayClickSFX
+	xor a
+.set
+	ld [wBuildPageCursor], a
+	call .Show
+.loop
+	call DelayFrame
+	call GetJoypad
+	ldh a, [hJoyPressed]
+	ld c, a
+	and A_BUTTON | B_BUTTON
+	jr nz, .exit
+	ld a, [wBuildPageCursor]
+	bit D_UP_F, c
+	jr nz, .up
+	bit D_DOWN_F, c
+	jr z, .loop
+	inc a
+	cp BUILD_ENTRIES
+	jr c, .set
+	xor a
+	jr .set
+
+.up
+	and a
+	jr nz, .not_first
+	ld a, BUILD_ENTRIES
+.not_first
+	dec a
+	jr .set
+
+.exit
+	call PlayClickSFX
+	ld a, BUILD_NO_CURSOR
+	ld [wBuildPageCursor], a
+	call .Show
+	and a
+	ret
+
+.Show:
+	xor a
+	ldh [hBGMapMode], a
+	call BuildPage_Draw
+	farjp HDMATransferTilemapToWRAMBank3
+
+MirageBuildPage::
+; The stats screen's orange page in a run, for the Pokémon in wTempMon: a row each for its
+; ability, its two extra abilities, its held item and its two charms, with what the row is
+; at the right; under a divider, the description of the row under the cursor (of the first
+; row without a cursor).
+	ld a, BUILD_NO_CURSOR
+	ld [wBuildPageCursor], a
+BuildPage_Draw:
+	hlcoord 0, 8
+	lb bc, 10, SCREEN_WIDTH
+	call ClearBox
+	ld c, 0
+.row
+	push bc
+	call BuildPage_Row
+	pop bc
+	inc c
+	ld a, c
+	cp BUILD_ENTRIES
+	jr c, .row
+	hlcoord 0, 14
+	ld bc, SCREEN_WIDTH
+	ld a, $62 ; horizontal divider (empty HP/exp bar)
+	rst ByteFill
+	ld a, [wBuildPageCursor]
+	cp BUILD_NO_CURSOR
+	jr nz, .got_row
+	xor a
+.got_row
+	ld c, a
+	call BuildPage_Entry
+	and a
+	ret z
+	hlcoord 1, 15
+	inc b
+	dec b ; BUILD_ABILITY?
+	jr z, .ability
+	dec b ; BUILD_ITEM?
+	jr z, .item
+	call PlaceCharmDescription
+	jr .second_line
+
+.ability
+	farcall PlaceAbilityDescription
+	jr .second_line
+
+.item
+	ld b, a
+	ld a, [wCurSpecies]
+	push af
+	ld a, b
+	ld [wCurSpecies], a
+	decoord 1, 15
+	farcall PrintItemDescription
+	pop af
+	ld [wCurSpecies], a
+.second_line
+	; a description's second line is two rows down: up to row 16
+	hlcoord 0, 17
+	decoord 0, 16
+	ld bc, SCREEN_WIDTH
+	rst CopyBytes
+	hlcoord 0, 17
+	ld bc, SCREEN_WIDTH
+	ld a, ' '
+	rst ByteFill
+	ret
+
+BuildPage_Entry:
+; c = a row of the build page. Out: a = what it holds (0: nothing), b = BUILD_*, e = its
+; RUN_EXTRA_* slot ($ff: not one of those). Keeps c.
+	ld a, c
+	and a
+	jr z, .own_ability
+	cp 3
+	jr z, .item
+	cp 4
+	jr z, .charm
+	push bc
 	ld a, [wTempMonFlags]
 	farcall GetFlagsExtras
-	push bc
-	push de
-	ld de, .Charm1
-	hlcoord 1, 8
-	rst PlaceString
-	ld a, [wTempMonCharm]
-	and CHARM_INDEX_MASK
-	hlcoord 3, 9
-	call .Charm
-	ld de, .Charm2
-	hlcoord 1, 10
-	rst PlaceString
-	pop de
-	ld a, d
-	hlcoord 3, 11
-	ld e, RUN_EXTRA_CHARM
-	call .Slot
-	ld de, .Ability1
-	hlcoord 1, 12
-	rst PlaceString
-	pop bc
-	push bc
-	ld a, b
-	hlcoord 3, 13
-	ld e, RUN_EXTRA_ABILITY_1
-	call .Slot
-	ld de, .Ability2
-	hlcoord 1, 14
-	rst PlaceString
+	ld h, b
+	ld l, c
 	pop bc
 	ld a, c
-	hlcoord 3, 15
+	dec a
+	jr z, .ability_1
+	dec a
+	jr z, .ability_2
+	ld a, d
+	ld b, BUILD_CHARM
+	ld e, RUN_EXTRA_CHARM
+	ret
+
+.ability_1
+	ld a, h
+	ld e, RUN_EXTRA_ABILITY_1
+	jr .ability
+
+.ability_2
+	ld a, l
 	ld e, RUN_EXTRA_ABILITY_2
-.Slot:
-; a = what's in extras slot e (0: nothing), at hl
+	jr .ability
+
+.own_ability
+	push bc
+	ld hl, wTempMon
+	farcall GetMonAbility
+	pop bc
+	ld e, $ff
+.ability
+	ld b, BUILD_ABILITY
+	ret
+
+.item
+	ld a, [wTempMonItem]
+	ld b, BUILD_ITEM
+	ld e, $ff
+	ret
+
+.charm
+	ld a, [wTempMonCharm]
+	and CHARM_INDEX_MASK
+	ld b, BUILD_CHARM
+	ld e, $ff
+	ret
+
+BuildPage_Row:
+; Row c of the build page: the cursor, the name of what it holds ("---" for nothing, "At
+; stage N" for a slot that isn't open yet) and what the row is.
+	call BuildPage_Entry
+	push af
+	push bc
+	hlcoord 1, 8
+	ld a, c
+	ld bc, SCREEN_WIDTH
+	rst AddNTimes
+	pop bc
+	pop af
+	push hl
+	push bc
+	call .Name
+	pop bc
+	pop hl
+	dec hl
+	ld a, [wBuildPageCursor]
+	cp c
+	jr nz, .no_cursor
+	ld [hl], '▶'
+.no_cursor
+	ld a, b
+	ld de, .Ability
+	ld bc, SCREEN_WIDTH - 7
+	and a ; BUILD_ABILITY?
+	jr z, .label
+	ld de, .Item
+	ld bc, SCREEN_WIDTH - 4
+	dec a ; BUILD_ITEM?
+	jr z, .label
+	ld de, .Charm
+	ld bc, SCREEN_WIDTH - 5
+.label
+	add hl, bc
+	rst PlaceString
+	ret
+
+.Name:
+; at hl: the name of a (b = BUILD_*, e = its slot)
 	and a
-	jr nz, .filled
+	jr z, .nothing
+	push hl
+	inc b
+	dec b ; BUILD_ABILITY?
+	jr z, .ability_name
+	dec b ; BUILD_ITEM?
+	jr z, .item_name
+	call CopyCharmName
+	jr .buffer
+.ability_name
+	farcall GetAbilityName
+.buffer
+	pop hl
+	ld de, wStringBuffer2
+	rst PlaceString
+	ret
+
+.item_name
+	ld [wNamedObjectIndex], a
+	call GetItemName
+	pop hl
+	rst PlaceString
+	ret
+
+.nothing
+	ld a, e
+	inc a
+	jr z, .none ; not a slot that opens
 	push hl
 	push de
 	farcall ExtraSlotOpen
 	pop de
 	pop hl
-	ld a, 0
-	jr c, .filled
-	; closed: "Opens at stage N"
+	jr c, .none
 	push hl
 	ld d, 0
 	ld hl, ExtraSlotStageDigits
 	add hl, de
-	ld b, [hl]
+	ld a, [hl]
 	pop hl
-	push bc
-	ld de, .Opens
+	push af
+	ld de, .AtStage
 	rst PlaceString
 	pop af
 	ld h, b
@@ -1124,40 +1345,16 @@ StatsExtrasPage::
 	ld [hl], a
 	ret
 
-.filled
-	ld b, a
-	ld a, e
-	cp RUN_EXTRA_CHARM
-	ld a, b
-	jr z, .Charm
-	and a
-	jr z, .none
-	push hl
-	farcall GetAbilityName
-	jr .place
-
-.Charm:
-	and a
-	jr z, .none
-	push hl
-	call CopyCharmName
-.place
-	pop hl
-	ld de, wStringBuffer2
-	rst PlaceString
-	ret
-
 .none
 	ld de, .NoneString
 	rst PlaceString
 	ret
 
-.Charm1:   db "Charm@"
-.Charm2:   db "Second charm@"
-.Ability1: db "Bonus ability@"
-.Ability2: db "2nd bonus ability@"
+.Ability:    db "Ability@"
+.Item:       db "Item@"
+.Charm:      db "Charm@"
 .NoneString: db "---@"
-.Opens:    db "Opens at stage @"
+.AtStage:    db "At stage @"
 
 ExtraSlotStageDigits:
 ; by RUN_EXTRA_*: the stage that opens it (ExtraSlotOpen's table)

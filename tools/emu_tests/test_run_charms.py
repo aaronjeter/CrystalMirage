@@ -10,7 +10,7 @@ engine/events/mirage_charms.asm, engine/battle/extras.asm).
            16 owned the node offers items; an Ability node offers 3 of its list; the ability goes in
            the first open slot, asks before it replaces one, refuses one the Pokemon has; B leaves it
   menus  - the Start menu's Charms: Give, Take, moving a worn charm; the second slot by stage; the
-           party menu's Charm: swap and take; the stats screen's extras page
+           party menu's Charm: swap and take; the stats screen's build page
   box    - a boxed Pokemon's second charm goes back to the list, its abilities stay; the slot texts
 
 usage: test_run_charms.py ROM SYM STATE [test ...]
@@ -238,14 +238,22 @@ if want('menus'):
     charm_entry(); g.press('A', after=80); g.press('A', after=200); pick_list(g, 2); g.frames(150)
     check(g.rd('wPartyMon1Charm') == C_, f"Swap puts another charm on ({g.rd('wPartyMon1Charm')})")
     g.wr('wRunExtras', [PICKS[0], 0, USED | A])
-    mon_entry(15, 250); g.press('R', after=130); g.press('R', after=130)  # MONMENUITEM_STATS
-    more = 'more' in flat(g)
+    mon_entry(15, 250)  # MONMENUITEM_STATS
+    t = flat(g)
+    check('Float Charm' in t and 'Bug Pin' in t and 'Technician' in t and t.count('Ability') == 3 and t.count('Charm ') >= 2
+          and ('At stage 3' in t or '---' in t) and 'nature' not in t,
+          f"the stats screen opens on the build page: abilities, item, charms ({t[-150:]})")
+    first = t
+    g.press('A', after=40); g.press('D', after=40); t = flat(g)
+    check('Boosts moves' in t and 'Boosts moves' not in first, f"A, Down: the cursor's row is described ({t[-60:]})")
+    g.press('U', after=40); g.press('U', after=40); t = flat(g)
+    check('Grants the ability' in t or 'Same-type' in t or 'moves' in t.split('Charm')[-1], f"Up from the first row: the last one, a charm ({t[-60:]})")
+    g.press('B', after=60)
+    check(flat(g) == first, "B: the cursor is gone, the first row's description is back")
+    g.press('L', after=130); more = 'more' in flat(g)
     g.press('A', after=130); dvs = 'Hid.Power' in flat(g)
     g.press('A', after=130)  # (no EVs page: stats don't read them)
-    t = flat(g)
-    check(more and dvs and 'Float Charm' in t and 'Bug Pin' in t and 'Technician' in t and ('Opens at stage 3' in t or '---' in t), f"the stats screen: DVs, then the extras page ({t[-130:]})")
-    g.press('A', after=130)
-    check('nature' in flat(g), "A again: back to the stats")
+    check(more and dvs and 'nature' in flat(g), "the blue page: DVs, then the stats again")
 
 if want('box'):
     g = run_menu(); stops.take(g, 4, 0); g.frames(60)

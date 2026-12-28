@@ -9,7 +9,6 @@ DEF STAT_PAGE_MASK EQU %00000011
 DEF STAT_SUBPAGE_MASK EQU %00001100
 DEF STAT_SUBPAGE_DVS EQU 1 << 2
 DEF STAT_SUBPAGE_EVS EQU 2 << 2
-DEF STAT_SUBPAGE_EXTRAS EQU 3 << 2 ; during a run
 	const_def 4
 	const STATS_SCREEN_PLACE_FRONTPIC ; 4
 	const STATS_SCREEN_ANIMATE_MON    ; 5
@@ -57,7 +56,8 @@ StatsScreenInit:
 StatsScreenMain:
 	xor a
 	ld [wJumptableIndex], a
-	ld [wStatsScreenFlags], a ; PINK_PAGE
+	farcall StatsScreen_FirstPage
+	ld [wStatsScreenFlags], a
 .loop
 	ld a, [wJumptableIndex]
 	and ~(1 << 7)
@@ -328,7 +328,7 @@ StatsScreen_JoypadAction:
 	cp GREEN_PAGE
 	jr z, .moves_subpage
 	cp ORANGE_PAGE ; last page
-	jr z, .b_button
+	jr z, .orange_subpage
 .d_right
 	inc c
 	ld a, ORANGE_PAGE ; last page
@@ -370,7 +370,7 @@ StatsScreen_JoypadAction:
 	jmp StatsScreen_SetJumptableIndex
 
 .blue_subpage
-; A cycles the blue page's stats, DVs, EVs and extras
+; A cycles the blue page's stats, DVs and EVs
 	farcall StatsScreen_NextBlueSubpage
 .got_subpage
 	ld [wStatsScreenFlags], a
@@ -391,6 +391,10 @@ StatsScreen_JoypadAction:
 	and ~STAT_SUBPAGE_MASK
 	jr .got_subpage
 
+.orange_subpage
+; A on the orange page leaves the screen, unless the page takes it (a run's build page)
+	farcall StatsScreen_BuildSubpage
+	ret nc
 .b_button
 	ld h, 7
 	jmp StatsScreen_SetJumptableIndex
