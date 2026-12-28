@@ -128,3 +128,11 @@ ENDM
 	map_attributes StopPeakB, STOP_PEAK_B, $16, 0
 	map_attributes StopCenter, STOP_CENTER, $00, 0
 	map_attributes StopBoss, STOP_BOSS, $00, 0
+	map_attributes StopBossForest, STOP_BOSS_FOREST, $05, 0
+	map_attributes StopBossMeadow, STOP_BOSS_MEADOW, $05, 0
+	map_attributes StopBossCoast, STOP_BOSS_COAST, $05, 0
+	map_attributes StopBossCave, STOP_BOSS_CAVE, $09, 0
+	map_attributes StopBossVolcano, STOP_BOSS_VOLCANO, $05, 0
+	map_attributes StopBossSnowfield, STOP_BOSS_SNOWFIELD, $19, 0
+	map_attributes StopBossRuins, STOP_BOSS_RUINS, $05, 0
+	map_attributes StopBossPeak, STOP_BOSS_PEAK, $16, 0

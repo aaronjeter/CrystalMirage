@@ -200,16 +200,18 @@ def copies(g, n):
     g.wr('wPartyCount', count + n)
 
 
-BOSS_ROOM = 22  # STOP_BOSS
+BOSS_ROOM = 22  # STOP_BOSS: the Champion's room; the stage themes' arenas follow it
+BOSS_THEMES = ('Forest', 'Meadow', 'Coast', 'Cave', 'Volcano', 'Snowfield', 'Ruins', 'Peak')
+BOSS_ROOMS = range(BOSS_ROOM, BOSS_ROOM + 1 + len(BOSS_THEMES))
 
 
 def talk_to_boss(g):
     """In a stage's boss room, nothing running: the boss's script, as if it were talked to."""
     for _ in range(40):
-        if g.rd('wMapNumber') == BOSS_ROOM and not g.rd('wScriptRunning'):
+        if g.rd('wMapNumber') in BOSS_ROOMS and not g.rd('wScriptRunning'):
             break
         g.frames(15)
-    if g.rd('wMapNumber') == BOSS_ROOM and not g.rd('wScriptRunning') and not g.in_battle():
+    if g.rd('wMapNumber') in BOSS_ROOMS and not g.rd('wScriptRunning') and not g.in_battle():
         g.wr('hLastTalked', 1)
         farsjump(g, 'StopBossScript')
         g.frames(150)  # (its first text is up)
@@ -330,6 +332,7 @@ def main():
     # step through the run
     bad_menu, bad_save, bad_heal, stages_seen = [], [], [], set()
     bad_level, levels = [], []
+    bad_room = []
     stage2_map = None
     stuck = None
     steps = 0
@@ -355,8 +358,15 @@ def main():
         if kind == NODE_CENTER:
             g.wr('wPartyMon1HP', [0, 1])
         before = sram(g)
+        header = g.screen_text().split('\n')[0].split()
         g.press('A', after=150)
         if kind == NODE_BOSS:
+            for _ in range(40):
+                if g.rd('wMapNumber') in BOSS_ROOMS: break
+                g.frames(15)
+            want = BOSS_ROOM + 1 + BOSS_THEMES.index(header[-1]) if header[-1] in BOSS_THEMES else BOSS_ROOM
+            if g.rd('wMapNumber') != want or (stage == 9) != (want == BOSS_ROOM):
+                bad_room.append((stage, header, g.rd('wMapNumber')))
             boss_fight(g)
         leave_stop(g)
         to_menu(g)
@@ -370,6 +380,7 @@ def main():
     check('every menu listed the linked nodes', not bad_menu, bad_menu[:3])
     check('saves only at hard nodes (bosses, wild bosses)', not bad_save, bad_save[:5])
     check('Centers heal', not bad_heal, bad_heal[:3])
+    check("each boss node leads to its stage theme's arena, the Champion's to the Champion's room", not bad_room, bad_room[:4])
     check('the party\'s level rises with each column of a stage, a level or two at a time',
           not bad_level and levels == sorted(levels) and max(b - a for a, b in zip(levels, levels[1:])) <= 2
           and levels[-1] == 68, (bad_level[:4], levels))

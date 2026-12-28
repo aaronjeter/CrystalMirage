@@ -31,12 +31,18 @@ MirageCenterStop:
 	stop_map STOP_CENTER, 3, 6
 
 MirageBossStops:
-; each stage's boss room (the Champion's last)
+; each stage theme's boss arena, then the Champion's room
 	table_width 4
-rept NUM_RUN_STAGES
+	stop_map STOP_BOSS_FOREST, 9, 14
+	stop_map STOP_BOSS_MEADOW, 9, 14
+	stop_map STOP_BOSS_COAST, 9, 14
+	stop_map STOP_BOSS_CAVE, 9, 14
+	stop_map STOP_BOSS_VOLCANO, 9, 14
+	stop_map STOP_BOSS_SNOWFIELD, 9, 14
+	stop_map STOP_BOSS_RUINS, 9, 14
+	stop_map STOP_BOSS_PEAK, 9, 14
 	stop_map STOP_BOSS, 3, 6
-endr
-	assert_table_length NUM_RUN_STAGES
+	assert_table_length NUM_STAGE_THEMES + 1
 
 MACRO stop_trainers
 ; two trainer classes and their overworld sprites; each class has parties

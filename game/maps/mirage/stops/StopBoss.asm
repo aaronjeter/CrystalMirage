@@ -1,5 +1,6 @@
-; Crystal Mirage's boss room: the stop a stage's boss node leads to (one map for every
-; stage for now: MirageBossStops), drafted from the Center stop's layout. The party is
+; Crystal Mirage's boss room: the stop the Champion's boss node leads to (the other
+; stages' are the arenas of StopBossArenas.asm, which use this file's callbacks and
+; scripts: MirageBossStops), drafted from the Center stop's layout. The party is
 ; healed on the way in (not under the pact that stops a Center's healing), the PC opens
 ; the boxes, the Move Reminder teaches level-up moves again at no cost, and the boss
 ; stands in the room: talking to it starts the fight. There is no way back to the node

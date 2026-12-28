@@ -155,6 +155,38 @@ SECTION "Map Blocks LZ 5", ROMX
 	DEF StopBoss_BLOCKS_LZ EQU 1
 	INCBIN "game/maps/mirage/stops/StopBoss.ablk.lz"
 
+	StopBossForest_Blocks:
+	DEF StopBossForest_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopBossForest.ablk.lz"
+
+	StopBossMeadow_Blocks:
+	DEF StopBossMeadow_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopBossMeadow.ablk.lz"
+
+	StopBossCoast_Blocks:
+	DEF StopBossCoast_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopBossCoast.ablk.lz"
+
+	StopBossCave_Blocks:
+	DEF StopBossCave_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopBossCave.ablk.lz"
+
+	StopBossVolcano_Blocks:
+	DEF StopBossVolcano_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopBossVolcano.ablk.lz"
+
+	StopBossSnowfield_Blocks:
+	DEF StopBossSnowfield_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopBossSnowfield.ablk.lz"
+
+	StopBossRuins_Blocks:
+	DEF StopBossRuins_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopBossRuins.ablk.lz"
+
+	StopBossPeak_Blocks:
+	DEF StopBossPeak_BLOCKS_LZ EQU 1
+	INCBIN "game/maps/mirage/stops/StopBossPeak.ablk.lz"
+
 SECTION "Map Blocks LZ 6", ROMX
 ; maps with LZ-compressed blocks (see MAP_BLOCKS_LZ): each label needs its DEF <Map>_BLOCKS_LZ line
 

@@ -18,9 +18,12 @@ MirageEnterStop::
 	jr z, .warp
 	cp NODE_BOSS
 	jr nz, .stop
+	; the stage theme's arena; the Champion's room is the table's last
 	ld hl, wStageNumber
 	call Mirage_ReadStage
-	dec a
+	cp CHAMPION_STAGE
+	ld a, NUM_STAGE_THEMES
+	call c, Mirage_StageTheme
 	add a
 	add a
 	ld hl, MirageBossStops

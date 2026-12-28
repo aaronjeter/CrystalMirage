@@ -58,6 +58,14 @@ ENDM
 	map_const STOP_PEAK_B,                                   10,  9 ; 20
 	map_const STOP_CENTER,                                    5,  4 ; 21
 	map_const STOP_BOSS,                                      5,  4 ; 22
+	map_const STOP_BOSS_FOREST,                        10,  9 ; 23
+	map_const STOP_BOSS_MEADOW,                        10,  9 ; 24
+	map_const STOP_BOSS_COAST,                         10,  9 ; 25
+	map_const STOP_BOSS_CAVE,                          10,  9 ; 26
+	map_const STOP_BOSS_VOLCANO,                       10,  9 ; 27
+	map_const STOP_BOSS_SNOWFIELD,                     10,  9 ; 28
+	map_const STOP_BOSS_RUINS,                         10,  9 ; 29
+	map_const STOP_BOSS_PEAK,                          10,  9 ; 30
 	endgroup
 
 DEF NUM_MAP_GROUPS EQU const_value ; 1
