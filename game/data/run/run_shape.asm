@@ -39,7 +39,7 @@ ENDM
 ItemThemeWeights::
 	table_width NUM_ITEM_THEMES
 	;         rec evo pow utl mov chm abl trk
-	item_band  25, 10,  5, 12, 15, 22,  8,  3 ; BAND_EARLY (no Ability in stage 1: the generator skips it)
-	item_band  20, 10, 15, 10, 12, 22,  8,  3 ; BAND_MID
-	item_band  20,  5, 20,  6, 12, 22, 10,  5 ; BAND_LATE
+	item_band  25, 10,  5, 10, 15, 16, 16,  3 ; BAND_EARLY
+	item_band  20, 10, 15,  8, 12, 16, 16,  3 ; BAND_MID
+	item_band  20,  5, 18,  6, 12, 16, 18,  5 ; BAND_LATE
 	assert_table_length NUM_ITEM_BANDS

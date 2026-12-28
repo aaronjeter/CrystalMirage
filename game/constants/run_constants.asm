@@ -215,7 +215,7 @@ DEF ENDLESS_MARK_2 EQU 25
 
 ; a Pokémon that joins a run with a charm or an extra ability (MirageRollJoinBonus)
 DEF JOIN_BONUS_PERCENT EQU 40 ; how often one offered at a Pokémon pick node has one
-DEF CATCH_BONUS_PERCENT EQU 25 ; how often a wild Pokémon caught has one
+DEF CATCH_BONUS_PERCENT EQU 35 ; how often a wild Pokémon caught has one
 DEF JOIN_BONUS_TRIES EQU 16 ; draws for a charm that can be given
 
 DEF NUM_RUN_STARTERS EQU 1 ; wRunStarters: a run's starter picks

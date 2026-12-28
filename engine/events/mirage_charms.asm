@@ -1365,7 +1365,7 @@ ExtraSlotStageDigits:
 
 MirageRollJoinBonus::
 ; A bonus for a Pokémon that may join the run: a times in 100, an ability of
-; MirageAbilityPicks or, half the time while the charm list has room, a charm the player
+; MirageAbilityPicks or, one time in four while the charm list has room, a charm the player
 ; doesn't own that the stage band's Charm rounds offer (MirageCharmOdds).
 ; Out: a = the ability or charm (0: nothing), carry if it's a charm. Keeps bc.
 	push bc
@@ -1375,8 +1375,8 @@ MirageRollJoinBonus::
 	cp b
 	jr nc, .none
 	call Random
-	rra
-	jr c, .ability
+	and %11
+	jr nz, .ability
 	call CountOwnedCharms
 	cp MAX_CHARMS_OWNED
 	jr nc, .ability

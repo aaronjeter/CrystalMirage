@@ -204,6 +204,7 @@ def main():
         if pick_shown(g):
             break
         g.frames(15)
+    g.frames(30)  # (the screen's info is drawn after the pick is up)
     offer = indexes(g, 'mon')
     shown = ' '.join(g.screen_text().split())
     choose(g, 2)
@@ -221,7 +222,7 @@ def main():
           and to_index(g, 'mon', g.rd('wPartySpecies+1')) == offer[2]
           and g.rd('wPartyMon2Level') == level == g.rd('wPartyMon1Level')
           and loop.choices(g)[0] == loop.expected_choices(g),
-          (offer, shown[-40:], g.rd('wPartyCount'), g.rd('wPartyMon2Level'), level))
+          (offer, shown[-90:], g.rd('wPartyCount'), g.rd('wPartyMon2Level'), level))
     # a Pokemon that comes with something: named on the screen, given as it joins
     for kind in ('ability', 'charm'):
         g.load(menu)

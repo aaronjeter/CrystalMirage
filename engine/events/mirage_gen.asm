@@ -776,12 +776,6 @@ Gen_RollParam:
 	ld de, wGenWeights
 	ld bc, NUM_ITEM_THEMES
 	rst CopyBytes
-	ld a, [wStageNumber]
-	cp 1
-	jr nz, .weights
-	xor a
-	ld [wGenWeights + ITEM_THEME_ABILITY], a
-.weights
 	ld hl, wGenWeights
 	ld c, NUM_ITEM_THEMES
 	call MirageRandomWeighted

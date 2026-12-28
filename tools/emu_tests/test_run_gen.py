@@ -8,7 +8,7 @@ RNG draws), so the game's maps can be checked byte for byte. The test:
     SEEDS seeds x 9 stages: the shape, the edges (reachable, 1-2 out, neighbouring lanes,
     no crossings), stage 1's Pokemon pick and wild columns, one
     Center per lane, an item pick on every route, the side nodes, one pact per run in
-    its stage, no Ability theme in stage 1, the Champion's stage;
+    its stage, the Champion's stage;
   - and prints the node mix.
 
 usage: test_run_gen.py ROM SYM STATE [SEEDS [SAMPLE]]
@@ -26,7 +26,6 @@ STREAM_MAP = 2
 NONE, WILD, TRAINER, ITEM, EVENT, CENTER, WILD_BOSS, BOSS, PACT, PICK = range(10)
 TYPE_NAMES = ['-', 'Wild', 'Trainer', 'Item', 'Event', 'Center', 'WildBoss', 'Boss', 'Pact', 'Pick']
 ITEM_THEMES = ['Recovery', 'Evolution', 'Power', 'Utility', 'Moves', 'Charm', 'Ability', 'Trickster']
-ABILITY = 6
 def load_event_weights():
     """MirageEventWeights (game/data/run/events.asm): tutor, egg, gamble, trial, rest."""
     src = open(os.environ.get('CSE', '/root/mirage') + '/game/data/run/events.asm').read()
@@ -79,10 +78,7 @@ def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
 
     def param(t):
         if t == ITEM:
-            w = list(bands[row['band']])
-            if stage == 1:
-                w[ABILITY] = 0
-            return r.weighted(w)
+            return r.weighted(list(bands[row['band']]))
         if t == EVENT:
             return r.weighted(EVENT_WEIGHTS)
         return 0
@@ -273,7 +269,7 @@ def rule_errors(nodes, edges, stage, row):
             break
     for i in range(20):
         t, p = typ[i], nodes[i] & 15
-        if t == ITEM and (p >= 8 or stage == 1 and p == ABILITY):
+        if t == ITEM and p >= 8:
             err.append(f'item param {p} at {i}')
         if t == EVENT and p >= len(EVENT_WEIGHTS):
             err.append(f'event param {p} at {i}')
