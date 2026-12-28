@@ -141,7 +141,7 @@ td.CASES.update({
         party=[('SNORLAX', 50, None, ['SNOWSCAPE', 'SPLASH'])], trainer=[(30, 'CHANSEY', None, ['SPLASH'])],
         actions=[('move', 0), ('move', 0)] + [('move', 1)] * 9, check=check_snow),
     'snow_ice_def': dict(S, abilities=AB('DEWGONG', 'RATICATE'),
-        party=[('DEWGONG', 50, None, ['SPLASH', 'SNOWSCAPE'])], trainer=[(50, 'RATICATE', None, ['TACKLE'])],
+        party=[('DEWGONG', 50, None, ['SPLASH', 'SNOWSCAPE'])], trainer=[(65, 'RATICATE', None, ['TACKLE'])],
         actions=[('move', 0), ('move', 1), ('move', 0), ('move', 0)], check=check_ice_def),
     'veil_no_snow': dict(S, abilities=AB('SNORLAX', 'CHANSEY'),
         party=[('SNORLAX', 50, None, ['AURORA_VEIL'])], trainer=[(30, 'CHANSEY', None, ['SPLASH'])],

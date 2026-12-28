@@ -74,7 +74,7 @@ td.CASES.update({
         abilities={'SNORLAX': NO, 'BLISSEY': NO, 'MACHAMP': NO, 'PIDGEOT': NO},
         actions=[('move', 0), ('move', 0)] * 3 + [('move', 1), ('move', 1)] * 20,
         check=lambda recs, v: check_choice_doubles(recs, v),
-        result=td.LOSE),  # Choice Band Low Kick wins it for the trainer
+        result=td.WIN),  # (stats at max EVs: the level 60 pair outlasts the Choice Band Low Kick)
     'items_doubles': dict(
         cls='COOLTRAINERM',
         party=[('GOLEM', 30, 'LIFE_ORB', ['EARTHQUAKE']), ('MACHAMP', 60, 'BLACK_SLUDGE', ['SPLASH', 'KARATE_CHOP'])],

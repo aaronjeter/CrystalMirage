@@ -325,7 +325,7 @@ def main():
           and pal[6:8] == [0, 0], str(pal))
     g.press('A', after=120)
     check('stats screen: no tint on the DVs sub-page', not any(any(r) for r in tints(g).values()), str(tints(g)))
-    g.press('A', after=120); g.press('A', after=120)
+    g.press('A', after=120)  # (no EVs sub-page: stats don't read them)
     check('stats screen: the tint is back on the stats sub-page', tinted(tints(g)[10], blue, text[10]), str(tints(g)))
     g.press('R', after=120)
     check('stats screen: no tint on the next page', not any(any(r) for r in tints(g).values()), str(tints(g)))

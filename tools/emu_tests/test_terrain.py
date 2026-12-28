@@ -198,7 +198,7 @@ td.CASES.update({
         party=[('SNORLAX', 80, None, ['SPLASH', 'GRASSY_TERRAIN'])], trainer=[(40, 'RHYDON', None, ['EARTHQUAKE'])],
         actions=[('move', 0), ('move', 1), ('move', 0), ('move', 0)], check=check_grassy),
     'grassy_boost': dict(S, abilities=AB('SNORLAX', 'LUGIA'),
-        party=[('SNORLAX', 100, None, ['MAGICAL_LEAF', 'GRASSY_TERRAIN'])], trainer=[(100, 'LUGIA', None, ['SPLASH'])],
+        party=[('SNORLAX', 100, None, ['MAGICAL_LEAF', 'GRASSY_TERRAIN'])], trainer=[(50, 'LUGIA', None, ['SPLASH'])],
         actions=[('move', 0), ('move', 1), ('move', 0), ('move', 0)], check=check_boost('Magical Leaf', 'Grass grew')),
     'misty_toxic': dict(S, **HIT, abilities=AB('SNORLAX', 'BLISSEY'),
         party=[('SNORLAX', 50, None, ['MISTY_TERRAIN', 'SPLASH'])], trainer=[(20, 'BLISSEY', None, ['TOXIC'])],

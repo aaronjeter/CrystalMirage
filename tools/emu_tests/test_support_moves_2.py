@@ -129,7 +129,7 @@ S = dict(cls='COOLTRAINERM', singles=True, result=STOP)
 D = dict(cls='COOLTRAINERM', result=STOP)
 td.CASES.update({
     'tailwind_singles': dict(S, abilities=AB('SNORLAX', 'CHANSEY'),
-        party=[('SNORLAX', 50, None, ['TAILWIND', 'SPLASH'])], trainer=[(30, 'CHANSEY', None, ['SPLASH'])],
+        party=[('SNORLAX', 50, None, ['TAILWIND', 'SPLASH'])], trainer=[(45, 'CHANSEY', None, ['SPLASH'])],
         actions=[('move', 0), ('move', 0), ('move', 1), ('move', 1), ('move', 1)], check=check_tailwind_singles),
     'trick_room_singles': dict(S, abilities=AB('SNORLAX', 'CHANSEY'),
         party=[('SNORLAX', 25, None, ['TRICK_ROOM', 'SPLASH'])], trainer=[(50, 'CHANSEY', None, ['SPLASH'])],

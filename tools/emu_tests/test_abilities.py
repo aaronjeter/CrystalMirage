@@ -237,8 +237,7 @@ check(NAME[g.rd('wBattleMonAbility')] == 'ABILITY_LEVITATE', 'the player\'s Poke
 check(g.rd('wEnemyAbilitySlot') & 3 == 2 and NAME[g.rd('wEnemyMonAbility')] == 'ABILITY_RAIN_DISH' and g.rd('wBattleWeather') == 0,
       'setnextability before a wild battle: hidden Rain Dish, so no Drizzle rain')
 g.frames(60); g.press('D', after=20); g.press('A', after=60)
-for _ in range(1):  # the battle Pack opens on Medicine; Balls are 1 pocket right
-    g.press('R', after=40)
+# (the battle Pack opens on the Balls pocket against a wild Pokemon)
 g.press('A', after=40); g.press('A', after=60)
 for i in range(300):
     g.frames(10)

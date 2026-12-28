@@ -11,6 +11,7 @@ usage: test_run_rng.py ROM SYM STATE [seeds]   (STATE: an overworld state, as bo
 """
 import os
 import random
+import re
 import sys
 
 from harness import H
@@ -163,7 +164,8 @@ def main():
     check('MirageRandomRange matches the model', got == want, (got, want))
 
     # weighted (ItemThemeWeights' first band) through the model, many rolls
-    w = list(assemble_block('\tdb 25, 15, 5, 20, 15, 12, 5, 3', 0, SCRIPT_ORG))
+    band = re.search(r'item_band\s+([\d,\s]+);', open(os.environ.get('CSE', '/root/mirage') + '/game/data/run/run_shape.asm').read()).group(1)
+    w = [int(x) for x in band.split(',')]
     g.wr('wRunSeed', [1, 2, 3, 4])
     code = ('\tld b, 2\n\tld c, 1\n\tld de, 0\n\tfarcall MirageSeedStream\n\tld hl, wStringBuffer1\n\tld b, 30\n'
             '.loop\n\tpush hl\n\tpush bc\n\tld hl, ItemThemeWeights\n\tld c, NUM_ITEM_THEMES\n'

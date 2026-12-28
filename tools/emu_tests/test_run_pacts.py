@@ -170,6 +170,7 @@ def main():
     g.load(menu)
     boons.give(g, STORM, FORTRESS)
     fallen.to_battle(g)
+    g.frames(240)  # (the pacts' texts come one after another before the first menu)
     shot(g, 'battle')
     side = g.rd('wSideHazards')
     check('a trainer battle: Storm Front\'s tailwind, no Trick Room; Fortress\'s rocks and Spikes on the player\'s side',

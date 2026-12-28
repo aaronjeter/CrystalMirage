@@ -350,8 +350,8 @@ CASES = {
     # it keeps the damage it took
     'doubles_level_up_hp': dict(
         cls='LASS', fixed_damage=True,
-        party=[('SHUCKLE', 70, None, ['ROCK_SLIDE']), ('CHANSEY', 5, None, ['SPLASH'])],
-        trainer=[(12, 'ELECTRODE', None, ['SURF']), (5, 'MAGIKARP', None, ['SPLASH'])],
+        party=[('SHUCKLE', 70, None, ['ROCK_SLIDE']), ('CHANSEY', 10, None, ['SPLASH'])],
+        trainer=[(20, 'ELECTRODE', None, ['SURF']), (5, 'MAGIKARP', None, ['SPLASH'])],
         abilities={'SHUCKLE': 'NO_ABILITY', 'CHANSEY': 'NO_ABILITY', 'ELECTRODE': 'NO_ABILITY',
                    'MAGIKARP': 'NO_ABILITY'},
         actions=[('move', 0, 0), ('move', 0)] * 20,
@@ -839,7 +839,7 @@ def check_level_up_hp(recs, v):
     level = g.rd(f'wPartyMon1Level+{size}')
     hp, top = g.rd16(f'wPartyMon1HP+{size}'), g.rd16(f'wPartyMon1MaxHP+{size}')
     p = []
-    if level <= 5:
+    if level <= 10:
         p.append(f'Chansey did not grow (level {level})')
     if not 0 < hp < top:
         p.append(f'Chansey\'s HP after the battle: {hp}/{top} (expected the Surf damage to remain)')
