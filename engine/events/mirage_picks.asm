@@ -38,7 +38,7 @@ MirageOfferStarters::
 	ld hl, wStringBuffer1
 	call Gen_AddAToHL
 	ld a, [hl]
-	call MirageStarterEvolvedID
+	farcall MirageStarterEvolvedID
 	ld d, a
 	ld e, RUN_START_LEVEL
 	pop bc
@@ -103,8 +103,7 @@ MirageOfferStarters::
 	call MirageSeedStream
 	ld b, 0 ; drawn so far (wStringBuffer1: their table indexes)
 .draw
-	ld c, NUM_MIRAGE_STARTERS
-	call MirageRandomRange
+	farcall MirageDrawStarter
 	ld e, a
 	call .Type
 	ld d, a
@@ -182,24 +181,9 @@ MirageOfferStarters::
 	scf
 	ret
 
-.Entry:
-; hl = MirageStarters entry a. Keeps bc and de.
-	push bc
-	ld hl, MirageStarters
-	ld bc, 3
-	rst AddNTimes
-	pop bc
-	ret
-
 .Type:
 ; a = the first type of MirageStarters entry a. Keeps bc, de and hl.
-	push hl
-	call .Entry
-	inc hl
-	inc hl
-	ld a, [hl]
-	pop hl
-	ret
+	farjp MirageStarterType
 
 ; scratch while a pick is made (wStringBuffer1 holds the drawn 16-bit indexes)
 DEF wMiragePickFilter EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS"     ; TRUE: Evolution items only if usable
@@ -1100,10 +1084,7 @@ Mirage_BossBooster:
 ; type has none.
 	ld hl, wStageNumber
 	call Mirage_ReadStage
-	dec a
-	ld hl, wRunBossTypes
-	call Gen_AddAToHL
-	call Mirage_ReadStage
+	call Mirage_BossTypeOf
 	ld c, a
 	ld hl, MirageBoosterItems
 .find
@@ -1123,36 +1104,6 @@ Mirage_BossBooster:
 	ret
 .none
 	scf
-	ret
-
-MirageStarterID::
-; a = the 8-bit ID of MirageStarters entry a's species.
-	call Mirage_StarterIndex
-	jmp GetPokemonIDFromIndex
-
-MirageStarterEvolvedID::
-; a = the 8-bit ID of MirageStarters entry a's species as a run gives it: evolved along its
-; level evolutions as far as RUN_START_LEVEL allows.
-	call Mirage_StarterIndex
-	ld d, h
-	ld e, l
-	ld c, RUN_START_LEVEL
-	farcall WonderTradeLevelEvolve
-	jmp GetPokemonIDFromIndex
-
-Mirage_StarterIndex:
-; hl = the species of MirageStarters entry a.
-	ld l, a
-	ld h, 0
-	ld d, h
-	ld e, l
-	add hl, hl
-	add hl, de
-	ld de, MirageStarters
-	add hl, de
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
 	ret
 
 MirageTeachesAny::
@@ -1177,6 +1128,7 @@ MirageOpenBox::
 ; the end of its pool (MiragePoolRares), of the stage band). The item is given.
 ; out: wPickCount = 1 if one was given (its name in wStringBuffer1, its index in
 ; wStringBuffer2), 0 if none was drawn, MIRAGE_BOX_NO_ROOM if the Pack had no room for it
+; wCurItem is kept (the box being used).
 	xor a
 	ld [wPickCount], a
 	ld [wMiragePickFilter], a
@@ -1257,17 +1209,23 @@ MirageOpenBox::
 	ld a, h
 	ld [wStringBuffer2 + 1], a
 	call GetItemIDFromIndex
-	ld [wCurItem], a
 	ld [wNamedObjectIndex], a
+	ld b, a
+	ld a, [wCurItem]
+	push af
+	ld a, b
+	ld [wCurItem], a
 	ld a, 1
 	ld [wItemQuantityChange], a
 	ld hl, wNumItems
 	call ReceiveItem
+	pop bc
+	ld a, b
+	ld [wCurItem], a
 	jmp c, GetItemName
 	ld a, MIRAGE_BOX_NO_ROOM
 	ld [wPickCount], a
 	ret
 
-INCLUDE "game/data/run/starters.asm"
 INCLUDE "game/data/run/item_pools.asm"
 INCLUDE "game/data/run/charm_rounds.asm"

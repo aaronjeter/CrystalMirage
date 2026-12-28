@@ -483,6 +483,37 @@ def session2(g, menu, band):
     check('a Gorgeous Box opens into a rare item of the band, packed',
           g.rd('wPickCount') == 1 and idx in rare and has_item(g, idx), idx)
 
+    # a box used from the Pack
+    for box in ('NORMAL_BOX', 'GORGEOUS_BOX'):
+        g.load(menu)
+        at_stop(g, NODE_EVENT, 0)
+        asm(g, f'\tld hl, {box}\n\tcall GetItemIDFromIndex\n\tld [wCurItem], a\n\tld [wStringBuffer5], a\n'
+               '\tld a, 1\n\tld [wItemQuantityChange], a\n\tld hl, wNumItems\n\tcall ReceiveItem\n',
+            calls=('GetItemIDFromIndex', 'ReceiveItem'),
+            labels=('wCurItem', 'wStringBuffer5', 'wItemQuantityChange', 'wNumItems'))
+        box_id = g.rd('wStringBuffer5')
+        box_idx = to_index(g, 'item', box_id)
+        held = has_item(g, box_idx)
+        before = pack_count(g)
+        use_item(g, box_id)
+        idx = rd_drawn(g)
+        check(f'{box} used from the Pack: the box is gone and its item is packed',
+              held and g.rd('wPickCount') == 1 and not has_item(g, box_idx) and has_item(g, idx)
+              and pack_count(g) == before, (held, g.rd('wPickCount'), idx, before, pack_count(g)))
+
+
+def use_item(g, item_id):
+    """Runs the item's effect as the Pack's Use does, answering its texts."""
+    b, a = g.sym['_DoItemEffect']
+    code = (f'\tld a, {item_id}\n\tld [{g.sym["wCurItem"][1]}], a\n\txor a\n'
+            f'\tld [{g.sym["wCurItemQuantity"][1]}], a\n\trst $08\n\tdb {b}\n\tdw {a}\n')
+    g.run_script(f'TestScript:\n\tcallasm .code\n\tend\n.code\n{code}\tret\n')
+    g.frames(8)
+    for _ in range(200):
+        if not g.rd('wScriptRunning'):
+            break
+        g.press('A', hold=2, after=10)
+
 
 def rd_drawn(g):
     d = g.rd('wStringBuffer2', 2)
