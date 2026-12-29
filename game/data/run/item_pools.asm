@@ -286,6 +286,55 @@ MirageItemUsers:
 	dw THICK_CLUB, CUBONE, MAROWAK, 0
 	dw 0
 
+; MirageItemFits' tests: a party Pokemon...
+	const_def
+	const MIRAGE_FIT_ANY      ; none: the item fits whenever it may be offered
+	const MIRAGE_FIT_EVOLVES  ; that an Eviolite works for
+	const MIRAGE_FIT_TYPE     ; of one of 3 types
+	const MIRAGE_FIT_ABILITY  ; with an ability, and neither of 2 types
+	const MIRAGE_FIT_EFFECT   ; with a move of one of 3 effects
+	const MIRAGE_FIT_ACCURACY ; with a move less accurate than this
+
+MACRO item_fits
+; item, test, up to 3 parameters (the last one fills the rest)
+	dw \1
+	db \2
+	DEF _last = 0
+	IF _NARG >= 3
+		DEF _last = \3
+	ENDC
+	db _last
+	IF _NARG >= 4
+		DEF _last = \4
+	ENDC
+	db _last
+	IF _NARG >= 5
+		DEF _last = \5
+	ENDC
+	db _last
+ENDM
+
+MirageItemFits:
+; when a Utility item fits the party (one of a Utility pick's offers does); an item may
+; have several rows
+	item_fits MIRAGE_BOOSTER_SLOT, MIRAGE_FIT_ANY
+	item_fits MIRAGE_EVOLUTION_SLOT, MIRAGE_FIT_ANY
+	item_fits LIGHT_BALL, MIRAGE_FIT_ANY
+	item_fits THICK_CLUB, MIRAGE_FIT_ANY
+	item_fits EVIOLITE, MIRAGE_FIT_EVOLVES
+	item_fits BLACK_SLUDGE, MIRAGE_FIT_TYPE, POISON
+	item_fits FLAME_ORB, MIRAGE_FIT_ABILITY, ABILITY_GUTS, FIRE
+	item_fits TOXIC_ORB, MIRAGE_FIT_ABILITY, ABILITY_GUTS, POISON, STEEL
+	item_fits TOXIC_ORB, MIRAGE_FIT_ABILITY, ABILITY_POISON_HEAL, POISON, STEEL
+	item_fits LIGHT_CLAY, MIRAGE_FIT_EFFECT, EFFECT_REFLECT, EFFECT_LIGHT_SCREEN, EFFECT_AURORA_VEIL
+	item_fits POWER_HERB, MIRAGE_FIT_EFFECT, EFFECT_SOLARBEAM, EFFECT_FLY, EFFECT_SKULL_BASH
+	item_fits BIG_ROOT, MIRAGE_FIT_EFFECT, EFFECT_LEECH_HIT, EFFECT_LEECH_SEED, EFFECT_DREAM_EATER
+	item_fits LOADED_DICE, MIRAGE_FIT_EFFECT, EFFECT_MULTI_HIT
+	item_fits BINDING_BAND, MIRAGE_FIT_EFFECT, EFFECT_TRAP_TARGET
+	item_fits WIDE_LENS, MIRAGE_FIT_ACCURACY, 90 percent
+	item_fits ZOOM_LENS, MIRAGE_FIT_ACCURACY, 90 percent
+	dw 0
+
 MirageMegaStones:
 ; offered (MIRAGE_MEGA_SLOT) only when a party Pokémon can Mega Evolve with it
 	dw KANTOITE_X, KANTOITE_Y, JOHTOITE_X, HOENNITE_X

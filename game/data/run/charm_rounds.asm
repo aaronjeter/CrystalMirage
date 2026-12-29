@@ -163,6 +163,15 @@ MirageCharmOdds:
 	db 2 ; CHARM_LINK
 	assert_table_length NUM_MIRAGE_CHARMS
 
+MirageBossCharms:
+; a boss type, then the charms (two, or one twice) that stop its attacks; -1 ends
+	db WATER,    CHARM_SOAK, CHARM_DRAIN
+	db ELECTRIC, CHARM_VOLT, CHARM_ROD
+	db FIRE,     CHARM_FLAME, CHARM_FLAME
+	db GRASS,    CHARM_SAP, CHARM_SAP
+	db GROUND,   CHARM_FLOAT, CHARM_FLOAT
+	db -1
+
 MirageAbilityPicks:
 ; the abilities an Ability round draws from, evenly (none is a charm's)
 	db ABILITY_TECHNICIAN

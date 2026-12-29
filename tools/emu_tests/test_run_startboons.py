@@ -193,9 +193,13 @@ def main():
 
     states = {}
     for on in (False, True):
-        g.load(menu)
-        set_boon(g, ids['Second Net'], on)
-        stops.take(g, stops.NODE_WILD)
+        for wait in (0, 7, 20, 41):  # until no spawn has met the player on arrival
+            g.load(menu)
+            g.frames(wait)
+            set_boon(g, ids['Second Net'], on)
+            stops.take(g, stops.NODE_WILD)
+            if not g.rd('wScriptRunning'):
+                break
         stops.hold_spawns(g)
         states[on] = (note_catch(g), note_catch(g))
     CAUGHT, ONCE = stops.STOP_CAUGHT, STOP_CAUGHT_ONCE

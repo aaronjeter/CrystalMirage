@@ -1498,6 +1498,101 @@ MirageSetStageLevel::
 
 ; ---- wild stops
 
+Mirage_AimType:
+; carry, and a = the type of the boss that picks aim at: the stage's, or once the player is
+; at the boss's node (it's beaten) the next stage's. No carry if it has no type (the
+; Champion) or isn't known yet (an endless run's next stage).
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	ld c, a
+	call Mirage_CurrentNode
+	and $f0
+	cp NODE_BOSS << 4
+	ld a, c
+	jr nz, .got_stage
+	inc a
+	cp NUM_BOSS_STAGES + 1
+	ret nc
+.got_stage
+	call Mirage_IsChampion
+	jr z, .none
+	call Mirage_BossTypeOf
+	scf
+	ret
+
+.none
+	and a
+	ret
+
+Mirage_BeatsType:
+; carry if type d is super effective against type e (the Mirror World pact counted).
+; Keeps de.
+	ld hl, TypeMatchups
+.entry
+	call .Byte
+	cp -2
+	ret nc ; (no carry)
+	cp d
+	jr nz, .skip_2
+	call .Byte
+	cp e
+	jr nz, .skip_1
+	call .Byte
+	farcall MirageTypeMatchup
+	cp SUPER_EFFECTIVE
+	ccf
+	ret
+
+.skip_2
+	inc hl
+.skip_1
+	inc hl
+	jr .entry
+
+.Byte:
+	ld a, BANK(TypeMatchups)
+	call GetFarByte
+	inc hl
+	ret
+
+DEF BOSS_BEATER_TRIES EQU 96
+
+MirageBossBeaterMon:
+; MirageWildSpawnMon.run, but the family is of any theme's pool and one of its types is
+; super effective against the boss that picks aim at (Mirage_AimType). No carry if there's
+; no such boss or BOSS_BEATER_TRIES draws found none.
+	call Mirage_AimType
+	ret nc
+	ld b, BOSS_BEATER_TRIES
+	ld c, a
+.draw
+	push bc
+	call Mirage_SpawnRarity
+	push de
+	ld a, NUM_STAGE_THEMES
+	call RandomRange
+	pop de
+	call Mirage_PoolMon
+	pop bc
+	push bc
+	ld a, [wTempWildMonSpecies]
+	ld [wCurSpecies], a
+	call GetBaseData
+	pop bc
+	ld e, c
+	ld a, [wBaseType1]
+	ld d, a
+	call Mirage_BeatsType
+	ret c
+	ld a, [wBaseType2]
+	ld d, a
+	call Mirage_BeatsType
+	ret c
+	dec b
+	jr nz, .draw
+	and a
+	ret
+
 MirageWildSpawnMon::
 ; ChooseWildSpawnMon in a run's stop map: carry, with wTempWildMonSpecies and
 ; wCurPartyLevel: a family of the stage theme's pool (its rarity drawn by the stage's
@@ -1511,6 +1606,13 @@ MirageWildSpawnMon::
 	and RAID_BATTLE
 	ret z
 .run
+	call Mirage_SpawnRarity
+	call Mirage_StageTheme
+	jr Mirage_PoolMon
+
+Mirage_SpawnRarity:
+; d = the stage's band, e = a rarity drawn by its odds (0 common, 1 uncommon, 2 rare);
+; wCurPartyLevel = the party's level (wBaseLevel).
 	call Mirage_StageRow
 	ld a, [wBaseLevel]
 	ld [wCurPartyLevel], a
@@ -1524,15 +1626,13 @@ MirageWildSpawnMon::
 	call Random
 	ld e, 0 ; common
 	cp [hl]
-	jr c, .got_rarity
+	ret c
 	inc hl
 	inc e ; uncommon
 	cp [hl]
-	jr c, .got_rarity
+	ret c
 	inc e ; rare
-.got_rarity
-	call Mirage_StageTheme
-	; fallthrough
+	ret
 
 Mirage_PoolMon:
 ; wTempWildMonSpecies = a family of theme a's wild pool, of rarity e (0 common, 1 uncommon,

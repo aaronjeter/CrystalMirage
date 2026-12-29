@@ -195,6 +195,7 @@ DEF wMiragePickOnce   EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 5" ; TRUE: t
 	assert 2 * MAX_PICK_OPTIONS + 6 <= STRING_BUFFER_LENGTH
 	assert 2 * MAX_PICK_OPTIONS + 4 <= STRING_BUFFER_LENGTH
 DEF MIRAGE_CHARM_TRIES EQU 128 ; the same for charms and abilities (many may be owned)
+DEF MIRAGE_FIT_TRIES EQU 64 ; draws for a Utility item that fits the party
 DEF MIRAGE_PICK_TRIES EQU 32 ; draws before a pool gives up (a usable item may not exist)
 
 MirageItemPick::
@@ -296,6 +297,11 @@ MirageItemPick::
 	ld c, MIRAGE_POOL_UTILITY
 	jr .got_pool
 .got_pool
+	ld a, c
+	cp MIRAGE_POOL_UTILITY
+	push bc
+	call z, Mirage_FittingOffer
+	pop bc
 	ld a, c
 	call Mirage_FillFromPool
 	ld a, MIRAGE_POOL_UTILITY ; the rest, if any
@@ -770,6 +776,25 @@ Mirage_FillFromPool:
 	call Mirage_DrawPoolItem
 	jr .loop
 
+Mirage_FittingOffer:
+; Draws from the Utility pool until one item that fits the party (Mirage_ItemFits) is
+; added, MIRAGE_FIT_TRIES times at most.
+	ld a, MIRAGE_POOL_UTILITY
+	call Mirage_PoolPointer
+	ld a, MIRAGE_FIT_TRIES
+.loop
+	ld [wMiragePickTries], a
+	push hl
+	call Mirage_DrawPoolEntry
+	call Mirage_ItemFits
+	call c, Mirage_TryAddItem
+	pop hl
+	ret c
+	ld a, [wMiragePickTries]
+	dec a
+	jr nz, .loop
+	ret
+
 Mirage_DrawOne:
 ; Draws from pool hl until one item is added.
 	call Mirage_DrawPoolItem
@@ -780,6 +805,13 @@ Mirage_DrawPoolItem:
 ; Draws an item from pool hl (db count, dw indexes) and adds it as the next option
 ; (Mirage_TryAddItem). Carry if added. Keeps hl.
 	push hl
+	call Mirage_DrawPoolEntry
+	call Mirage_TryAddItem
+	pop hl
+	ret
+
+Mirage_DrawPoolEntry:
+; de = an entry of pool hl (db count, dw indexes), drawn at random.
 	ld c, [hl]
 	farcall MirageRandomRange
 	inc hl
@@ -788,8 +820,6 @@ Mirage_DrawPoolItem:
 	ld a, [hli]
 	ld d, [hl]
 	ld e, a
-	call Mirage_TryAddItem
-	pop hl
 	ret
 
 Mirage_TryAddItem:
@@ -993,9 +1023,199 @@ Mirage_ItemUsable:
 	ld a, b
 	cp d
 	jr nz, .mega
-	jr Mirage_PartyCanEvolveWith
+	jmp Mirage_PartyCanEvolveWith
 .not_mega
 	scf
+	ret
+
+Mirage_ItemFits:
+; carry if Utility pool entry de fits the party: one of its MirageItemFits rows does. Keeps
+; de.
+	ld hl, MirageItemFits
+.row
+	ld a, [hli]
+	ld c, a
+	ld a, [hli]
+	ld b, a
+	or c
+	ret z ; (no carry)
+	ld a, c
+	cp e
+	jr nz, .next
+	ld a, b
+	cp d
+	jr nz, .next
+	push hl
+	push de
+	call Mirage_PartyFits
+	pop de
+	pop hl
+	ret c
+.next
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+	jr .row
+
+Mirage_PartyFits:
+; carry if a party Pokémon passes the test at hl (db MIRAGE_FIT_*, then its 3 parameters).
+	ld a, [hli]
+	and a
+	assert MIRAGE_FIT_ANY == 0
+	scf
+	ret z
+	ld b, a
+	ld a, [hli]
+	ld c, a
+	ld a, [hli]
+	ld d, a
+	ld e, [hl]
+	ld a, [wCurPartyMon]
+	push af
+	xor a
+.mon
+	ld [wCurPartyMon], a
+	ld hl, wPartyCount
+	cp [hl]
+	jr nc, .none
+	push bc
+	push de
+	call .Test
+	pop de
+	pop bc
+	jr c, .fits
+	ld a, [wCurPartyMon]
+	inc a
+	jr .mon
+
+.fits
+	pop af
+	ld [wCurPartyMon], a
+	scf
+	ret
+
+.none
+	pop af
+	ld [wCurPartyMon], a
+	and a
+	ret
+
+.Test:
+; carry if party Pokémon wCurPartyMon passes test b with the parameters c, d and e.
+	ld a, [wCurPartyMon]
+	ld hl, wPartySpecies
+	call Picks_AddAToHL
+	ld a, [hl]
+	cp EGG
+	ret z ; (no carry)
+	ld [wCurSpecies], a
+	dec b
+	assert MIRAGE_FIT_EVOLVES == 1
+	jr nz, .not_evolves
+	farjp EvioliteSpecies
+
+.not_evolves
+	dec b
+	assert MIRAGE_FIT_TYPE == 2
+	jr z, .IsType
+	dec b
+	assert MIRAGE_FIT_ABILITY == 3
+	jr z, .HasAbility
+	; its moves
+	ld a, MON_MOVES
+	call GetPartyParamLocation
+	dec b
+	assert MIRAGE_FIT_EFFECT == 4 && MIRAGE_FIT_ACCURACY == 5
+	ld b, NUM_MOVES
+	jr z, .effect
+.accuracy
+	; a move less accurate than c
+	ld a, [hli]
+	and a
+	ret z
+	push hl
+	ld l, a
+	ld a, MOVE_ACC
+	call GetMoveAttribute
+	pop hl
+	cp c
+	ret c
+	dec b
+	jr nz, .accuracy
+	ret ; (no carry)
+
+.effect
+	; a move with effect c, d or e
+	ld a, [hli]
+	and a
+	ret z
+	push hl
+	ld l, a
+	ld a, MOVE_EFFECT
+	call GetMoveAttribute
+	pop hl
+	call .IsOneOf
+	ret c
+	dec b
+	jr nz, .effect
+	ret ; (no carry)
+
+.IsOneOf:
+; carry if a is c, d or e
+	cp c
+	jr z, .yes
+	cp d
+	jr z, .yes
+	cp e
+	jr z, .yes
+	and a
+	ret
+.yes
+	scf
+	ret
+
+.IsType:
+; carry if one of its types is c, d or e
+	push de
+	push bc
+	call GetBaseData
+	pop bc
+	pop de
+	ld a, [wBaseType1]
+	call .IsOneOf
+	ret c
+	ld a, [wBaseType2]
+	jr .IsOneOf
+
+.HasAbility:
+; carry if ability c is its own or an extra one, and none of its types is d or e
+	push de
+	push bc
+	ld a, MON_SPECIES
+	call GetPartyParamLocation
+	farcall GetMonAbility
+	pop bc
+	cp c
+	jr z, .ability_found
+	push bc
+	farcall GetMonExtras
+	ld a, b
+	ld h, c
+	pop bc
+	cp c
+	jr z, .ability_found
+	ld a, h
+	cp c
+	jr z, .ability_found
+	pop de
+	and a
+	ret
+.ability_found
+	pop de
+	ld c, d
+	call .IsType
+	ccf
 	ret
 
 Mirage_PartyHasIndex:
@@ -1188,6 +1408,7 @@ Mirage_CharmOffers:
 	farcall CountOwnedCharms
 	cp MAX_CHARMS_OWNED
 	ret nc
+	call Mirage_BossCharm
 	call Mirage_CharmOddsOfBand
 	ld a, MIRAGE_CHARM_TRIES
 	ld [wMiragePickTries], a
@@ -1229,6 +1450,52 @@ Mirage_CharmOffers:
 	ld a, b
 	assert FIRST_MIRAGE_CHARM == CHARM_NORMAL
 	cp CHARM_FAIRY + 1
+	ret
+
+Mirage_BossCharm:
+; Adds a charm that stops the attacks of the type of the boss that picks aim at
+; (Mirage_AimType; MirageBossCharms) as an option, if there is one the player doesn't own.
+	farcall Mirage_AimType
+	ret nc
+	ld b, a
+	ld hl, MirageBossCharms
+.find
+	ld a, [hli]
+	cp -1
+	ret z
+	ld e, [hl]
+	inc hl
+	ld d, [hl]
+	inc hl
+	cp b
+	jr nz, .find
+	; either of the two first
+	farcall MirageRandom
+	rrca
+	jr c, .try
+	ld a, d
+	ld d, e
+	ld e, a
+.try
+	ld a, d
+	call .Add
+	ret c
+	ld a, e
+.Add:
+	push de
+	ld b, a
+	push bc
+	farcall IsCharmOwned
+	pop bc
+	jr c, .owned
+	ld l, b
+	ld h, 0
+	call Mirage_AddPickItem
+	pop de
+	ret
+.owned
+	pop de
+	and a
 	ret
 
 Mirage_CharmOddsOfBand:

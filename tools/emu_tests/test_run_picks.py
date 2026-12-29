@@ -9,6 +9,8 @@ Checks that:
     Recovery node's are a rest, which heals the party at once, and two items in bundles;
   - a won trainer stop offers an HP item, a PP or status item and the stage boss type's
     booster or an item someone evolves with; the chosen one goes in the Pack;
+  - a Utility node's first offer fits the party; a Pokemon pick's first offer beats the
+    stage's boss, a Charm pick's stops its attacks, if a charm does;
   - (session 2) the evolution slot gives only items a party Pokemon can use; a Moves node offers learnable moves on the moves
     view and teaches the chosen one at once; a Trickster's cache node offers run-only
     items, a Reroll Token being counted, not packed; Select with a Reroll Token redraws
@@ -371,6 +373,8 @@ def main():
     check('the trainer stop\'s item chosen is in the Pack', offer and has_item(g, offer[0]), offer[:1])
 
     after_party_screen(g, menu)
+    fitting_offers(g, menu)
+    boss_offers(g, menu)
     session2(g, menu, band)
 
     passed = sum(ok for _, ok in stops.RESULTS)
@@ -481,6 +485,185 @@ def after_party_screen(g, menu):
         g.press('B', after=6)
     check('the moves screen after a level-up uses no VRAM bank 1 tiles',
           attrs is not None and not any(x & 8 for x in attrs), attrs and sorted(set(attrs)))
+
+
+def const_value(path, name):
+    """The value of a constant of a plain const_def list."""
+    n = 0
+    for line in open(f'{stops.CSE}/{path}'):
+        m = re.match(r'\s*const_next (\d+)', line)
+        if m:
+            n = int(m.group(1))
+        m = re.match(r'\s*const (\w+)', line)
+        if m:
+            if m.group(1) == name:
+                return n
+            n += 1
+    raise KeyError(name)
+
+
+def fits(g, item):
+    """Whether Utility pool entry item (a name or an index) fits the party. At a stop."""
+    asm(g, f'\tld de, {item}\n\tfarcall Mirage_ItemFits\n\tld a, 0\n\trla\n\tld [wStringBuffer5], a\n',
+        farcalls=('Mirage_ItemFits',), labels=('wStringBuffer5',))
+    return g.rd('wStringBuffer5') == 1
+
+
+def fitting_offers(g, menu):
+    # each rule, on a lone party Pokemon with one move and one extra ability
+    guts, heal = (const_value('constants/ability_constants.asm', f'ABILITY_{a}') for a in ('GUTS', 'POISON_HEAL'))
+    g.load(menu)
+    at_stop(g, NODE_EVENT, 0)
+    g.save('picks_fits.state')
+    bad = []
+    for item, mon, move, ability, want in (
+            ('EVIOLITE', 'CHARMANDER', 'TACKLE', 0, True), ('EVIOLITE', 'TAUROS', 'TACKLE', 0, False),
+            ('EVIOLITE', 'CHARIZARD', 'TACKLE', 0, False),
+            ('BLACK_SLUDGE', 'EKANS', 'TACKLE', 0, True), ('BLACK_SLUDGE', 'TAUROS', 'TACKLE', 0, False),
+            ('FLAME_ORB', 'TAUROS', 'TACKLE', guts, True), ('FLAME_ORB', 'TAUROS', 'TACKLE', heal, False),
+            ('FLAME_ORB', 'CHARMANDER', 'TACKLE', guts, False), ('TOXIC_ORB', 'TAUROS', 'TACKLE', 0, False),
+            ('TOXIC_ORB', 'TAUROS', 'TACKLE', heal, True), ('TOXIC_ORB', 'TAUROS', 'TACKLE', guts, True),
+            ('TOXIC_ORB', 'EKANS', 'TACKLE', heal, False),
+            ('LIGHT_CLAY', 'TAUROS', 'REFLECT', 0, True), ('LIGHT_CLAY', 'TAUROS', 'LIGHT_SCREEN', 0, True),
+            ('LIGHT_CLAY', 'TAUROS', 'TACKLE', 0, False),
+            ('POWER_HERB', 'TAUROS', 'SOLARBEAM', 0, True), ('POWER_HERB', 'TAUROS', 'FLY', 0, True),
+            ('POWER_HERB', 'TAUROS', 'TACKLE', 0, False),
+            ('BIG_ROOT', 'TAUROS', 'GIGA_DRAIN', 0, True), ('BIG_ROOT', 'TAUROS', 'TACKLE', 0, False),
+            ('LOADED_DICE', 'TAUROS', 'ROCK_BLAST', 0, True), ('LOADED_DICE', 'TAUROS', 'TACKLE', 0, False),
+            ('BINDING_BAND', 'TAUROS', 'FIRE_SPIN', 0, True), ('BINDING_BAND', 'TAUROS', 'TACKLE', 0, False),
+            ('WIDE_LENS', 'TAUROS', 'HYPNOSIS', 0, True), ('ZOOM_LENS', 'TAUROS', 'HYPNOSIS', 0, True),
+            ('WIDE_LENS', 'TAUROS', 'EARTHQUAKE', 0, False), ('METRONOME_ITEM', 'TAUROS', 'HYPNOSIS', 0, False)):
+        g.load('picks_fits.state')
+        set_starter(g, species_index(mon))
+        g.wr('wPartyMon1Moves', [0] * 4)
+        # (the move in the second slot)
+        asm(g, f'\tld hl, TACKLE\n\tcall GetMoveIDFromIndex\n\tld [wPartyMon1Moves], a\n\tld hl, {move}\n'
+               '\tcall GetMoveIDFromIndex\n\tld [wPartyMon1Moves + 1], a\n',
+            calls=('GetMoveIDFromIndex',), labels=('wPartyMon1Moves',))
+        g.wr('wPartyMon1Flags', 2)  # extras entry 1
+        g.wr('wRunExtras', [0, ability, 0x80])
+        if fits(g, item) != want:
+            bad.append((item, mon, move, ability, want))
+    check('a Utility item fits the party by its rule (species, type, ability, moves)', not bad, bad)
+
+    # a Utility node's first offer fits, on many seeds and parties
+    firsts, rest = {}, set()
+    for seed in range(14):
+        g.load(menu)
+        g.wr('wRunSeed', [seed, 3, 9, 5])
+        item_node(g, THEME_UTILITY)
+        offer = indexes(g, 'item')
+        firsts[seed] = offer[0]
+        rest |= set(offer[1:])
+    g.load('picks_fits.state')
+    boost = set(boosters(g).values())
+    bad = [i for i in set(firsts.values()) if i not in boost and not evo_usable(g, i) and not fits(g, i)]
+    other = [i for i in rest if i not in boost and not evo_usable(g, i) and not fits(g, i)]
+    check('a Utility node\'s first offer fits the party on 14 seeds; the others come from the whole list',
+          not bad and len(set(firsts.values())) > 1 and len(other) > 3, (firsts, bad, len(other)))
+
+
+def type_chart():
+    """(attacking, defending) type numbers that are super effective; the types' numbers."""
+    num, n = {}, 0
+    for line in open(f'{stops.CSE}/constants/type_constants.asm'):
+        m = re.match(r'\s*const_next (\d+)', line)
+        if m:
+            n = int(m.group(1))
+        m = re.match(r'\s*const (\w+)', line)
+        if m and 'TYPES_END' not in num:
+            num[m.group(1)] = n
+            n += 1
+        if 'TYPES_END EQU' in line and 'UNUSED' not in line:
+            break
+    text = open(f'{stops.CSE}/data/types/type_matchups.asm').read().split('db -2')[0]
+    return {(num[a], num[d]) for a, d in re.findall(r'db (\w+),\s*(\w+),\s*SUPER_EFFECTIVE', text)}, num
+
+
+def boss_offers(g, menu):
+    beats, num = type_chart()
+    stops_attacks, off = {}, 0
+    while (row := rom_at(g, 'MirageBossCharms', 3, off))[0] != 0xff:
+        stops_attacks[row[0]] = set(row[1:])
+        off += 3
+
+    # the Pokemon that beats the boss: every boss type, and how long the draws take
+    g.load(menu)
+    at_stop(g, NODE_EVENT, 0)
+    g.save('picks_boss.state')
+    bad, missed, slowest = [], [], 0
+    types = sorted({d for _, d in beats})
+    for t in types:
+        for k in range(4):
+            g.load('picks_boss.state')
+            g.frames(3 * k + t)
+            g.wr('wRunBossTypes', t)
+            asm(g, '\tldh a, [hVBlankCounter]\n\tpush af\n\tfarcall MirageBossBeaterMon\n\tld a, 0\n\trla\n'
+                   '\tld [wStringBuffer5], a\n\tpop bc\n\tldh a, [hVBlankCounter]\n\tsub b\n\tld [wStringBuffer5 + 1], a\n',
+                farcalls=('MirageBossBeaterMon',), labels=('wStringBuffer5', 'hVBlankCounter'))
+            found, took = g.rd('wStringBuffer5', 2)
+            slowest = max(slowest, took)
+            mon = (g.rd('wBaseType1'), g.rd('wBaseType2'))
+            if not found:
+                missed.append(t)
+            elif not any((m, t) in beats for m in mon):
+                bad.append((t, mon))
+    check('for each boss type a Pokemon with a type that beats it is found (seldom none), within 2 seconds',
+          len(types) == 18 and not bad and len(missed) <= 3 and slowest < 120, (bad, missed, slowest))
+    print('    slowest draw:', slowest, 'frames; none found for', missed)
+
+    # the pick node
+    bad = []
+    for name in ('GRASS', 'FLYING', 'WATER', 'PSYCHIC_TYPE'):
+        g.load(menu)
+        g.wr('wRunBossTypes', num[name])
+        take(g, NODE_PICK)
+        for _ in range(60):
+            if pick_shown(g):
+                break
+            g.frames(15)
+        g.frames(30)
+        offer = indexes(g, 'mon')
+        # the first one is highlighted: its types are the base data's
+        mon = (g.rd('wBaseType1'), g.rd('wBaseType2'))
+        if len(set(offer)) != 3 or not any((m, num[name]) in beats for m in mon):
+            bad.append((name, offer, mon))
+    check('a Pokemon pick node\'s first offer has a type that beats the stage\'s boss', not bad, bad)
+
+    # charms
+    bad = []
+    for t in types:
+        g.load(menu)
+        g.wr('wCharmsOwned', [0] * 16)
+        g.wr('wRunBossTypes', t)
+        item_node(g, 5)
+        offer = list(g.rd('wPickIDs', g.rd('wPickCount')))
+        if len(set(offer)) != 3 or t in stops_attacks and offer[0] not in stops_attacks[t]:
+            bad.append((t, offer))
+    check('a Charm node\'s first offer stops the attacks of a Water, Electric, Fire, Grass or Ground boss',
+          not bad and len(stops_attacks) == 5, bad)
+    t = num['WATER']
+    g.load(menu)
+    g.wr('wCharmsOwned', list(stops_attacks[t]) + [0] * 14)
+    g.wr('wRunBossTypes', t)
+    item_node(g, 5)
+    offer = list(g.rd('wPickIDs', g.rd('wPickCount')))
+    check('with those charms owned it offers three others', len(set(offer)) == 3 and not set(offer) & stops_attacks[t], offer)
+
+    # which boss is aimed at
+    def aim(stage, node_type):
+        g.load('picks_boss.state')
+        g.wr('wRunBossTypes', types[:8])
+        g.wr('wStageNumber', stage)
+        n = g.rd('wRunNode')
+        g.wr(f'wStageNodes+{(n & 7) * 4 + (n >> 3 & 3)}', node_type << 4)
+        asm(g, '\tfarcall Mirage_AimType\n\tld [wStringBuffer5], a\n\tld a, 0\n\trla\n\tld [wStringBuffer5 + 1], a\n',
+            farcalls=('Mirage_AimType',), labels=('wStringBuffer5',))
+        a, c = g.rd('wStringBuffer5', 2)
+        return a if c else None
+    got = [aim(1, NODE_ITEM), aim(8, NODE_ITEM), aim(9, NODE_ITEM), aim(1, 7), aim(7, 7), aim(8, 7)]
+    check('picks aim at the stage\'s boss; after it\'s beaten at the next stage\'s; at none for the Champion',
+          got == [types[0], types[7], None, types[1], types[7], None], (got, types))
 
 
 def session2(g, menu, band):

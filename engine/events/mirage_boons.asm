@@ -1510,6 +1510,8 @@ MiragePokemonPick::
 ; special: a Pokémon pick node: MON_PICK_OFFERS Pokémon of the stage theme's wild pool
 ; on the pick-one screen (no cancel), each drawn as a wild stop's (MirageWildSpawnMon:
 ; its rarity by the stage's band, evolved to fit the party's level) and no species twice.
+; The first is of any theme's pool, with a type that beats the stage's boss
+; (MirageBossBeaterMon), if one is found.
 ; Each may come with a charm or an extra ability (JOIN_BONUS_PERCENT, MirageRollJoinBonus),
 ; named on the screen; the chosen one's is kept for MirageJoinBonusGive.
 ; out: wScriptVar = the chosen 8-bit species ID
@@ -1524,7 +1526,14 @@ MiragePokemonPick::
 	ld b, MON_PICK_TRIES
 .draw
 	push bc
+	ld a, c
+	and a
+	jr nz, .spawn
+	farcall MirageBossBeaterMon
+	jr c, .drawn
+.spawn
 	farcall MirageWildSpawnMon.run
+.drawn
 	pop bc
 	; offered already?
 	ld hl, wStringBuffer1
