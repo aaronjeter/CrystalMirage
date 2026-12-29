@@ -38,7 +38,7 @@ MilestoneGifts:
 	dw .ThreeStarters
 	dw .ClassicWin
 	dw .ThreeWins
-	dw .Secret ; MILESTONE_FINALE
+	dw .Finale
 	dw .Secret ; MILESTONE_DRAGONS_PATH
 	dw .Endless1
 	dw .Endless2
@@ -62,7 +62,12 @@ MilestoneGifts:
 .ClassicWin:
 	db   "The Haggler boon;"
 	next "the Dragon's Path.@"
+.Finale:
+	db   "A legendary start"
+	next "on Mew's board.@"
 .ThreeWins:
+	db   "Celebi and Mew ask"
+	next "for one more game.@"
 .Secret:
 	db   "Still a secret.@"
 .Endless1:

@@ -99,8 +99,44 @@ StopBossScript:
 .Won:
 	writetext StopBossRunWonText
 	waitbutton
+	special MirageFinaleOffered
+	iffalse .RunWon
+	writetext StopBossFinaleOfferText
+	yesorno
+	iftrue .Finale
+.RunWon:
 	closetext
 	special MirageRunWon
+	setevent EVENT_RUN_CHECKPOINT_PENDING
+	warp HUB_SHORE, 10, 9
+	end
+
+.Finale:
+; the win is counted first, so it stays whatever comes; then Celebi alone and Mew, a raid,
+; with no healing between them; then the run ends
+	special MirageCountWin
+	special HealParty
+	writetext StopBossFinaleCelebiText
+	waitbutton
+	closetext
+	setval 0
+	special MirageLoadFinale
+	startbattle
+	reloadmapafterbattle
+	opentext
+	writetext StopBossFinaleMewText
+	waitbutton
+	closetext
+	setval 1
+	special MirageLoadFinale
+	startbattle
+	reloadmapafterbattle
+	opentext
+	writetext StopBossFinaleWonText
+	waitbutton
+	closetext
+	special MirageFinaleWon
+	special MirageEndRun
 	setevent EVENT_RUN_CHECKPOINT_PENDING
 	warp HUB_SHORE, 10, 9
 	end
@@ -187,6 +223,37 @@ StopBossSlotText:
 	cont "@"
 	text_ram wStringBuffer3
 	text "!"
+	done
+
+StopBossFinaleOfferText:
+	text "Celebi: Bii!"
+	line "(You've come far."
+	cont "Play with us one"
+	cont "more time?)"
+	done
+
+StopBossFinaleCelebiText:
+	text "Celebi: Bii…"
+	line "(Me first. Don't"
+	cont "hold back!)"
+	done
+
+StopBossFinaleMewText:
+	text "Mew: Mew mew!"
+	line "(My turn! No"
+	cont "resting!)"
+	done
+
+StopBossFinaleWonText:
+	text "Mew: Mew…"
+	line "(That was the best"
+	cont "game yet.)"
+
+	para "Celebi: Bii!"
+	line "(A legend may join"
+	cont "you from the start"
+	cont "now. Ask Mew's"
+	cont "board.)"
 	done
 
 StopBossRunWonText:

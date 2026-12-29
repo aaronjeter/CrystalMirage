@@ -586,6 +586,35 @@ MirageHallOfFame::
 	ld [wScriptVar], a
 	ret
 
+MirageFinaleOffered::
+; special, the Champion just beaten and that win not counted yet: wScriptVar = TRUE if
+; the finale is offered: this is at least the run record's FINALE_WINS-th Champion win.
+	ld hl, .Do
+	call Meta_Do
+	ld [wScriptVar], a
+	ret
+
+.Do:
+	ld a, [wMetaCounters + META_WINS_CASUAL]
+	ld hl, wMetaCounters + META_WINS_CLASSIC
+	add [hl]
+	jr c, .yes
+	cp FINALE_WINS - 1
+	ld a, FALSE
+	ret c
+.yes
+	ld a, TRUE
+	ret
+
+MirageFinaleWon::
+; special: Mew and Celebi are beaten: their milestone.
+	ld hl, .Do
+	jmp Meta_Do
+
+.Do:
+	ld a, MILESTONE_FINALE
+	jmp Meta_Reach
+
 MirageEndlessUnlocked::
 ; special: wScriptVar = TRUE if endless runs can be chosen: the Champion was beaten once.
 	ld hl, .Do

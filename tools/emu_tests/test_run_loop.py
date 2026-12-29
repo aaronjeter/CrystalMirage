@@ -275,8 +275,8 @@ def boss_fight(g):
             g.press('A', after=90)
         elif has and '0123456789' in flat and 'Leave the ability' not in t:
             g.press('B', after=90)  # the party menu again: out of it, to "Leave the ability?" (Yes)
-        elif 'PC first' in t or 'Stop learning' in t or 'stop learning' in t:
-            g.press('B', after=90)
+        elif 'PC first' in t or 'Stop learning' in t or 'stop learning' in t or 'more time?' in flat:
+            g.press('B', after=90)  # (the last: the finale's offer after the Champion, declined)
         else:
             g.press('A', after=90)
 

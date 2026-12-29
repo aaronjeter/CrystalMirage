@@ -57,9 +57,9 @@ MACRO boss_guard
 ENDM
 
 MACRO boss_moves
-; a raid boss's moves from now on, with full PP: the label of a boss_moveset. The one the
-; player catches has its own. BOSS_OWN_MOVES: its moves in RaidSpecies, or no change if it
-; isn't there.
+; a wild boss's moves from now on (a raid's or not), with full PP: the label of a
+; boss_moveset. The one the player catches has its own. BOSS_OWN_MOVES (a raid's only):
+; its moves in RaidSpecies, or no change if it isn't there.
 	db BOSSCMD_MOVES
 	dw \1
 ENDM
@@ -226,7 +226,66 @@ BossRecords:
 	boss 1, BOSS_RAID, 0, 0 ; BOSS_STAGE_RAID
 	boss 1, BOSS_RAID, RunAuras.aura0, 0 ; BOSS_STAGE_RAID_FIELD
 	boss 1, BOSS_RAID, 0, StageRaidStatPhases ; BOSS_STAGE_RAID_STAT
+	boss 2, 0, FinaleCelebiAura, FinaleCelebiPhases ; BOSS_FINALE_CELEBI
+	boss 3, BOSS_RAID, FinaleMewAura, FinaleMewPhases ; BOSS_FINALE_MEW
 	assert_table_length NUM_BOSSES - 1
+
+; Crystal Mirage's finale. Celebi: its types' field and a draining set; Trick Room and a
+; second set at its first break; raised Sp. Atk and Sp. Def and a third at its second.
+FinaleCelebiAura:
+	boss_moves .Moves
+	boss_weather BOSS_TYPE_FIELD, BOSS_WEATHER_TURNS
+	boss_end
+.Moves
+	boss_moveset GIGA_DRAIN, ANCIENTPOWER, LEECH_SEED, SAFEGUARD
+
+FinaleCelebiPhases:
+	dw .bar1, .bar2
+.bar1
+	boss_moves .Moves1
+	boss_room
+	boss_end
+.Moves1
+	boss_moveset PSYCHIC_M, GIGA_DRAIN, FUTURE_SIGHT, RECOVER
+.bar2
+	boss_moves .Moves2
+	boss_stat SP_ATTACK, 1
+	boss_stat SP_DEFENSE, 1
+	boss_end
+.Moves2
+	boss_moveset PSYCHIC_M, MOONBLAST, ANCIENTPOWER, CALM_MIND
+
+; Mew: asleep for a turn; then a set per bar, its types' field and two actions from the
+; first break, a guard at the second, three actions without the guard at the third.
+FinaleMewAura:
+	boss_moves .Moves
+	boss_sleep 1
+	boss_end
+.Moves
+	boss_moveset METRONOME, PSYCHIC_M, AURA_SPHERE
+
+FinaleMewPhases:
+	dw .bar1, .bar2, .bar3
+.bar1
+	boss_moves .Moves1
+	boss_weather BOSS_TYPE_FIELD, BOSS_WEATHER_TURNS
+	boss_actions 2
+	boss_end
+.Moves1
+	boss_moveset FLAMETHROWER, ICE_BEAM, THUNDERBOLT, SHADOW_BALL
+.bar2
+	boss_moves .Moves2
+	boss_guard 75
+	boss_end
+.Moves2
+	boss_moveset PSYCHIC_M, AURA_SPHERE, CALM_MIND, SOFTBOILED
+.bar3
+	boss_moves .Moves3
+	boss_guard 100
+	boss_actions 3
+	boss_end
+.Moves3
+	boss_moveset PSYCHIC_M, FLAMETHROWER, THUNDERBOLT, MOONBLAST
 
 RunLatePhases:
 	dw .bar1

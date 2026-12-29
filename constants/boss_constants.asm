@@ -118,6 +118,9 @@ DEF BOSS_PIPS_PER_TILE EQU 2
 	const BOSS_STAGE_RAID
 	const BOSS_STAGE_RAID_FIELD
 	const BOSS_STAGE_RAID_STAT
+; Crystal Mirage's finale (MirageLoadFinale): Celebi, a wild boss alone; then Mew, a raid
+	const BOSS_FINALE_CELEBI
+	const BOSS_FINALE_MEW
 DEF NUM_BOSSES EQU const_value
 
 ; boss record flags
@@ -144,7 +147,7 @@ DEF BOSS_CATCH       EQU 1 << BOSS_CATCH_F
 	const BOSSCMD_CALL    ; boss_call AllyRecord (boss_ally / boss_ally_map; BOSS_DOUBLE and BOSS_RAID bosses)
 	const BOSSCMD_ACTIONS ; boss_actions n (BOSS_RAID bosses)
 	const BOSSCMD_GUARD   ; boss_guard percent
-	const BOSSCMD_MOVES   ; boss_moves MovesLabel (BOSS_RAID bosses)
+	const BOSSCMD_MOVES   ; boss_moves MovesLabel (wild bosses)
 	const BOSSCMD_MOVE    ; boss_move MOVE (BOSS_RAID bosses)
 	const BOSSCMD_SLEEP   ; boss_sleep turns
 	const BOSSCMD_ROOM    ; boss_room

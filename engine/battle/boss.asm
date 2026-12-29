@@ -659,14 +659,23 @@ BossRunCommands:
 	jmp BossRunCommands
 
 .Moves:
-; a raid boss's moves, with full PP; if it has yet to act this turn, it chooses from them
+; a wild boss's moves, with full PP (a trainer's boss keeps its own); a raid boss that has
+; yet to act this turn chooses from them
 	ld a, [hli]
 	ld e, a
 	ld a, [hli]
 	ld d, a
 	ld a, [wRaidFlags]
 	and a
-	jmp z, BossRunCommands
+	jr nz, .raid_moves
+	ld a, [wBattleMode]
+	cp WILD_BATTLE
+	jmp nz, BossRunCommands
+	ld a, d
+	or e
+	jmp z, BossRunCommands ; (BOSS_OWN_MOVES is a raid's)
+	jr .set_moves
+.raid_moves
 	ld a, d
 	or e
 	call z, RaidOwnMoves
@@ -674,6 +683,7 @@ BossRunCommands:
 	ld a, [wRaidFlags]
 	set RAID_BOSS_REPICKS_F, a
 	ld [wRaidFlags], a
+.set_moves
 	push hl
 	ld hl, wEnemyMonMoves
 	ld c, NUM_MOVES

@@ -215,3 +215,39 @@ MirageInfoStageNumber::
 
 .OfEight: db " of 8"
 .End:     db "@"
+
+; ---------------------------------------------------------------- the finale
+
+MirageLoadFinale::
+; special: loads one of the finale's two fights for startbattle, a wild boss that can't be
+; caught (wBossNoCatch). [wScriptVar] = 0: Celebi (BOSS_FINALE_CELEBI), alone, holding
+; Leftovers; 1: Mew (BOSS_FINALE_MEW), a raid. The Champion's gimmicks are over.
+	xor a
+	ld hl, wRunBossGimmick
+	farcall Mirage_WriteStage
+	ld a, [wScriptVar]
+	and a
+	jr nz, .mew
+	ld hl, wRunRaidItem
+	ld a, LOW(LEFTOVERS)
+	farcall Mirage_WriteStage
+	inc hl
+	ld a, HIGH(LEFTOVERS)
+	farcall Mirage_WriteStage
+	ld hl, CELEBI
+	lb bc, BOSS_FINALE_CELEBI, FINALE_CELEBI_LEVEL
+	jr .load
+
+.mew
+	ld hl, MEW
+	lb bc, BOSS_FINALE_MEW, FINALE_MEW_LEVEL
+.load
+	call GetPokemonIDFromIndex
+	ld [wTempWildMonSpecies], a
+	ld a, c
+	ld [wCurPartyLevel], a
+	ld a, b
+	ld [wBossID], a
+	ld a, TRUE
+	ld [wBossNoCatch], a
+	ret

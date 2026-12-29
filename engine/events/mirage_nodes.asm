@@ -455,7 +455,13 @@ MirageStageCleared::
 	jr Mirage_WriteRun
 
 MirageRunWon::
-; special: the Champion is beaten: counts the win (casual or classic) and ends the run.
+; special: the Champion is beaten: counts the win (MirageCountWin) and ends the run.
+	call MirageCountWin
+	jmp MirageEndRun
+
+MirageCountWin::
+; special: the Champion is beaten: counts the win (casual or classic), with its milestones
+; and its Hall of Fame entry. The run goes on (the finale).
 	ld hl, wRunFlags
 	call Mirage_ReadRun
 	ld hl, wMetaCounters + META_WINS_CASUAL
@@ -469,8 +475,7 @@ MirageRunWon::
 	call Mirage_WriteRun
 .end
 	farcall MirageMetaWon
-	farcall RecordHallOfFameTeam
-	jmp MirageEndRun
+	farjp RecordHallOfFameTeam
 
 ; ---- reading and writing the run's banks
 

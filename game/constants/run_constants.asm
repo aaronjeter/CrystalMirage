@@ -40,6 +40,9 @@ DEF FAVOURITE_BYTES EQU 4 ; wFavourites
 DEF NUM_BOSS_STAGES EQU 8
 DEF CHAMPION_STAGE EQU NUM_BOSS_STAGES + 1
 DEF NUM_RUN_STAGES EQU CHAMPION_STAGE
+DEF FINALE_WINS EQU 3 ; from this Champion win on, Celebi offers the finale after the Champion
+DEF FINALE_CELEBI_LEVEL EQU 72
+DEF FINALE_MEW_LEVEL EQU 74
 DEF ENDLESS_GIMMICK_STAGE EQU 13 ; from this stage an endless run's trainer bosses have one more gimmick
 DEF ENDLESS_BASE_LEVEL EQU 62 ; the last boss stage's level (RunShape): an endless run's stages after it are one level higher each
 

@@ -249,6 +249,10 @@ SpecialsPointers::
 	add_special MirageBoardBoosts
 	add_special MirageBoardMenu
 	add_special MirageEndlessUnlocked
+	add_special MirageCountWin
+	add_special MirageFinaleOffered
+	add_special MirageLoadFinale
+	add_special MirageFinaleWon
 	add_special MirageShrinePage
 	add_special MirageRunRecord
 	add_special MirageHallOfFame
