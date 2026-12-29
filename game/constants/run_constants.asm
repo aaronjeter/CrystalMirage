@@ -102,7 +102,10 @@ DEF NUM_ITEM_THEMES EQU const_value
 	const MIRAGE_POOL_UTILITY
 	const MIRAGE_POOL_EVOLUTION
 	const MIRAGE_POOL_TRICKSTER
+	const MIRAGE_POOL_RECOVERY_PP      ; a Recovery node's item for PP or status
+	const MIRAGE_POOL_RECOVERY_PREMIUM ; its premium item
 DEF MIRAGE_MEGA_SLOT EQU $ffff ; a pool entry: a Mega stone someone can use, from MEGA_PICK_STAGE
+DEF MIRAGE_BOOSTER_SLOT EQU $fffe ; a pool entry: the item that boosts a type of a party Pokémon
 DEF MEGA_PICK_STAGE EQU 5
 DEF MIRAGE_PICK_TAUGHT EQU $fe ; MirageItemPick's wScriptVar: a Moves pick's move was taught
 DEF MIRAGE_PICK_CHARM   EQU $fd ; a charm was picked (wGivePick), now owned

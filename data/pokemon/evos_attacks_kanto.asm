@@ -2004,7 +2004,7 @@ RhydonEvosAttacks:
 	learnset_of Rhyhorn
 
 ChanseyEvosAttacks:
-	dbbw EVOLVE_HAPPINESS, TR_ANYTIME, BLISSEY
+	dbbw EVOLVE_LEVEL, 44, BLISSEY
 	db 0 ; no more evolutions
 ChanseyLearnset:
 	dbw 1, POUND

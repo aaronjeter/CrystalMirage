@@ -138,8 +138,9 @@ def call_giving(pick, s, extras_=(0, 0)):
 if want('round'):
     g = at_node(THEME_CHARM)
     offer = list(g.rd('wPickIDs', g.rd('wPickCount')))
-    check(g.rd('wPickMode') == 3 and len(set(offer)) == 3 and all(1 <= x <= 49 and ODDS[0][x - 1] for x in offer),
-          f"a Charm node offers 3 different charms ({[NAMES[x - 1] for x in offer]})")
+    check(g.rd('wPickMode') == 3 and len(set(offer)) == 3 and all(1 <= x <= 49 and ODDS[0][x - 1] for x in offer)
+          and sum(x <= 18 for x in offer) <= 1,
+          f"a Charm node offers 3 different charms, one type charm at most ({[NAMES[x - 1] for x in offer]})")
     check(NAMES[offer[0] - 1] in flat(g), "the highlighted one's name shows")
     g.save('charms_offer.state')
     picks.choose(g, 1)

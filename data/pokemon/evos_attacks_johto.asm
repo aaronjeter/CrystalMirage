@@ -439,7 +439,7 @@ IgglybuffEvosAttacks:
 	learnset_of Jigglypuff
 
 TogepiEvosAttacks:
-	dbbw EVOLVE_HAPPINESS, TR_ANYTIME, TOGETIC
+	dbbw EVOLVE_LEVEL, 15, TOGETIC
 	db 0 ; no more evolutions
 TogepiLearnset:
 	dbw 1, GROWL

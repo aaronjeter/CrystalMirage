@@ -2,7 +2,6 @@
 
 MirageCharmOdds:
 ; per stage band, each charm's weight (0: never offered; a band's total is at most 255).
-; Friend Guard and Telepathy wait for the double battles (M6).
 	dw .Early, .Mid, .Late
 
 .Early:
@@ -54,8 +53,8 @@ MirageCharmOdds:
 	db 1 ; CHARM_SCARE
 	db 1 ; CHARM_DAZE
 	db 1 ; CHARM_SNARE
-	db 0 ; CHARM_PAL
-	db 0 ; CHARM_LINK
+	db 1 ; CHARM_PAL
+	db 1 ; CHARM_LINK
 	assert_table_length NUM_MIRAGE_CHARMS
 
 .Mid:
@@ -107,8 +106,8 @@ MirageCharmOdds:
 	db 2 ; CHARM_SCARE
 	db 2 ; CHARM_DAZE
 	db 2 ; CHARM_SNARE
-	db 0 ; CHARM_PAL
-	db 0 ; CHARM_LINK
+	db 2 ; CHARM_PAL
+	db 2 ; CHARM_LINK
 	assert_table_length NUM_MIRAGE_CHARMS
 
 .Late:
@@ -160,8 +159,8 @@ MirageCharmOdds:
 	db 2 ; CHARM_SCARE
 	db 2 ; CHARM_DAZE
 	db 2 ; CHARM_SNARE
-	db 0 ; CHARM_PAL
-	db 0 ; CHARM_LINK
+	db 2 ; CHARM_PAL
+	db 2 ; CHARM_LINK
 	assert_table_length NUM_MIRAGE_CHARMS
 
 MirageAbilityPicks:

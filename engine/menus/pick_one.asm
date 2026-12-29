@@ -859,6 +859,26 @@ PickItems_Update:
 	call Pick_GetName
 	hlcoord 2, PICK_ITEM_NAME_Y
 	rst PlaceString
+	; an item's count (wPickBonus), if more than one, after its name
+	ld a, [wPickMode]
+	cp PICK_ITEMS
+	jr nz, .no_count
+	ld a, [wPickCursor]
+	ld e, a
+	ld d, 0
+	ld hl, wPickBonus
+	add hl, de
+	ld a, [hl]
+	cp 2
+	jr c, .no_count
+	ld h, b
+	ld l, c
+	inc hl
+	ld [hl], '×'
+	inc hl
+	add '0'
+	ld [hli], a
+.no_count
 	; with PICK_REROLL, a hint under the name
 	ld a, [wPickFlags]
 	bit PICK_REROLL_F, a

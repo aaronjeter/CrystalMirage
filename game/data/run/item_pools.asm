@@ -1,8 +1,7 @@
 ; Item pick pools (roguelike-items.md): per theme and stage band, a list in which
 ; each item appears by its odds: common 3 times, uncommon 2, rare once. A pick draws
-; evenly from the list. Mega stones, Light Ball and Thick Club (party-only) come later.
-; Generated from the tables in roguelike-items.md; edit the lists here. No vitamins, Power
-; items or Macho Brace: stats don't read EVs (STATS_AT_MAX_EVS).
+; evenly from the list. No vitamins, Power items or Macho Brace: stats don't read EVs
+; (STATS_AT_MAX_EVS).
 
 MACRO pool_items
 ; odds, items...
@@ -17,70 +16,137 @@ MACRO pool_items
 ENDM
 
 MirageItemPools:
-; each theme with a list (MIRAGE_POOL_*): Early, Mid, Late (Evolution: Late is Mid's; the
-; Trickster's cache: one list). MIRAGE_MEGA_SLOT draws a Mega stone someone can use (stage 5 on).
+; each list (MIRAGE_POOL_*): Early, Mid, Late (Evolution: Late is Mid's; the Trickster's
+; cache: one list). MIRAGE_MEGA_SLOT draws a Mega stone someone can use (stage 5 on),
+; MIRAGE_BOOSTER_SLOT the item that boosts a type of a party Pokémon (once a pick).
 	dw RecoveryPoolEarly, RecoveryPoolMid, RecoveryPoolLate
 	dw PowerPoolEarly, PowerPoolMid, PowerPoolLate
 	dw UtilityPoolEarly, UtilityPoolMid, UtilityPoolLate
 	dw EvolutionPoolEarly, EvolutionPoolMid, EvolutionPoolMid
 	dw TricksterPoolEarly, TricksterPoolEarly, TricksterPoolEarly
+	dw RecoveryPPPoolEarly, RecoveryPPPoolMid, RecoveryPPPoolLate
+	dw RecoveryPremiumPoolEarly, RecoveryPremiumPoolMid, RecoveryPremiumPoolLate
 
 MiragePoolRares:
-; per list in MirageItemPools: how many items at its end are rare (listed once)
-	db 1, 2, 2 ; Recovery
-	db 1, 4, 3 ; Power
-	db 0, 0, 2 ; Utility
+; per list of the first five in MirageItemPools: how many items at its end are rare
+; (listed once)
+	db 0, 0, 0 ; Recovery
+	db 2, 4, 1 ; Power
+	db 2, 2, 3 ; Utility
 	db 0, 0, 0 ; Evolution
 	db 1, 1, 1 ; Trickster
 
+; A Recovery node offers one item from each of three lists: one that heals HP
+; (MIRAGE_POOL_RECOVERY, also a won trainer stop's Recovery item), one for PP or status,
+; and a premium one.
 RecoveryPoolEarly:
 	db (.end - RecoveryPoolEarly - 1) / 2
-	pool_items 3, POTION, SUPER_POTION, ANTIDOTE, PARLYZ_HEAL, BURN_HEAL, AWAKENING
-	pool_items 3, ICE_HEAL, ORAN_BERRY, FRESH_WATER
-	pool_items 2, FULL_HEAL, ETHER, SITRUS_BERRY, ENERGY_ROOT, MOOMOO_MILK
-	pool_items 1, REVIVE
+	pool_items 1, SUPER_POTION, FRESH_WATER, MOOMOO_MILK
 .end
 	assert .end - RecoveryPoolEarly > 1, "an empty item pool"
 
 RecoveryPoolMid:
 	db (.end - RecoveryPoolMid - 1) / 2
-	pool_items 3, SUPER_POTION, HYPER_POTION, FULL_HEAL, SITRUS_BERRY, ETHER
-	pool_items 2, MAX_ETHER, ELIXER, LEMONADE, LUM_BERRY, ENERGY_ROOT
-	pool_items 1, REVIVE, REVIVAL_HERB
+	pool_items 1, HYPER_POTION, MOOMOO_MILK, LEMONADE
 .end
 	assert .end - RecoveryPoolMid > 1, "an empty item pool"
 
 RecoveryPoolLate:
 	db (.end - RecoveryPoolLate - 1) / 2
-	pool_items 3, HYPER_POTION, MAX_POTION, FULL_HEAL, MAX_ETHER
-	pool_items 2, FULL_RESTORE, ELIXER, MAX_ELIXER, LUM_BERRY
-	pool_items 1, MAX_REVIVE, REVIVE
+	pool_items 1, HYPER_POTION, MAX_POTION, ENERGY_ROOT
 .end
 	assert .end - RecoveryPoolLate > 1, "an empty item pool"
 
+RecoveryPPPoolEarly:
+	db (.end - RecoveryPPPoolEarly - 1) / 2
+	pool_items 1, ETHER, FULL_HEAL
+.end
+	assert .end - RecoveryPPPoolEarly > 1, "an empty item pool"
+
+RecoveryPPPoolMid:
+	db (.end - RecoveryPPPoolMid - 1) / 2
+	pool_items 3, MAX_ETHER, ELIXER, FULL_HEAL
+	pool_items 1, PP_UP
+.end
+	assert .end - RecoveryPPPoolMid > 1, "an empty item pool"
+
+RecoveryPPPoolLate:
+	db (.end - RecoveryPPPoolLate - 1) / 2
+	pool_items 3, MAX_ETHER, MAX_ELIXER, FULL_HEAL
+	pool_items 1, PP_UP
+.end
+	assert .end - RecoveryPPPoolLate > 1, "an empty item pool"
+
+RecoveryPremiumPoolEarly:
+	db (.end - RecoveryPremiumPoolEarly - 1) / 2
+	pool_items 5, HYPER_POTION, ENERGY_ROOT
+	pool_items 1, REVIVE
+.end
+	assert .end - RecoveryPremiumPoolEarly > 1, "an empty item pool"
+
+RecoveryPremiumPoolMid:
+	db (.end - RecoveryPremiumPoolMid - 1) / 2
+	pool_items 4, MAX_POTION, FULL_RESTORE
+	pool_items 1, REVIVE, REVIVAL_HERB
+.end
+	assert .end - RecoveryPremiumPoolMid > 1, "an empty item pool"
+
+RecoveryPremiumPoolLate:
+	db (.end - RecoveryPremiumPoolLate - 1) / 2
+	pool_items 4, FULL_RESTORE
+	pool_items 1, MAX_REVIVE
+.end
+	assert .end - RecoveryPremiumPoolLate > 1, "an empty item pool"
+
+MirageBundles:
+; per stage band: the items a Recovery node offers more than one of (dw item, db count; 0 ends)
+	dw .Early, .Mid, .Late
+
+.Early:
+	dwb SUPER_POTION, 2
+	dwb FRESH_WATER, 2
+	dwb ETHER, 2
+	dwb FULL_HEAL, 2
+	dw 0
+
+.Mid:
+	dwb HYPER_POTION, 2
+	dwb MOOMOO_MILK, 2
+	dwb LEMONADE, 3
+	dwb FULL_HEAL, 2
+	dw 0
+
+.Late:
+	dwb HYPER_POTION, 3
+	dwb MAX_POTION, 2
+	dwb ENERGY_ROOT, 2
+	dwb MAX_ETHER, 2
+	dwb FULL_HEAL, 3
+	dwb FULL_RESTORE, 2
+	dw 0
+
 PowerPoolEarly:
 	db (.end - PowerPoolEarly - 1) / 2
-	pool_items 3, LEFTOVERS, SHELL_BELL, QUICK_CLAW, SCOPE_LENS, FOCUS_BAND, MUSCLE_BAND
-	pool_items 3, WISE_GLASSES
-	pool_items 2, EXPERT_BELT, ROCKY_HELMET, EVIOLITE
-	pool_items 1, LIFE_ORB
+	pool_items 3, SITRUS_BERRY, MUSCLE_BAND, WISE_GLASSES, SCOPE_LENS, QUICK_CLAW, SHELL_BELL
+	pool_items 2, LEFTOVERS, EXPERT_BELT, ROCKY_HELMET, LUM_BERRY
+	pool_items 1, LIFE_ORB, FOCUS_SASH
 .end
 	assert .end - PowerPoolEarly > 1, "an empty item pool"
 
 PowerPoolMid:
 	db (.end - PowerPoolMid - 1) / 2
-	pool_items 3, LEFTOVERS, EXPERT_BELT, MUSCLE_BAND, WISE_GLASSES, ROCKY_HELMET, FOCUS_SASH
-	pool_items 3, EVIOLITE
-	pool_items 2, LIFE_ORB, ASSAULT_VEST, CHOICE_SCARF
+	pool_items 3, LEFTOVERS, EXPERT_BELT, SITRUS_BERRY, LUM_BERRY, ROCKY_HELMET, MUSCLE_BAND
+	pool_items 3, WISE_GLASSES
+	pool_items 2, LIFE_ORB, ASSAULT_VEST, FOCUS_SASH, CHOICE_SCARF
 	pool_items 1, CHOICE_BAND, CHOICE_SPECS, WEAKNESS_POLICY, MIRAGE_MEGA_SLOT
 .end
 	assert .end - PowerPoolMid > 1, "an empty item pool"
 
 PowerPoolLate:
 	db (.end - PowerPoolLate - 1) / 2
-	pool_items 3, LIFE_ORB, LEFTOVERS, FOCUS_SASH, ASSAULT_VEST, EXPERT_BELT
-	pool_items 2, CHOICE_BAND, CHOICE_SPECS, CHOICE_SCARF, WEAKNESS_POLICY, LOADED_DICE
-	pool_items 1, MIRAGE_MEGA_SLOT, LIGHT_BALL, THICK_CLUB
+	pool_items 3, LIFE_ORB, LEFTOVERS, FOCUS_SASH, ASSAULT_VEST, EXPERT_BELT, LUM_BERRY
+	pool_items 2, CHOICE_BAND, CHOICE_SPECS, CHOICE_SCARF, WEAKNESS_POLICY
+	pool_items 1, MIRAGE_MEGA_SLOT
 .end
 	assert .end - PowerPoolLate > 1, "an empty item pool"
 
@@ -106,40 +172,39 @@ TricksterPoolEarly:
 .end
 	assert .end - TricksterPoolEarly > 1, "an empty item pool"
 
+; Utility: the niche items some builds want. Light Ball and Thick Club need their species
+; (MirageItemUsers).
 UtilityPoolEarly:
 	db (.end - UtilityPoolEarly - 1) / 2
-	pool_items 3, CHARCOAL, MYSTIC_WATER, MIRACLE_SEED, MAGNET, NEVERMELTICE, BLACKBELT_I
-	pool_items 3, POISON_BARB, SOFT_SAND, SHARP_BEAK, TWISTEDSPOON, SILVERPOWDER, HARD_STONE
-	pool_items 3, SPELL_TAG, DRAGON_FANG, BLACKGLASSES, METAL_COAT, PINK_BOW, LIECHI_BERRY
-	pool_items 3, GANLON_BERRY, SALAC_BERRY, PETAYA_BERRY, APICOT_BERRY, CHERI_BERRY, CHESTO_BERRY
-	pool_items 3, PECHA_BERRY, RAWST_BERRY, ASPEAR_BERRY, PERSIM_BERRY, BRIGHTPOWDER, WIDE_LENS
-	pool_items 3, ZOOM_LENS
+	pool_items 6, MIRAGE_BOOSTER_SLOT
+	pool_items 3, WIDE_LENS, BRIGHTPOWDER, FOCUS_BAND, EVIOLITE, KINGS_ROCK, BIG_ROOT
+	pool_items 3, BINDING_BAND
+	pool_items 2, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY, PETAYA_BERRY, APICOT_BERRY, ZOOM_LENS
+	pool_items 2, METRONOME_ITEM, AIR_BALLOON, WHITE_HERB, MENTAL_HERB
+	pool_items 1, FLAME_ORB, TOXIC_ORB
 .end
 	assert .end - UtilityPoolEarly > 1, "an empty item pool"
 
 UtilityPoolMid:
 	db (.end - UtilityPoolMid - 1) / 2
-	pool_items 3, CHARCOAL, MYSTIC_WATER, MIRACLE_SEED, MAGNET, NEVERMELTICE, BLACKBELT_I
-	pool_items 3, POISON_BARB, SOFT_SAND, SHARP_BEAK, TWISTEDSPOON, SILVERPOWDER, HARD_STONE
-	pool_items 3, SPELL_TAG, DRAGON_FANG, BLACKGLASSES, METAL_COAT, PINK_BOW, LUM_BERRY
-	pool_items 3, SITRUS_BERRY, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY, PETAYA_BERRY, APICOT_BERRY
-	pool_items 3, WHITE_HERB, MENTAL_HERB, POWER_HERB, AIR_BALLOON, LIGHT_CLAY, SAFETY_GOGGLES
-	pool_items 3, BIG_ROOT, BINDING_BAND, METRONOME_ITEM, ABSORB_BULB, CELL_BATTERY, SNOWBALL
-	pool_items 3, LUMINOUS_MOSS
+	pool_items 4, MIRAGE_BOOSTER_SLOT
+	pool_items 3, EVIOLITE, AIR_BALLOON, LIGHT_CLAY, POWER_HERB, METRONOME_ITEM, LOADED_DICE
+	pool_items 3, KINGS_ROCK, SAFETY_GOGGLES, HEAVY_BOOTS, WHITE_HERB, MENTAL_HERB
+	pool_items 2, FLAME_ORB, TOXIC_ORB, BLACK_SLUDGE, BIG_ROOT, BINDING_BAND, WIDE_LENS
+	pool_items 2, ZOOM_LENS, FOCUS_BAND, BRIGHTPOWDER, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY
+	pool_items 2, PETAYA_BERRY, APICOT_BERRY, ABSORB_BULB, CELL_BATTERY, SNOWBALL, LUMINOUS_MOSS
+	pool_items 1, LIGHT_BALL, THICK_CLUB
 .end
 	assert .end - UtilityPoolMid > 1, "an empty item pool"
 
 UtilityPoolLate:
 	db (.end - UtilityPoolLate - 1) / 2
-	pool_items 3, CHARCOAL, MYSTIC_WATER, MIRACLE_SEED, MAGNET, NEVERMELTICE, BLACKBELT_I
-	pool_items 3, POISON_BARB, SOFT_SAND, SHARP_BEAK, TWISTEDSPOON, SILVERPOWDER, HARD_STONE
-	pool_items 3, SPELL_TAG, DRAGON_FANG, BLACKGLASSES, METAL_COAT, PINK_BOW, LUM_BERRY
-	pool_items 3, SITRUS_BERRY, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY, PETAYA_BERRY, APICOT_BERRY
-	pool_items 3, WHITE_HERB, MENTAL_HERB, POWER_HERB, AIR_BALLOON, LIGHT_CLAY, SAFETY_GOGGLES
-	pool_items 3, BIG_ROOT, BINDING_BAND, METRONOME_ITEM, ABSORB_BULB, CELL_BATTERY, SNOWBALL
-	pool_items 3, LUMINOUS_MOSS
-	pool_items 2, ABILITY_CAPSULE
-	pool_items 1, ABILITY_PATCH, PP_UP
+	pool_items 3, MIRAGE_BOOSTER_SLOT, FLAME_ORB, TOXIC_ORB, BLACK_SLUDGE, LIGHT_CLAY, POWER_HERB
+	pool_items 3, LOADED_DICE, AIR_BALLOON, HEAVY_BOOTS, SAFETY_GOGGLES, METRONOME_ITEM, KINGS_ROCK
+	pool_items 2, WHITE_HERB, MENTAL_HERB, BIG_ROOT, BINDING_BAND, WIDE_LENS, ZOOM_LENS
+	pool_items 2, FOCUS_BAND, BRIGHTPOWDER, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY, PETAYA_BERRY
+	pool_items 2, APICOT_BERRY, ABSORB_BULB, CELL_BATTERY, SNOWBALL, LUMINOUS_MOSS, ABILITY_CAPSULE
+	pool_items 1, ABILITY_PATCH, LIGHT_BALL, THICK_CLUB
 .end
 	assert .end - UtilityPoolLate > 1, "an empty item pool"
 

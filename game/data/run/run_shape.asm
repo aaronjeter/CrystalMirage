@@ -45,7 +45,7 @@ ENDM
 ItemThemeWeights::
 	table_width NUM_ITEM_THEMES
 	;         rec evo pow utl mov chm abl trk
-	item_band  25, 10,  5, 10, 15, 16, 16,  3 ; BAND_EARLY
-	item_band  20, 10, 15,  8, 12, 16, 16,  3 ; BAND_MID
-	item_band  20,  5, 18,  6, 12, 16, 18,  5 ; BAND_LATE
+	item_band  14, 10,  9, 13, 16, 16, 16,  6 ; BAND_EARLY
+	item_band  11, 10, 16, 11, 13, 16, 17,  6 ; BAND_MID
+	item_band  11,  5, 19, 10, 13, 17, 19,  6 ; BAND_LATE
 	assert_table_length NUM_ITEM_BANDS

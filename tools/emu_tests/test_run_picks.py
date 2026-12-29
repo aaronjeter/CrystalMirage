@@ -29,7 +29,7 @@ ROM, SYM, STATE = sys.argv[1:4]
 NODE_TRAINER, NODE_ITEM, NODE_EVENT, NODE_PICK = 2, 3, 4, 9
 THEME_RECOVERY, THEME_EVOLUTION, THEME_POWER, THEME_UTILITY, THEME_MOVES, THEME_TRICKSTER = 0, 1, 2, 3, 4, 7
 POOL_OF_THEME = {THEME_RECOVERY: 0, THEME_POWER: 1, THEME_UTILITY: 2}
-POOL_EVOLUTION, POOL_TRICKSTER = 3, 4
+POOL_EVOLUTION, POOL_TRICKSTER, POOL_RECOVERY_PP, POOL_RECOVERY_PREMIUM = 3, 4, 5, 6
 
 
 def starters(g):
@@ -48,6 +48,16 @@ def pool_items(g, pool, band):
     p = rom_word(g, 'MirageItemPools', (pool * 3 + band) * 2)
     n = RAW[b * 0x4000 + p - 0x4000]
     return {word_at(g, b, p + 1 + 2 * i) for i in range(n)}
+
+
+def bundles(g, band):
+    """The band's MirageBundles list: item index -> count."""
+    b = g.sym['MirageBundles'][0]
+    p, out = rom_word(g, 'MirageBundles', band * 2), {}
+    while word_at(g, b, p):
+        out[word_at(g, b, p)] = RAW[b * 0x4000 + p + 2 - 0x4000]
+        p += 3
+    return out
 
 
 def boosters(g):
@@ -164,13 +174,38 @@ def main():
     g.save(menu)
     # item nodes
     band = stops.stage_row(g, 1)[8]
-    for theme, name in ((THEME_RECOVERY, 'Recovery'), (THEME_POWER, 'Power'), (THEME_UTILITY, 'Utility')):
+    all_boost = set(boosters(g).values())
+    g.load(menu)
+    item_node(g, THEME_RECOVERY)
+    offer = indexes(g, 'item')
+    counts = list(g.rd('wPickBonus', 3))
+    bun = bundles(g, band)
+    check('a Recovery node offers an HP item, a PP or status item and a premium one, in their bundles',
+          len(offer) == 3 and offer[0] in pool_items(g, 0, band) and offer[1] in pool_items(g, POOL_RECOVERY_PP, band)
+          and offer[2] in pool_items(g, POOL_RECOVERY_PREMIUM, band)
+          and counts == [bun.get(i, 0) for i in offer] and any(c > 1 for c in counts), (offer, counts, bun))
+    two = next(i for i, c in enumerate(counts) if c > 1)
+    for _ in range(two):
+        g.press('R', hold=2, after=30)
+    g.frames(20)
+    row = list(g.rd(f'wTilemap+{8 * 20}', 20))  # the name's row; $f1 is the times sign, $f6 the 0
+    check('a bundle shows its count after the name',
+          0xf1 in row and row[row.index(0xf1) + 1] == 0xf6 + counts[two], row)
+    before = pack_count(g)
+    choose(g)
+    loop.to_menu(g, limit=40)
+    g.frames(60)
+    check('the bundle chosen is in the Pack, all of it; back at the node menu, the next column',
+          pack_count(g) == before + counts[two] and loop.where(g) == stops.NODE_MAP and loop.at_menu(g)
+          and loop.choices(g)[0] == loop.expected_choices(g), (offer[two], counts[two], pack_count(g) - before))
+    for theme, name in ((THEME_POWER, 'Power'), (THEME_UTILITY, 'Utility')):
         g.load(menu)
         item_node(g, theme)
         offer = indexes(g, 'item')
-        ok_pool = pool_items(g, POOL_OF_THEME[theme], band)
-        check(f'a {name} node offers 3 different items from its pool',
-              len(offer) == 3 and len(set(offer)) == 3 and set(offer) <= ok_pool, offer)
+        ok_pool = pool_items(g, POOL_OF_THEME[theme], band) | all_boost
+        check(f'a {name} node offers 3 different items from its pool (one type booster at most)',
+              len(offer) == 3 and len(set(offer)) == 3 and set(offer) <= ok_pool
+              and len(set(offer) & all_boost) <= 1, offer)
         before = pack_count(g)
         choose(g, 2)
         loop.to_menu(g, limit=40)
@@ -298,10 +333,10 @@ def main():
     offer = indexes(g, 'item')
     btype = g.rd('wRunBossTypes', 8)[0]
     boost = boosters(g).get(btype)
-    rec, util = pool_items(g, 0, band), pool_items(g, 2, band)
-    check('a won trainer stop offers Recovery, the boss type\'s booster, Utility',
-          len(offer) == 3 and offer[0] in rec and offer[2] in util
-          and (offer[1] == boost if boost else offer[1] in util), (offer, btype, boost))
+    rec, util = pool_items(g, 0, band), pool_items(g, 2, band) | all_boost
+    check('a won trainer stop offers Recovery (one, no bundle), the boss type\'s booster, Utility',
+          len(offer) == 3 and offer[0] in rec and offer[2] in util and not any(g.rd('wPickBonus', 3))
+          and (offer[1] == boost and offer[2] not in all_boost if boost else offer[1] in util), (offer, btype, boost))
     check('the trainer stop\'s item chosen is in the Pack', offer and has_item(g, offer[0]), offer[:1])
 
     session2(g, menu, band)
@@ -361,7 +396,7 @@ def evo_usable(g, item_idx):
 
 def session2(g, menu, band):
     evo_pool = pool_items(g, POOL_EVOLUTION, band)
-    util = pool_items(g, 2, band)
+    util = pool_items(g, 2, band) | set(boosters(g).values())
     everstone = pool_list(g, POOL_EVOLUTION, 0)[-1]  # the Early list ends with the Everstone
     eevee, charmander = species_index('EEVEE'), species_index('CHARMANDER')
 
@@ -468,7 +503,20 @@ def session2(g, menu, band):
     # the boxes
     g.load(menu)
     at_stop(g, NODE_EVENT, 0)
-    nxt = set().union(*(pool_items(g, p, min(band + 1, 2)) for p in range(3)))
+    # the booster slot: a party type's booster, once a pick
+    asm(g, '\txor a\n\tld [wStringBuffer1 + 17], a\n\tfarcall Mirage_PartyBooster\n\tld a, l\n\tld [wStringBuffer5], a\n'
+           '\tld a, h\n\tld [wStringBuffer5 + 1], a\n\tld a, 0\n\trla\n\tld [wStringBuffer5 + 2], a\n'
+           '\tfarcall Mirage_PartyBooster\n\tld a, 0\n\trla\n\tld [wStringBuffer5 + 3], a\n'
+           '\tld a, [wPartySpecies]\n\tld [wCurSpecies], a\n\tcall GetBaseData\n\tld a, [wBaseType1]\n'
+           '\tld [wStringBuffer5 + 4], a\n\tld a, [wBaseType2]\n\tld [wStringBuffer5 + 5], a\n',
+        farcalls=('Mirage_PartyBooster',), calls=('GetBaseData',),
+        labels=('wStringBuffer1', 'wStringBuffer5', 'wPartySpecies', 'wCurSpecies', 'wBaseType1', 'wBaseType2'))
+    d = g.rd('wStringBuffer5', 6)
+    own = {boosters(g)[t] for t in d[4:6] if t in boosters(g)}
+    check('the booster slot gives the booster of a type the party Pokemon has (none for Normal), once a pick',
+          (d[2] == 1 and (d[0] | d[1] << 8) in own or d[2] == 0 and len(own) < 2) and d[3] == 0,
+          (list(d), own))
+    nxt = set().union(*(pool_items(g, p, min(band + 1, 2)) for p in range(3))) | set(boosters(g).values())
     asm(g, '\tld c, 0\n\tfarcall MirageOpenBox\n', farcalls=('MirageOpenBox',))
     got = g.rd('wPickCount')
     idx = rd_drawn(g)

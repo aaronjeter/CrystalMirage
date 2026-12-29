@@ -960,6 +960,10 @@ INCLUDE "engine/events/mirage_map.asm"
 INCLUDE "engine/events/mirage_stops.asm"
 INCLUDE "engine/events/mirage_fallen.asm"
 INCLUDE "engine/events/mirage_events.asm"
+
+
+SECTION "Mirage Picks", ROMX
+
 INCLUDE "engine/events/mirage_picks.asm"
 
 

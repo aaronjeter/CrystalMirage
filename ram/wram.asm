@@ -1015,7 +1015,7 @@ wPickCount:: db ; the options
 wPickCursor:: db ; the highlighted option
 wPickIDs:: ds MAX_PICK_OPTIONS ; species or item IDs
 wPickParams:: ds MAX_PICK_OPTIONS ; levels (Pokemon)
-wPickBonus:: ds MAX_PICK_OPTIONS ; PICK_MONS: what each comes with, named in its text box (0: nothing): an ability, or a charm
+wPickBonus:: ds MAX_PICK_OPTIONS ; PICK_MONS: what each comes with, named in its text box (0: nothing): an ability, or a charm. PICK_ITEMS: how many of the item, shown after its name if more than one
 wPickBonusCharms:: db ; a bit per option: its wPickBonus is a charm
 ; PICK_SHOP (engine/events/mon_shop.asm)
 wPickShopCurrency:: db ; MONSHOP_MONEY, MONSHOP_COINS or MONSHOP_BP
