@@ -1,25 +1,27 @@
-"""Crystal Mirage's node map (M3, roguelike-m3.md; engine/events/mirage_map.asm).
+"""Crystal Mirage's node map (roguelike-m3.md, roguelike-fights.md; engine/events/mirage_map.asm).
 
 Checks that:
-  - the screen draws every stage as its data says, for SEEDS seeds x 9 stages: each node's
-    icon at its place, each route between two columns of stops across or to the next lane
-    (read back from the tiles alone, so no route can be mistaken for another), the routes
-    to the boss, and nothing else on the map;
+  - the screen draws every stage as its data says, for SEEDS seeds x 9 stages, with the
+    stage's start at the bottom, on arrival and after looking up to the last row: each node
+    in view at its place, each route between two rows of stops straight up or to the next
+    slot (read back from the tiles alone, so no route can be mistaken for another), the
+    routes to the boss, an arrow where rows are out of view, and nothing else on the map;
   - the palettes: the nodes the player can take, the cursor, the dimmed rest, the boss;
     after a node is taken, the trail and the routes from where the player is;
-  - the cursor: Up and Down go over the nodes the player can take, Left and Right look at
-    the other columns (then Up and Down over the column), B goes back; A takes only a node
-    the player can take;
-  - the info box: a node's name, the party's level now and after it; the boss's name, type and
-    its team's level (the level MirageLoadBoss then gives it);
+  - the cursor: Left and Right go over the nodes the player can take, Up and Down look at
+    the other rows (then Left and Right over the row, the view following), B goes back; A
+    takes only a node the player can take;
+  - the info box: a node's name, the party's level now and after it, a line about it; the
+    boss's name, its team's level (the level MirageLoadBoss then gives it) and its type;
   - SELECT: nothing without a Skip Ticket or on the boss; with one it asks, B keeps the
-    ticket, A skips the node (the ticket used, the next column, the party's level raised);
+    ticket, A skips the node (the ticket used, the next row, the party's level raised);
   - START's menu: Map closes it; the party, the Pack and the charms open and come back (to
     the menu, then the map); Run info; Give up asks first; the map comes up with the menu open.
 
 usage: test_run_map.py ROM SYM STATE [SEEDS]   (STATE: an overworld state, as boot.py makes)
 """
 import random
+import re
 import sys
 
 from harness import H
@@ -30,21 +32,27 @@ from test_run_stops import check, take
 ROM, SYM, STATE = sys.argv[1:4]
 SEEDS = int(sys.argv[4]) if len(sys.argv) > 4 else 40
 
-# the tiles (mirage_map.asm)
-LINE_TILE, LANE_TILE = 0x40, 0x50
-LINE_W, LINE_E, LINE_N = 1, 2, 4
-LANE_ACROSS, LANE_UP, LANE_DOWN = 1, 2, 4
-DOWN_1, UP_3 = 0x56, 0x57
-MID_A_TILE, MID_B_TILE = 0x58, 0x5c  # + the routes through: MID_DOWN, MID_UP
-MID_DOWN, MID_UP = 1, 2
-BLANK = 0x7f
+# the tiles (mirage_map.asm): groups of 8, a group's first tile + the lines the tile holds
+ROUTE_A, ROUTE_B, ROUTE_M, BOSS_L, BOSS_R = 0x40, 0x48, 0x50, 0x58, 0x60
+STRAIGHT, EAST, WEST = 1, 2, 4
+RUN_EAST, RUN_WEST = 1, 2
+BOSS_UP, BOSS_DOWN, BOSS_LINE = 1, 2, 4
+BLANK, ARROW_UP, ARROW_DOWN = 0x7f, 0xd8, 0xee
+COLUMNS, ROWS_SHOWN, MAP_TOP, MAP_END = 7, 4, 1, 14  # the map's rows on the screen: MAP_TOP to MAP_END - 1
 PAL_TEXT, PAL_OPEN, PAL_DIM, PAL_TRAIL, PAL_CURSOR, PAL_BOSS = 7, 1, 2, 3, 4, 5
 ICON_HIDDEN, ICON_CENTER, ICON_WILD_BOSS, ICON_BOSS, ICON_CHAMPION, ICON_PICK = 10, 11, 12, 13, 14, 15
 NODE_WILD, NODE_TRAINER, NODE_ITEM, NODE_EVENT, NODE_CENTER, NODE_WILD_BOSS, NODE_BOSS, NODE_PACT, NODE_PICK = range(1, 10)
 
 
-def row_of(slot):
-    return 1 + 3 * slot
+def view_of(g):
+    """The row of the map (a column of wStageNodes) shown lowest."""
+    return g.rd(f'wStringBuffer5+{7 + COLUMNS}')
+
+
+def place(i, view):
+    """Where node i's icon starts (y, x), or None if its row is out of view."""
+    up = i // 4 - view
+    return (MAP_END - 2 - 3 * up, 1 + 5 * (i % 4)) if 0 <= up < ROWS_SHOWN else None
 
 
 def tilemap(g):
@@ -62,72 +70,90 @@ def icon_of(byte, stage):
     kind, param = byte >> 4, byte & 15
     if kind == NODE_ITEM:
         return 2 + param
+    if kind == NODE_TRAINER and param:
+        return 42  # the pair's icon, among the route tiles
     return {NODE_WILD: 0, NODE_TRAINER: 1, NODE_EVENT: ICON_HIDDEN, NODE_CENTER: ICON_CENTER,
             NODE_WILD_BOSS: ICON_WILD_BOSS, NODE_BOSS: ICON_CHAMPION if stage == 9 else ICON_BOSS,
             NODE_PACT: ICON_HIDDEN, NODE_PICK: ICON_PICK}[kind]
 
 
 def edge_list(nodes, edges):
-    return {(i, (i // 4 + 1) * 4 + t) for i in range(16) if nodes[i] for t in range(4) if edges[i] >> t & 1}
+    return {(i, (i // 4 + 1) * 4 + t) for i in range((COLUMNS - 1) * 4) if nodes[i] for t in range(4) if edges[i] >> t & 1}
 
 
-def expected_map(nodes, edges, stage):
-    """Rows 1-11 of the tilemap, from the stage's data."""
+def expected_map(nodes, edges, stage, view):
+    """The map's rows of the tilemap, from the stage's data and the view."""
     m = [[BLANK] * 20 for _ in range(18)]
 
     def lines(y, x, base, bits):
         m[y][x] = (base if m[y][x] == BLANK else m[y][x]) | bits
     for i, byte in enumerate(nodes):
-        if byte:
-            y, x, t = row_of(i % 4), i // 4 * 4 + 1, icon_of(byte, stage) * 2
+        if byte and place(i, view):
+            (y, x), t = place(i, view), icon_of(byte, stage) * 2
             m[y][x], m[y][x + 1], m[y + 1][x], m[y + 1][x + 1] = t, t + 1, t + 32, t + 33
     for a, b in sorted(edge_list(nodes, edges)):
-        c, s, t = a // 4, a % 4, b % 4
-        x, ys, yt = c * 4 + 3, row_of(s), row_of(t)
-        if c == 3:  # to the boss: a shared line
-            lines(yt, x, LINE_TILE, LINE_E)
-            lines(yt, x + 1, LINE_TILE, LINE_W | LINE_E)
-            lines(ys, x, LINE_TILE, LINE_W)
-            for y in range(min(ys, yt) + 1, max(ys, yt) + 1):
-                lines(y, x, LINE_TILE, LINE_N)
+        if not place(a, view):
+            continue
+        y, x = place(a, view)
+        y -= 1  # the row of routes over the node
+        s, t = a % 4, b % 4
+        if a // 4 == COLUMNS - 2:  # to the boss: a shared line
+            if s == t:
+                lines(y, x, BOSS_L, BOSS_UP | BOSS_DOWN)
+                lines(y, x + 1, BOSS_R, BOSS_UP | BOSS_DOWN)
+                continue
+            step = 1 if t > s else -1
+            near, far = (x + 1, x) if step > 0 else (x, x + 1)  # the node's tile on the boss's side, the other
+            lines(y, far, BOSS_L if step > 0 else BOSS_R, BOSS_DOWN)
+            lines(y, near, BOSS_R if step > 0 else BOSS_L, BOSS_DOWN | BOSS_LINE)
+            bx = 1 + 5 * t
+            bnear, bfar = (bx, bx + 1) if step > 0 else (bx + 1, bx)
+            for xx in range(near + step, bnear, step):
+                role = (xx - 1) % 5
+                lines(y, xx, BOSS_L if role == 0 else BOSS_R if role == 1 else ROUTE_M,
+                      BOSS_LINE if role < 2 else RUN_EAST)
+            lines(y, bnear, BOSS_L if step > 0 else BOSS_R, BOSS_UP | BOSS_LINE)
+            lines(y, bfar, BOSS_R if step > 0 else BOSS_L, BOSS_UP)
         elif s == t:
-            lines(ys, x, LANE_TILE, LANE_ACROSS)
-            lines(ys, x + 1, LANE_TILE, LANE_ACROSS)
+            lines(y, x, ROUTE_B, STRAIGHT)
+            lines(y, x + 1, ROUTE_A, STRAIGHT)
         elif t == s + 1:
-            m[ys + 1][x] = DOWN_1
-            lines(ys + 2, x, MID_A_TILE, MID_DOWN)
-            lines(ys + 2, x + 1, MID_B_TILE, MID_DOWN)
-            lines(yt, x + 1, LANE_TILE, LANE_DOWN)
+            lines(y, x + 1, ROUTE_A, EAST)
+            for xx in range(x + 2, x + 5):
+                lines(y, xx, ROUTE_M, RUN_EAST)
+            lines(y, x + 5, ROUTE_B, EAST)
         else:
             assert t == s - 1, (a, b)
-            lines(ys, x, LANE_TILE, LANE_UP)
-            lines(ys - 1, x, MID_A_TILE, MID_UP)
-            lines(ys - 1, x + 1, MID_B_TILE, MID_UP)
-            m[ys - 2][x + 1] = UP_3
-    return m[1:12]
+            lines(y, x, ROUTE_B, WEST)
+            for xx in range(x - 3, x):
+                lines(y, xx, ROUTE_M, RUN_WEST)
+            lines(y, x - 4, ROUTE_A, WEST)
+    if view:
+        m[MAP_END - 1][19] = ARROW_DOWN
+    if view < COLUMNS - ROWS_SHOWN:
+        m[MAP_TOP][19] = ARROW_UP
+    return m[MAP_TOP:MAP_END]
 
 
-def read_routes(m):
-    """The routes between columns of stops, read from the tiles alone (m: the whole tilemap)."""
+def read_routes(m, view):
+    """The routes between the rows of stops in view, read from the tiles alone (m: the whole
+    tilemap)."""
     out = set()
 
-    def lane(y, x):
-        return m[y][x] - LANE_TILE if LANE_TILE <= m[y][x] < LANE_TILE + 6 else 0
-
-    def mid(y, x, base, bit):
-        return base < m[y][x] <= base + 3 and (m[y][x] - base) & bit
-    for c in range(3):
-        x = c * 4 + 3
+    def has(y, x, base, bit):
+        return 0 <= x < 20 and base <= m[y][x] < base + 8 and (m[y][x] - base) & bit
+    for c in range(view, min(view + ROWS_SHOWN, COLUMNS - 2)):
         for s in range(4):
-            y = row_of(s)
-            if lane(y, x) & LANE_ACROSS and lane(y, x + 1) & LANE_ACROSS:
+            y, x = place(c * 4 + s, view)
+            y -= 1
+            if has(y, x, ROUTE_B, STRAIGHT) and has(y, x + 1, ROUTE_A, STRAIGHT):
                 out.add((c * 4 + s, c * 4 + 4 + s))
-            if lane(y, x) & LANE_UP and mid(y - 1, x, MID_A_TILE, MID_UP) and mid(y - 1, x + 1, MID_B_TILE, MID_UP) \
-                    and m[y - 2][x + 1] == UP_3:
-                out.add((c * 4 + s, c * 4 + 4 + s - 1))
-            if s < 3 and m[y + 1][x] == DOWN_1 and mid(y + 2, x, MID_A_TILE, MID_DOWN) \
-                    and mid(y + 2, x + 1, MID_B_TILE, MID_DOWN) and lane(y + 3, x + 1) & LANE_DOWN:
+            if has(y, x + 1, ROUTE_A, EAST) and all(has(y, xx, ROUTE_M, RUN_EAST) for xx in range(x + 2, x + 5)) \
+                    and has(y, x + 5, ROUTE_B, EAST):
                 out.add((c * 4 + s, c * 4 + 4 + s + 1))
+            if has(y, x, ROUTE_B, WEST) and all(has(y, xx, ROUTE_M, RUN_WEST) for xx in range(x - 3, x)) \
+                    and has(y, x - 4, ROUTE_A, WEST):
+                out.add((c * 4 + s, c * 4 + 4 + s - 1))
     return out
 
 
@@ -136,19 +162,30 @@ def cursor(g):
 
 
 def info(g):
-    return [''.join(r).strip() for r in g.screen_text().split('\n')[13:17]]
+    return [''.join(r).strip() for r in g.screen_text().split('\n')[15:17]]
+
+
+def levels(g):
+    """The numbers after "Lv" at the end of the info box's first line."""
+    m = re.search(r'Lv(\d+)(?:\D(\d+))?$', info(g)[0])
+    return [int(x) for x in m.groups() if x] if m else []
 
 
 def node_pal(g, i):
+    """The palettes of node i's icon (None: its row is out of view)."""
     a = attrmap(g)
-    y, x = row_of(i % 4), i // 4 * 4 + 1
+    if not place(i, view_of(g)):
+        return None
+    y, x = place(i, view_of(g))
     return {a[y][x], a[y][x + 1], a[y + 1][x], a[y + 1][x + 1]}
 
 
 def route_pals(g):
-    """Per pair of columns, the palettes of the route tiles between them."""
-    a, m = attrmap(g), tilemap(g)
-    return [{a[y][x] for y in range(1, 12) for x in (c * 4 + 3, c * 4 + 4) if m[y][x] != BLANK} for c in range(4)]
+    """Per row of the map in view (its column of wStageNodes), the palettes of the route tiles
+    over it."""
+    a, m, v = attrmap(g), tilemap(g), view_of(g)
+    ys = {c: place(c * 4, v)[0] - 1 for c in range(v, min(v + ROWS_SHOWN, COLUMNS - 1))}
+    return {c: {a[y][x] for x in range(19) if m[y][x] != BLANK} for c, y in ys.items()}
 
 
 def reopen(g):
@@ -162,7 +199,7 @@ def reopen(g):
 
 
 def stage_data(g):
-    return list(g.rd('wStageNodes', 20)), list(g.rd('wStageEdges', 20))
+    return list(g.rd('wStageNodes', COLUMNS * 4)), list(g.rd('wStageEdges', COLUMNS * 4))
 
 
 def main():
@@ -177,7 +214,7 @@ def main():
     # ---- the drawing, over many stages
     g.wr('wPartyMon1Level', 100)  # (no level-ups between the stages)
     rnd = random.Random(11)
-    bad_map, bad_routes, bad_head, shapes = [], [], [], set()
+    bad_map, bad_routes, bad_head, bad_view, shapes, views = [], [], [], [], set(), set()
     themes = ('Forest', 'Meadow', 'Coast', 'Cave', 'Volcano', 'Snowfield', 'Ruins', 'Peak')
     for k in range(SEEDS):
         seed = [rnd.randrange(256) for _ in range(4)]
@@ -188,19 +225,31 @@ def main():
             g.wr('wRunStageDone', [0, 0])
             reopen(g)
             nodes, edges = stage_data(g)
-            m = tilemap(g)
-            if m[1:12] != expected_map(nodes, edges, stage) and len(bad_map) < 3:
-                bad_map.append((seed, stage))
-            want = {(a, b) for a, b in edge_list(nodes, edges) if a < 12}
-            if read_routes(m) != want and len(bad_routes) < 3:
-                bad_routes.append((seed, stage, sorted(read_routes(m) ^ want)))
+            seen = set()
+            for look in (False, True):
+                if look:  # up to the last row
+                    for _ in range(COLUMNS):
+                        g.press('U', after=12)
+                    g.frames(20)
+                m, v = tilemap(g), view_of(g)
+                if not place(cursor(g), v) and len(bad_view) < 3:
+                    bad_view.append((seed, stage, cursor(g), v))
+                if m[MAP_TOP:MAP_END] != expected_map(nodes, edges, stage, v) and len(bad_map) < 3:
+                    bad_map.append((seed, stage, v))
+                seen |= read_routes(m, v)
+            views.add(v)
+            want = {(a, b) for a, b in edge_list(nodes, edges) if a < (COLUMNS - 2) * 4}
+            if seen != want and len(bad_routes) < 3:
+                bad_routes.append((seed, stage, sorted(seen ^ want)))
             head = ''.join(g.screen_text().split('\n')[0]).split()
             ok = head == ['Champion'] if stage == 9 else head[:2] == ['Stage', str(stage)] and head[2] in themes
             if not ok and len(bad_head) < 3:
                 bad_head.append((seed, stage, head))
-            shapes.add((sum(1 for n in nodes[:16] if n), any(nodes[c * 4 + 3] for c in range(4)), stage == 9))
+            shapes.add((sum(1 for n in nodes[:(COLUMNS - 1) * 4] if n), any(nodes[c * 4 + 3] for c in range(COLUMNS - 1)), stage == 9))
     check(f'{SEEDS * 9} stages are drawn as their data says (icons, routes, nothing else)', not bad_map, bad_map)
     check('the routes between stops can be read back from the tiles alone', not bad_routes, bad_routes)
+    check('the view follows the cursor up to the last row (the boss in view)',
+          not bad_view and views == {COLUMNS - ROWS_SHOWN}, (bad_view, views))
     check('the header names the stage and its theme ("Champion" for the last)', not bad_head, bad_head)
     check('the stages drawn include side nodes, 2-lane columns and the Champion\'s',
           any(s[1] for s in shapes) and any(s[2] for s in shapes) and len({s[0] for s in shapes}) > 4, len(shapes))
@@ -209,56 +258,59 @@ def main():
     g.load(menu)
     nodes, edges = stage_data(g)
     idx, kinds = loop.choices(g)
-    others = [i for i in range(20) if nodes[i] and i not in idx and nodes[i] >> 4 != NODE_BOSS]
-    boss = next(i for i in range(20) if nodes[i] >> 4 == NODE_BOSS)
+    others = [i for i in range(COLUMNS * 4) if nodes[i] and i not in idx and nodes[i] >> 4 != NODE_BOSS]
+    boss = next(i for i in range(COLUMNS * 4) if nodes[i] >> 4 == NODE_BOSS)
     check('the cursor starts on the first node the player can take', cursor(g) == idx[0], (cursor(g), idx))
-    check('palettes: the cursor, the nodes to take, the dimmed rest, the boss',
+    check('palettes: the cursor, the nodes to take, the dimmed rest (the boss is out of view)',
           node_pal(g, idx[0]) == {PAL_CURSOR} and all(node_pal(g, i) == {PAL_OPEN} for i in idx[1:])
-          and all(node_pal(g, i) == {PAL_DIM} for i in others) and node_pal(g, boss) == {PAL_BOSS},
-          [(i, node_pal(g, i)) for i in range(20) if nodes[i]])
+          and all(node_pal(g, i) in ({PAL_DIM}, None) for i in others) and node_pal(g, boss) is None,
+          [(i, node_pal(g, i)) for i in range(COLUMNS * 4) if nodes[i]])
     seen = []
     for _ in range(len(idx) + 1):
-        g.press('D', after=30)
+        g.press('R', after=30)
         seen.append(cursor(g))
-    check('Down goes over the nodes to take and back to the first', seen == idx[1:] + idx[:1] + idx[1:2],
+    check('Right goes over the nodes to take and back to the first', seen == idx[1:] + idx[:1] + idx[1:2],
           (seen, idx))
-    g.press('U', after=30)
-    check('Up goes back', cursor(g) == idx[0], cursor(g))
-    g.press('U', after=30)
-    check('Up from the first goes to the last', cursor(g) == idx[-1], (cursor(g), idx))
+    g.press('L', after=30)
+    check('Left goes back', cursor(g) == idx[0], cursor(g))
+    g.press('L', after=30)
+    check('Left from the first goes to the last', cursor(g) == idx[-1], (cursor(g), idx))
     g.press('B', after=30)
     lv = g.rd('wPartyMon1Level')
     t = info(g)
-    check('the info box: the node\'s name, the party\'s level now and after it',
-          t[0] == 'Pok mon' and t[1] == 'Pick 1 of 3 to' and t[3] == f'Party: Lv{lv} to {lv + 1}', t)  # (stage 1's first column)
-    g.press('R', after=30)
+    check('the info box: the node\'s name, the party\'s level now and after it, a line about it',
+          t[0].startswith('Pok mon ') and levels(g) == [lv, lv + 1] and t[1] == '1 of 3 joins you.', t)  # (stage 1's first row)
+    g.press('U', after=30)
     col1 = cursor(g)
     g.press('A', after=60)
-    check('Right looks at the next column; A does nothing on a node that can\'t be taken yet',
+    check('Up looks at the next row; A does nothing on a node that can\'t be taken yet',
           col1 // 4 == 1 and nodes[col1] and loop.at_menu(g) and g.rd('wRunNode') == 0 and cursor(g) == col1,
           (col1, g.rd('wRunNode')))
     column = [i for i in range(4, 8) if nodes[i]]
     seen = [cursor(g)]
     for _ in range(4):
-        g.press('D', after=30)
-        seen.append(cursor(g))
-    check('looking around, Down goes over the column and stops at its last node',
-          seen[-1] == column[-1] and all(i in column for i in seen), (seen, column))
-    for _ in range(5):
         g.press('R', after=30)
+        seen.append(cursor(g))
+    check('looking around, Right goes over the row and stops at its last node',
+          seen[-1] == column[-1] and all(i in column for i in seen), (seen, column))
+    for _ in range(COLUMNS):
+        g.press('U', after=30)
     t = info(g)
     # (a boss Pokémon is two levels above the party, a trainer's team one)
     raid = g.rd('wRunStage') in loop.STAGE_RAIDS
-    lv_boss = loop.node_level_past(g, 3) + (2 if raid else 1)
-    check('Right ends on the boss: its name, its type and its level (a trainer: its team\'s)',
-          cursor(g) == boss and t[0] == 'Boss' and t[1].strip() and t[2].endswith(' type')
-          and t[3] == (f'Its level: Lv{lv_boss}' if raid else f'Its team: Lv{lv_boss}'),
-          (cursor(g), t))
+    lv_boss = loop.node_level_past(g, COLUMNS - 2) + (2 if raid else 1)
+    check('Up ends on the boss, in view: its name, its level (a trainer: its team\'s) and its type',
+          cursor(g) == boss and place(boss, view_of(g)) and len(t[0].split()) >= 2 and levels(g) == [lv_boss]
+          and t[1].endswith(' type'), (cursor(g), view_of(g), t))
     g.press('SEL', after=60)
     check('SELECT does nothing on the boss', loop.at_menu(g) and 'Skip' not in ' '.join(info(g)))
-    g.press('L', after=30)
+    g.press('D', after=30)
+    check('Down from the boss: the view stays, the boss in its own palette',
+          cursor(g) // 4 == COLUMNS - 2 and view_of(g) == COLUMNS - ROWS_SHOWN and node_pal(g, boss) == {PAL_BOSS},
+          (cursor(g), view_of(g), node_pal(g, boss)))
     g.press('B', after=30)
-    check('B goes back to the first node to take', cursor(g) == idx[0], cursor(g))
+    check('B goes back to the first node to take, the view to the start', cursor(g) == idx[0] and view_of(g) == 0,
+          (cursor(g), view_of(g)))
 
     # ---- taking a node: the trail
     g.press('A', after=200)
@@ -276,8 +328,8 @@ def main():
           and all(node_pal(g, i) == {PAL_OPEN} for i in idx2[1:])
           and all(node_pal(g, i) == {PAL_DIM} for i in idx[1:]), (idx, idx2, node_pal(g, idx[0])))
     check('the routes from where the player is are in the open palette, the others dimmed',
-          PAL_OPEN in gaps[0] and all(p == {PAL_DIM} for p in gaps[1:]), gaps)
-    check('the party\'s level in the info box follows', info(g)[3].startswith(f'Party: Lv{lv + 1} to '), info(g))
+          PAL_OPEN in gaps[0] and all(p == {PAL_DIM} for c, p in gaps.items() if c), gaps)
+    check('the party\'s level in the info box follows', levels(g)[:1] == [lv + 1], info(g))
     after = 'map_after.state'
     g.save(after)
 
@@ -291,10 +343,14 @@ def main():
         loop.leave_stop(g)
     loop.to_menu(g)
     g.frames(30)
+    arrived = view_of(g)
+    g.press('D', after=30)
+    g.press('D', after=30)  # look back down to the first row
     gaps = route_pals(g)
-    check('the route between two nodes taken is in the trail\'s palette; the open ones are the next',
-          PAL_TRAIL in gaps[0] and PAL_OPEN not in gaps[0] and PAL_OPEN in gaps[1]
-          and node_pal(g, idx2[0]) == {PAL_TRAIL}, gaps)
+    check('the view starts at the row the player is at; looking back down, the route between two nodes taken '
+          'is in the trail\'s palette and the open ones are the next',
+          arrived == 1 and view_of(g) == 0 and PAL_TRAIL in gaps[0] and PAL_OPEN not in gaps[0]
+          and PAL_OPEN in gaps[1] and node_pal(g, idx2[0]) == {PAL_TRAIL}, (arrived, view_of(g), gaps))
 
     # ---- SELECT and the Skip Ticket
     g.load(after)
@@ -305,7 +361,7 @@ def main():
     asked = 'Skip Ticket' in ' '.join(info(g))
     g.press('B', after=60)
     check('SELECT with one asks; B keeps it', asked and g.rd('wSkipTickets') == 1 and loop.at_menu(g)
-          and info(g)[3].startswith('Party'), info(g))
+          and len(levels(g)) == 2, info(g))
     node = g.rd('wRunNode')
     g.press('SEL', after=60)
     g.press('A', after=120)
@@ -350,7 +406,8 @@ def main():
         idx3, _ = loop.choices(g)
         check(f'{name} opens from the menu and comes back to the map',
               opened and loop.at_menu(g) and cursor(g) == idx3[0] == idx2[0]
-              and tilemap(g)[1:12] == expected_map(*stage_data(g), g.rd('wRunStage')), (opened, cursor(g), idx3))
+              and tilemap(g)[MAP_TOP:MAP_END] == expected_map(*stage_data(g), g.rd('wRunStage'), view_of(g)),
+              (opened, cursor(g), idx3))
     # a charm given from the map
     loop.drop_start_charm(g)
     g.wr('wCharmsOwned', [1] + [0] * 15)

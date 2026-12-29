@@ -86,7 +86,7 @@ ScaledTrainerEvolutions:
 	scaled_evo WEEZING, 42, GWEEZING
 	scaled_evo RHYHORN, 32, RHYDON
 	scaled_evo RHYDON, 44, RHYPERIOR
-	scaled_evo CHANSEY, 40, BLISSEY ; happiness TR_ANYTIME
+	scaled_evo CHANSEY, 40, BLISSEY
 	scaled_evo TANGELA, 40, TANGROWTH
 	scaled_evo HORSEA, 25, SEADRA
 	scaled_evo SEADRA, 36, KINGDRA ; item DRAGON_SCALE
@@ -125,7 +125,7 @@ ScaledTrainerEvolutions:
 	scaled_evo PICHU, 15, PIKACHU ; happiness TR_ANYTIME
 	scaled_evo CLEFFA, 15, CLEFAIRY ; happiness TR_ANYTIME
 	scaled_evo IGGLYBUFF, 15, JIGGLYPUFF ; happiness TR_ANYTIME
-	scaled_evo TOGEPI, 15, TOGETIC ; happiness TR_ANYTIME
+	scaled_evo TOGEPI, 15, TOGETIC
 	scaled_evo TOGETIC, 36, TOGEKISS ; item DAWN_STONE
 	scaled_evo NATU, 28, XATU
 	scaled_evo MAREEP, 20, FLAAFFY

@@ -129,10 +129,12 @@ def stage_bosses(g):
 
 
 def self_ko_moves():
-    """The moves that knock their user out (a lone Pokémon would lose the battle by them)."""
+    """The moves that knock their user out (a lone Pokémon would lose the battle by them), and
+    those that lock it in (no menu, where the tests look at the battle)."""
     if not SELF_KO:
         SELF_KO.update(const_index('constants/move_constants.asm', m)
-                       for m in ('SELFDESTRUCT', 'EXPLOSION', 'MEMENTO', 'DESTINY_BOND', 'PERISH_SONG'))
+                       for m in ('SELFDESTRUCT', 'EXPLOSION', 'MEMENTO', 'DESTINY_BOND', 'PERISH_SONG',
+                                 'ROLLOUT', 'ICE_BALL', 'OUTRAGE', 'THRASH', 'PETAL_DANCE', 'UPROAR'))
     return SELF_KO
 
 

@@ -3453,11 +3453,11 @@ wStageBossType:: db ; the boss type of the stage built (MirageEndlessRoll)
 wEndlessTypes:: ds NUM_BOSS_STAGES ; MirageEndlessRoll's scratch: the boss types of the stages before the one it draws
 ; the current stage's map (engine/events/mirage_gen.asm)
 wStageNumber:: db ; the stage it's for
-wStageNodes:: ds 5 * 4 ; column * 4 + slot: a node type << 4 | param (0: none)
-wStageEdges:: ds 5 * 4 ; the same: a bit per slot of the next column it links to
+wStageNodes:: ds STAGE_COLUMNS * STAGE_SLOTS ; column * 4 + slot: a node type << 4 | param (0: none)
+wStageEdges:: ds STAGE_COLUMNS * STAGE_SLOTS ; the same: a bit per slot of the next column it links to
 ; the generator's scratch
-wGenFree:: ds 4 * 4
-wGenBad:: ds 4 * 4
+wGenFree:: ds (STAGE_COLUMNS - 1) * STAGE_SLOTS
+wGenBad:: ds (STAGE_COLUMNS - 1) * STAGE_SLOTS
 wGenWeights:: ds NUM_ITEM_THEMES
 wGenMask:: db
 wGenNextMask:: db

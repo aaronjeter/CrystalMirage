@@ -12,9 +12,10 @@ menu (the menu's first node is rewritten to the type under test), checking that:
     catch (a second ball is refused, and the stop has no more spawns);
   - an item node's stop shows its stand-in and no trainers or spawns; the stand-in
     gives an item pick (M5) and goes; Mew lets the player leave, back to the node menu;
-  - a trainer stop shows one trainer early, two from stage 3; the way out is shut until
-    they're beaten; the trainer is the theme's class, at the stage level, with 2-4
-    Pokemon by stage;
+  - a trainer stop shows one trainer, a pair node two, who fight together; the way out is
+    shut until they're beaten; the trainer is the theme's class, at the stage level, with 1
+    Pokemon in the run's first battle, 2 up to stage 4, 3 after that (one fewer each for a
+    pair); a pair's pick is a charm or an ability;
   - the Center heals and its door leads back;
   - losing a battle ends the run: back on the hub, the Trial Ball gone, saved;
   - each of the 16 stop maps has its theme's weather.
@@ -539,15 +540,15 @@ def main():
     cls = theme_trainers(g, theme)
     ot = g.rd('wOTPartyCount')
     lvs = [g.rd(f'wOTPartyMon{k + 1}Level') for k in range(ot)]
-    check('the trainer: one of the theme\'s classes, 2 Pokemon at the stage level, no items, a single battle',
-          (g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID')) in cls and ot == 2
-          and lvs == [lv] * 2 and ot_items(g) == [0, 0] and g.rd('wDoubleBattle') == 0,
+    check('the run\'s first trainer: one of the theme\'s classes, 1 Pokemon at the stage level, no item, a single battle',
+          (g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID')) in cls and ot == 1
+          and lvs == [lv] and ot_items(g) == [0] and g.rd('wDoubleBattle') == 0,
           (g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID'), cls, ot, lvs, ot_items(g)))
     fight(g, win=True)
     check('beating the trainer opens the way out',
           stop_state(g) & STOP_TRAINER_1_BEATEN and can_leave(g) == 1, stop_state(g))
 
-    # a trainer stop, stage 4: two trainers, 3 Pokemon each
+    # a pair node, stage 4: two trainers, 1 Pokemon each
     g.load(menu)
     g.wr('wRunStage', 4)
     loop.menu_entry(g, loop.MENU_GIVE_UP)  # No: the node map's scene runs again, building stage 4
@@ -556,8 +557,34 @@ def main():
     check('stage 4: the stage-up\'s moves and evolution lead back to the node menu',
           loop.to_menu(g) and loop.at_menu(g), g.screen_text().split())
     theme4 = theme_of_stage(g, 4)
+    stage4 = 'stops_stage4.state'
+    g.save(stage4)
     take(g, NODE_TRAINER)
-    check('a stage 4 trainer stop shows two trainers', shown(g, 1) and shown(g, 2), (shown(g, 1), shown(g, 2)))
+    check('a stage 4 trainer stop shows one trainer', shown(g, 1) and not shown(g, 2), (shown(g, 1), shown(g, 2)))
+    sizes = {}
+    node = (g.rd('wRunNode') & 7) * 4 + (g.rd('wRunNode') >> 3 & 3)
+    for stage in (1, 2, 4, 5, 9, 12):
+        for param in (0, 1, 2):
+            g.wr('wStageNumber', stage)
+            g.wr(f'wStageNodes+{node}', NODE_TRAINER << 4 | param)
+            asm(g, '\tfarcall Mirage_StopTeamSize\n\tld [wStringBuffer5], a\n', farcalls=('Mirage_StopTeamSize',),
+                labels=('wStringBuffer5',))
+            sizes[stage, param] = g.rd('wStringBuffer5')
+    check('team sizes: 1 in the first battle, 2 to stage 4, 3 from stage 5, one fewer each for a pair',
+          sizes == {(s, p): 1 if s == 1 else (2 if s < 5 else 3) - bool(p) for s, p in sizes}, sizes)
+    g.wr('wStageNumber', 1)
+    g.wr('wStageNodes', [NODE_WILD << 4, 0, 0, 0, NODE_TRAINER << 4, 0, 0, 0, NODE_TRAINER << 4])
+    got = []
+    for at in (1, 2):  # the node taken in columns 0 to at, all in slot 0
+        g.wr('wRunNode', 0x80 | at)
+        g.wr('wRunStageDone', [0, 0])
+        asm(g, '\tfarcall Mirage_StopTeamSize\n\tld [wStringBuffer5], a\n', farcalls=('Mirage_StopTeamSize',),
+            labels=('wStringBuffer5',))
+        got.append(g.rd('wStringBuffer5'))
+    check('stage 1: 1 Pokemon in the first trainer battle, 2 in the next', got == [1, 2], got)
+    g.load(stage4)
+    take(g, NODE_TRAINER, 1)
+    check('a pair node shows two trainers', shown(g, 1) and shown(g, 2), (shown(g, 1), shown(g, 2)))
     lv4 = stage_row(g, 4)[0]
     check('stage 4: the party and wBaseLevel at its level', g.rd('wPartyMon1Level') == lv4
           and g.rd('wBaseLevel') == lv4, (g.rd('wPartyMon1Level'), lv4))
@@ -568,8 +595,8 @@ def main():
         g.wr('wStopTrainer', t)
         asm(g, '\tfarcall MirageStopLoadTrainer\n', farcalls=('MirageStopLoadTrainer',))
         pairs.append((g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID')))
-    cls = theme_trainers(g, theme4, 1)
-    check('the two trainers: two different classes of the theme, the 3-Pokemon parties',
+    cls = theme_trainers(g, theme4)
+    check('the two trainers: two different classes of the theme',
           pairs[0] in cls and pairs[1] in cls and pairs[0] != pairs[1], (pairs, cls))
     g.load(duo)
     for stat in ('MaxHP', 'HP', 'Attack', 'SpclAtk', 'Speed'):  # a Pokemon that wins alone
@@ -589,15 +616,15 @@ def main():
     ot = g.rd('wOTPartyCount')
     sp = [g.rd(f'wOTPartyMon{k + 1}Species') for k in range(ot)]
     lvs = [g.rd(f'wOTPartyMon{k + 1}Level') for k in range(ot)]
-    check('the two fight as a pair: one double battle, 3 Pokemon each at the stage level, none twice',
-          'pair' in said and g.rd('wDoubleBattle') != 0 and ot == 6 and len(set(sp)) == 6 and lvs == [lv4] * 6
+    check('the two fight as a pair: one double battle, 1 Pokemon each at the stage level, two different ones',
+          'pair' in said and g.rd('wDoubleBattle') != 0 and ot == 2 and len(set(sp)) == 2 and lvs == [lv4] * 2
           and (g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID')) == pairs[1],
           (said[-60:], g.rd('wDoubleBattle'), ot, sp, lvs))
     for k in range(ot):  # before the leads come out: win_double beats each with one hit
         g.wr(f'wOTPartyMon{k + 1}HP', [0, 1])
     sitrus = item_index(g, ot_items(g)[-1]) if ot else None
     check('mid band: the pair\'s last Pokemon holds the first of the stop trainers\' items',
-          ot_items(g)[:-1] == [0] * 5 and sitrus == rom_word(g, 'MirageStopTrainerItems'), (ot_items(g), sitrus))
+          ot_items(g)[:-1] == [0] and sitrus == rom_word(g, 'MirageStopTrainerItems'), (ot_items(g), sitrus))
     if '--shots' in sys.argv:
         g.frames(400)
         g.shot('/tmp/duo_intro.png')
@@ -607,6 +634,12 @@ def main():
     check('beating the pair (with one Pokemon) beats both and opens the way out',
           not g.in_battle() and stop_state(g) & 3 == 3 and can_leave(g) == 1,
           (g.in_battle(), stop_state(g), ' '.join(g.screen_text().split())[:60]))
+    for _ in range(40):
+        if g.rd('wPickMode') == 3 and 'Choose' in g.screen_text():
+            break
+        g.frames(15)
+    check('the pair\'s pick: three charms (param 1)', g.rd('wPickMode') == 3 and g.rd('wPickCount') == 3,
+          (g.rd('wPickMode'), g.rd('wPickCount')))
 
     # the Center
     g.load(menu)

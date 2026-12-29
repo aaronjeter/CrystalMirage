@@ -437,6 +437,7 @@ LotadLearnset:
 
 LombreEvosAttacks:
 	dbww EVOLVE_ITEM, WATER_STONE, LUDICOLO
+	dbbw EVOLVE_LEVEL, 44, LUDICOLO
 	db 0 ; no more evolutions
 	learnset_of Lotad
 
@@ -478,6 +479,7 @@ SeedotLearnset:
 
 NuzleafEvosAttacks:
 	dbww EVOLVE_ITEM, LEAF_STONE, SHIFTRY
+	dbbw EVOLVE_LEVEL, 44, SHIFTRY
 	db 0 ; no more evolutions
 	learnset_of Seedot
 
@@ -2088,6 +2090,8 @@ WalreinEvosAttacks:
 ClamperlEvosAttacks:
 	dbww EVOLVE_ITEM, DRAGON_FANG, HUNTAIL
 	dbww EVOLVE_ITEM, DRAGON_SCALE, GOREBYSS
+	dbbw EVOLVE_LEVEL, 44, HUNTAIL
+	dbbw EVOLVE_LEVEL, 44, GOREBYSS
 	db 0 ; no more evolutions
 	dbw 1, CLAMP
 	dbw 1, WATER_GUN

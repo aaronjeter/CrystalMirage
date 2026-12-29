@@ -58,7 +58,7 @@ def pair(g, menu, ability):
     g.press('B', after=60)
     g.frames(120)
     loop.to_menu(g)
-    stops.take(g, NODE_TRAINER)
+    stops.take(g, NODE_TRAINER, 1)  # a pair
     g.wr('hLastTalked', 2)
     stops.farsjump(g, 'MirageStopTrainer2Script')
     ok = first_menu(g)

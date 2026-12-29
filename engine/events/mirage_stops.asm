@@ -88,7 +88,7 @@ MirageBossStopSetup::
 
 MirageStopSetup::
 ; special (a stop map's objects callback): shows the objects the node needs: a trainer
-; stop's trainers (two from STOP_TWO_TRAINERS_STAGE), an event or pact node's
+; stop's trainers (two at a pair node), an event or pact node's
 ; stand-in; and sets their sprites.
 	ld de, EVENT_STOP_TRAINER_1_GONE
 	call .Hide
@@ -157,10 +157,9 @@ MirageStopPickTrainer::
 
 MirageStopLoadTrainer::
 ; special: loads the talked-to stop trainer for startbattle (as loadtrainer does): the
-; class drawn for them (Mirage_StopTrainerClass), with STOP_TRAINER_TEAM_DROP Pokémon
-; fewer than the stage's boss. At a stop with two trainers they fight together, with at
-; most STOP_DUO_TEAM Pokémon each: the other's team joins this one's when the party is
-; read (STOP_LOADING_F, MirageBossPartyDone), in a double battle.
+; class drawn for them (Mirage_StopTrainerClass), with Mirage_StopTeamSize Pokémon. At a
+; stop with two trainers they fight together: the other's team joins this one's when the
+; party is read (STOP_LOADING_F, MirageBossPartyDone), in a double battle.
 	ld hl, wStopTrainer
 	call Mirage_ReadStage
 	call Mirage_StopTrainerParty
@@ -182,31 +181,94 @@ Mirage_StopTrainerParty:
 ; Stop trainer a (0 or 1): c = its class, b = its party's ID.
 	call Mirage_StopTrainerClass
 	push bc
-	call Mirage_StageRow
-	ld bc, RUN_STAGE_TEAM_SIZE
-	add hl, bc
-	ld a, [hl]
-	sub STOP_TRAINER_TEAM_DROP
-	ld e, a ; its team's size
+	push de
+	call Mirage_StopTeamSize
+	pop de
+	pop bc
+	sub 2 ; the first party has 2 Pokémon
+	adc 0 ; a team of 1: that party, cut (Mirage_StopTrimParty)
+	add d
+	ld b, a
+	ret
+
+Mirage_StopTeamSize:
+; a = how many Pokémon each trainer of the stop brings: STOP_TEAM_EARLY, from
+; STOP_TEAM_LATE_STAGE on STOP_TEAM_LATE; one fewer each at a pair node; 1 in the run's
+; first trainer battle (stage 1); TRIAL_TEAM in Mew's trial.
 	ld hl, wStopState
 	call Mirage_ReadStage
 	bit STOP_TRIAL_F, a
-	jr z, .not_trial
-	ld e, TRIAL_TEAM
-.not_trial
+	ld a, TRIAL_TEAM
+	ret nz
 	call Mirage_StopTrainerCount
 	dec a
-	jr z, .got_size
-	ld a, e
-	cp STOP_DUO_TEAM + 1
+	ld b, a ; one fewer for a pair
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	cp STOP_TEAM_LATE_STAGE
+	ld c, STOP_TEAM_LATE
+	jr nc, .got_size
+	ld c, STOP_TEAM_EARLY
+	dec a
+	jr nz, .got_size
+	call Mirage_TrainerOnTrail
 	jr c, .got_size
-	ld e, STOP_DUO_TEAM
+	ld a, 1
+	ret
 .got_size
-	pop bc
+	ld a, c
+	sub b
+	ret
+
+Mirage_TrainerOnTrail:
+; carry if a trainer node of the stage was taken before the one the player is at. Keeps bc.
+	push bc
+	ld hl, wRunNode
+	call Mirage_ReadRun
+	and RUN_NODE_COLUMN_MASK
+	jr z, .no ; (no carry)
+	ld b, a ; the columns behind
+	ld hl, wRunStageDone
+	call Mirage_ReadRun
+	ld e, a
+	inc hl
+	call Mirage_ReadRun
+	ld d, a ; de = the trail: 2 bits a column
+	ld c, 0 ; the column's slot 0
+.column
 	ld a, e
-	sub 2 ; the first party has 2 Pokémon
-	add d
-	ld b, a
+	and %11
+	or c
+	ld hl, wStageNodes
+	call Gen_AddAToHL
+	call Mirage_ReadStage
+	and $f0
+	cp NODE_TRAINER << 4
+	scf
+	jr z, .no ; (yes: carry)
+	srl d
+	rr e
+	srl d
+	rr e
+	ld a, c
+	add STAGE_SLOTS
+	ld c, a
+	dec b
+	jr nz, .column
+	and a
+.no
+	pop bc
+	ret
+
+Mirage_StopTrimParty:
+; The OT party keeps its first a Pokémon.
+	ld hl, wOTPartyCount
+	cp [hl]
+	ret nc
+	ld [hli], a
+	assert wOTPartySpecies == wOTPartyCount + 1
+	call Gen_AddAToHL
+	ld [hl], -1
 	ret
 
 MirageStopIsDuo::
@@ -913,14 +975,24 @@ Mirage_StopPartyDone:
 ; band each Pokémon the one of its place.
 	res STOP_LOADING_F, a
 	call Mirage_WriteStage
+	call Mirage_StopTeamSize
+	push af
+	call Mirage_StopTrimParty
+	pop af
+	push af
 	call Mirage_StopTrainerCount
 	dec a
+	pop bc ; b = the team's size
 	jr z, .items
+	push bc
 	ld hl, wStopTrainer
 	call Mirage_ReadStage
 	xor 1
 	call Mirage_StopTrainerParty
 	farcall ReadTrainerPartyAppend
+	pop af
+	add a
+	call Mirage_StopTrimParty
 	ld hl, wOtherTrainerType
 	set TRAINERTYPE_DOUBLE_F, [hl]
 .items
@@ -1698,8 +1770,9 @@ Mirage_NodeLevel:
 Mirage_LevelPastColumn:
 ; a = the party's level once column a's node is behind it (-1, or a column before the
 ; stage's first: no node yet): the stage's level, and for each column of nodes up to that
-; one an equal part of the way to the next stage's level (the stage's last column is its
-; boss). The Champion's stage stays at its level.
+; one an equal part of the way to the next stage's level, which it has once the last
+; column of stops is behind it (the stage's last column is its boss). The Champion's
+; stage stays at its level.
 	inc a
 	push af ; the columns behind, counted from column 0
 	call Mirage_StageRow
@@ -1747,9 +1820,13 @@ Mirage_LevelPastColumn:
 	jr c, .stage_level
 	jr z, .stage_level
 	ld b, a ; the columns behind
-	ld a, STAGE_COLUMNS
+	ld a, STAGE_COLUMNS - 1
 	sub c
-	ld c, a ; the stage's columns
+	ld c, a ; the stage's columns of stops
+	cp b
+	jr nc, .got_behind
+	ld b, c ; (the boss's column)
+.got_behind
 	; d + b * e / c
 	xor a
 .multiply
@@ -1871,19 +1948,36 @@ Mirage_StopTrainerClass:
 	ret
 
 Mirage_StopTrainerCount:
-; a = how many trainers a trainer stop has (1, or 2 from STOP_TWO_TRAINERS_STAGE; 1 in
-; Mew's trial).
+; a = how many trainers a trainer stop has: 1, or 2 at a pair node (a TRAINER_PAIR_*
+; param; not in Mew's trial).
 	ld hl, wStopState
 	call Mirage_ReadStage
 	bit STOP_TRIAL_F, a
+	jr nz, .one
+	call Mirage_CurrentNode
+	and $f
+	assert TRAINER_SINGLE == 0
+	jr z, .one
+	ld a, 2
+	ret
+.one
 	ld a, 1
-	ret nz
-	ld hl, wStageNumber
-	call Mirage_ReadStage
-	cp STOP_TWO_TRAINERS_STAGE
-	ld a, 1
-	ret c
-	inc a
+	ret
+
+MiragePairPick::
+; special: after a stop's trainers are beaten: wScriptVar = MirageItemPick's kind for a
+; pair node's pick (a charm or an ability), or FALSE at another trainer node.
+	call Mirage_StopTrainerCount
+	dec a
+	jr z, .got
+	call Mirage_CurrentNode
+	and $f
+	cp TRAINER_PAIR_CHARM
+	ld a, 8 + ITEM_THEME_CHARM
+	jr z, .got
+	ld a, 8 + ITEM_THEME_ABILITY
+.got
+	ld [wScriptVar], a
 	ret
 
 Mirage_StopTrainerBit:

@@ -56,5 +56,6 @@ DEF PACT_AVARICE_OFFERS EQU 5
 DEF PACT_OFFERS EQU 3 ; the pact stop shows this many
 DEF START_BOON_OFFERS EQU 2 ; a run's start offers this many starting boons
 DEF FIELD_MEDIC_PERCENT EQU 15
+DEF TRAINER_WIN_HEAL_PERCENT EQU 20 ; of their maximum HP, to the standing Pokémon after a won trainer battle
 DEF MAX_REROLL_TOKENS EQU 99
 DEF MIRAGE_PICK_BOON EQU $fb ; MirageSpoilsPick's wScriptVar: a boon was picked (wGivePick) and is held

@@ -186,7 +186,7 @@ MirageOfferStarters::
 	farjp MirageStarterType
 
 ; scratch while a pick is made (wStringBuffer1 holds the drawn 16-bit indexes)
-DEF wMiragePickFilter EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS"     ; TRUE: Evolution items only if usable
+DEF wMiragePickStart  EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS"     ; Mirage_PartyEvolutionItem's first entry
 DEF wMiragePickKind   EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 1" ; 0 item node, 1 trainer stop
 DEF wMiragePickTries  EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 2"
 DEF wMiragePickBandUp EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 3" ; TRUE: pools one band on
@@ -204,11 +204,13 @@ MirageItemPick::
 ; player chose (8 + ITEM_THEME_*: the Scavenger boon, the Mirror World pact),
 ; from the NODE stream (the stage, the node; another key once the pick is rerolled), so a
 ; node's offers stay the same. An item node offers ITEM_PICK_OFFERS from its theme (the
-; Moves theme: moves a party member can learn, taught at once); a trainer stop a
-; Recovery item, the boss type's booster item (a Utility item if the type has none) and
-; a Utility item. No cancel; Select rerolls once if the player has a Reroll Token.
+; Moves theme: moves a party member can learn, taught at once; the Recovery theme: a rest
+; among them); a trainer stop an item that heals HP, one for PP or status, and an item a
+; party member evolves with or the boss type's booster item (a Utility item if there's
+; neither). No cancel; Select rerolls once if the player has a Reroll Token.
 ; out: wScriptVar = the chosen 8-bit item ID, given (a Reroll Token or Skip Ticket is
-; counted, not put in the Pack); MIRAGE_PICK_TAUGHT for a move, MIRAGE_PICK_CHARM or
+; counted, not put in the Pack); MIRAGE_PICK_TAUGHT for a move, MIRAGE_PICK_RESTED for the
+; rest (the party is healed), MIRAGE_PICK_CHARM or
 ; MIRAGE_PICK_ABILITY (wGivePick); FALSE if the Pack had no room
 	ld a, [wScriptVar]
 	ld [wMiragePickKind], a
@@ -221,7 +223,6 @@ MirageItemPick::
 	ld [wPickMode], a
 	xor a
 	ld [wPickCount], a
-	ld [wMiragePickFilter], a
 	ld [wMiragePickBundles], a
 	ld [wMiragePickOnce], a
 	ld a, [wMiragePickKind]
@@ -284,9 +285,6 @@ MirageItemPick::
 	ld a, MIRAGE_POOL_UTILITY
 	jr .fill
 .items
-	ld c, MIRAGE_POOL_EVOLUTION
-	cp ITEM_THEME_EVOLUTION
-	jr z, .evolution
 	ld c, MIRAGE_POOL_TRICKSTER
 	cp ITEM_THEME_TRICKSTER
 	jr z, .got_pool
@@ -297,15 +295,10 @@ MirageItemPick::
 	jr z, .got_pool
 	ld c, MIRAGE_POOL_UTILITY
 	jr .got_pool
-.evolution
-	ld a, TRUE
-	ld [wMiragePickFilter], a
 .got_pool
 	ld a, c
 	call Mirage_FillFromPool
-	xor a
-	ld [wMiragePickFilter], a
-	ld a, MIRAGE_POOL_UTILITY ; Evolution: the rest from Utility
+	ld a, MIRAGE_POOL_UTILITY ; the rest, if any
 .fill
 	call Mirage_FillFromPool
 	jmp .show
@@ -331,19 +324,37 @@ MirageItemPick::
 	ld a, MIRAGE_POOL_RECOVERY
 	call Mirage_PoolPointer
 	call Mirage_DrawOne
+	ld a, MIRAGE_POOL_RECOVERY_PP
+	call Mirage_PoolPointer
+	call Mirage_DrawOne
+.no_recovery
+	; half the time an item someone evolves with, else the boss type's booster
+	farcall MirageRandom
+	rrca
+	jr c, .booster
+	call Mirage_PartyEvolutionItem
+	jr nc, .booster
+	call Mirage_AddPickItem
+	jr .fill_utility
+.booster
 	call Mirage_BossBooster
-	jr c, .no_recovery
+	jr c, .fill_utility
 	call Mirage_AddPickItem
 	ld a, TRUE
 	ld [wMiragePickOnce], a
-.no_recovery
+.fill_utility
 	ld a, MIRAGE_POOL_UTILITY
 	call Mirage_FillFromPool
 
 .show
 	call Mirage_SetOptions
 	call Mirage_SetBundles
+	ld a, [wMiragePickBundles]
+	and a
 	ld a, PICK_NO_CANCEL | PICK_RETURN_ID
+	jr z, .got_flags
+	ld a, PICK_NO_CANCEL | PICK_RETURN_ID | PICK_MIXED ; (the rest isn't an item)
+.got_flags
 	ld [wPickFlags], a
 	call Mirage_CanReroll
 	jr nc, .no_reroll
@@ -367,6 +378,8 @@ MirageItemPick::
 	jr z, .give_pick
 	cp PICK_MOVES
 	jr z, .teach
+	cp PICK_REST
+	jr z, .rest
 	ld a, [wScriptVar]
 	call GetItemIndexFromID
 	ld de, REROLL_TOKEN
@@ -393,6 +406,13 @@ MirageItemPick::
 	call ReceiveItem
 	ret c
 	xor a ; FALSE
+	ld [wScriptVar], a
+	ret
+
+.rest
+	ld b, REST_HEAL_PERCENT
+	farcall MirageHealStanding
+	ld a, MIRAGE_PICK_RESTED
 	ld [wScriptVar], a
 	ret
 
@@ -535,7 +555,8 @@ Mirage_UseReroll:
 
 Mirage_SetOptions:
 ; The drawn indexes in wStringBuffer1 become the options' 8-bit IDs (items, or moves
-; with PICK_MOVES), each locked as it is made.
+; with PICK_MOVES), each locked as it is made. An option's kind goes in wPickParams (read
+; with PICK_MIXED): MIRAGE_REST_SLOT's is PICK_REST, the others' [wPickMode].
 	ld c, 0
 .option
 	ld a, [wPickCount]
@@ -549,6 +570,9 @@ Mirage_SetOptions:
 	ld h, [hl]
 	ld l, a
 	push bc
+	ld a, h
+	cp HIGH(MIRAGE_REST_SLOT)
+	jr z, .rest
 	ld a, [wPickMode]
 	cp PICK_CHARMS
 	ld a, l
@@ -563,10 +587,27 @@ Mirage_SetOptions:
 .got_id
 	pop bc
 	ld d, a
-	ld e, 0
+	ld a, [wPickMode]
+	ld e, a
+.set
 	push bc
 	farcall Pick_SetOption
 	pop bc
+	inc c
+	jr .option
+
+.rest
+	pop bc
+	ld a, [wPickMode]
+	push af
+	ld a, PICK_REST
+	ld [wPickMode], a ; (no ID to lock)
+	lb de, 1, PICK_REST
+	push bc
+	farcall Pick_SetOption
+	pop bc
+	pop af
+	ld [wPickMode], a
 	inc c
 	jr .option
 
@@ -613,11 +654,36 @@ Picks_StageBand:
 	ret
 
 Mirage_RecoveryOffers:
-; A Recovery node's options: an item that heals HP, one for PP or status and a premium
-; one, then more from the same lists in turn (the Avarice pact), in their bundles.
+; A Recovery node's options: a rest, an item that heals HP or one for PP or status, and a
+; premium item; with the Avarice pact two more. The items come in their bundles. Which of
+; the two kinds goes by the stage and the node, and a reroll turns it around.
 	ld a, TRUE
 	ld [wMiragePickBundles], a
-	ld hl, .Pools
+	ld hl, MIRAGE_REST_SLOT
+	call Mirage_AddPickItem
+	call Mirage_RerollBit
+	ld d, 0
+	jr z, .not_rerolled
+	inc d
+.not_rerolled
+	; the parity of the stage + the column + the slot
+	ld a, e
+	and %11
+	add d
+	ld d, a
+	ld a, e
+	rrca
+	rrca
+	and %111
+	add d
+	ld d, a
+	ld hl, wRunStage
+	farcall Mirage_ReadRun
+	add d
+	rrca
+	ld hl, .HPPools
+	jr c, .loop
+	ld hl, .PPPools
 .loop
 	ld a, [wPickCount]
 	call Mirage_CpOffers
@@ -629,10 +695,14 @@ Mirage_RecoveryOffers:
 	pop hl
 	jr .loop
 
-.Pools:
-	db MIRAGE_POOL_RECOVERY, MIRAGE_POOL_RECOVERY_PP, MIRAGE_POOL_RECOVERY_PREMIUM
-	db MIRAGE_POOL_RECOVERY, MIRAGE_POOL_RECOVERY_PP, MIRAGE_POOL_RECOVERY
-	assert @ - .Pools == MAX_PICK_OPTIONS
+.HPPools:
+	db MIRAGE_POOL_RECOVERY, MIRAGE_POOL_RECOVERY_PREMIUM
+	db MIRAGE_POOL_RECOVERY_PP, MIRAGE_POOL_RECOVERY
+	assert @ - .HPPools == PACT_AVARICE_OFFERS - 1
+.PPPools:
+	db MIRAGE_POOL_RECOVERY_PP, MIRAGE_POOL_RECOVERY_PREMIUM
+	db MIRAGE_POOL_RECOVERY, MIRAGE_POOL_RECOVERY_PP
+	assert @ - .PPPools == PACT_AVARICE_OFFERS - 1
 
 Mirage_SetBundles:
 ; With wMiragePickBundles, each option's count (wPickBonus) is its bundle's in the
@@ -732,8 +802,14 @@ Mirage_TryAddItem:
 	ld a, e
 	inc a
 	jr z, .mega
-	assert MIRAGE_MEGA_SLOT == $ffff && HIGH(MIRAGE_BOOSTER_SLOT) == $ff
+	assert MIRAGE_MEGA_SLOT == $ffff && HIGH(MIRAGE_BOOSTER_SLOT) == $ff && HIGH(MIRAGE_EVOLUTION_SLOT) == $ff
+	cp LOW(MIRAGE_EVOLUTION_SLOT) + 1
+	jr z, .evolution
 	call Mirage_PartyBooster
+	ret nc
+	jr .slot_item
+.evolution
+	call Mirage_PartyEvolutionItem
 	ret nc
 	jr .slot_item
 .mega
@@ -866,7 +942,7 @@ Mirage_AddPickItem:
 
 Mirage_ItemUsable:
 ; carry if item de may be offered: an item for some species only (a Mega stone, Light
-; Ball, Thick Club; an evolution item when wMiragePickFilter is TRUE) needs a party
+; Ball, Thick Club) needs a party
 ; PokÃ©mon it works for. Keeps de.
 	ld hl, MirageItemUsers
 .users
@@ -919,13 +995,6 @@ Mirage_ItemUsable:
 	jr nz, .mega
 	jr Mirage_PartyCanEvolveWith
 .not_mega
-	ld a, [wMiragePickFilter]
-	and a
-	jr z, .ok
-	ld hl, EVERSTONE
-	call Mirage_HLIsDE
-	jr nz, Mirage_PartyCanEvolveWith
-.ok
 	scf
 	ret
 
@@ -1293,6 +1362,46 @@ Mirage_BoosterOfType:
 	scf
 	ret
 
+Mirage_PartyEvolutionItem:
+; hl = an item of the band's Evolution list that a party Pokémon evolves with: the first one
+; from a random entry on, around the list's end. Carry if there is one.
+	ld a, MIRAGE_POOL_EVOLUTION
+	call Mirage_PoolPointer
+	ld c, [hl]
+	inc hl
+	farcall MirageRandomRange
+	ld [wMiragePickStart], a
+	ld b, a ; the entry
+.entry
+	push hl
+	ld a, b
+	add a
+	call Picks_AddAToHL
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	push bc
+	call Mirage_PartyCanEvolveWith
+	pop bc
+	pop hl
+	jr c, .found
+	inc b
+	ld a, b
+	cp c
+	jr nz, .no_wrap
+	ld b, 0
+.no_wrap
+	ld a, [wMiragePickStart]
+	cp b
+	jr nz, .entry
+	and a
+	ret
+.found
+	ld h, d
+	ld l, e
+	scf
+	ret
+
 Mirage_PartyBooster:
 ; hl = the item that boosts a type of a party Pokémon drawn at random, once a pick
 ; (wMiragePickOnce). Carry if there is one.
@@ -1353,7 +1462,6 @@ MirageOpenBox::
 ; wCurItem is kept (the box being used).
 	xor a
 	ld [wPickCount], a
-	ld [wMiragePickFilter], a
 	ld [wMiragePickOnce], a
 	ld b, MIRAGE_PICK_TRIES
 .draw

@@ -4,7 +4,7 @@
     of the unlocked ones, never one whose milestone is missing or that isn't offered yet;
     the one picked is held and Celebi says so;
   - Twin Start: a second starter, of the three offered; Haggler: a Reroll Token when picked and at each stage;
-  - Field Medic: after a won battle a hurt party Pokemon gets 15% of its HP back, a fainted
+  - after a won trainer battle a hurt party Pokemon gets 20% of its HP back, with Field Medic 35%, a fainted
     one nothing; without the boon nothing changes;
   - Second Net: a wild stop's second catch uses it up, not its first; without: the first;
   - Pedigree: the map's wild build tier is one higher;
@@ -100,7 +100,7 @@ def info_of(g, node):
     g.press('START', after=60)
     g.press('B', after=90)
     g.frames(60)
-    return [''.join(r).strip() for r in g.screen_text().split('\n')[13:17]]
+    return [''.join(r).strip() for r in g.screen_text().split('\n')[15:17]]
 
 
 def main():
@@ -186,10 +186,10 @@ def main():
         g.frames(60)
         hp = [g.rd(f'wPartyMon1HP+{i * PL}', 2) for i in (1, 2)]
         got[on] = ([h[0] << 8 | h[1] for h in hp], mx, g.rd('wBattleResult') & 0xf)
-    (off_hp, _, r0), (on_hp, mx, r1) = got[False], got[True]
-    want = 1 + max(1, mx * 15 // 100)
-    check('Field Medic: after a win the hurt Pokemon has 15% more, the fainted one nothing; without it no change',
-          r0 == 0 and r1 == 0 and off_hp == [1, 0] and on_hp == [want, 0], (got, want))
+    (off_hp, off_mx, r0), (on_hp, on_mx, r1) = got[False], got[True]
+    want = [1 + max(1, m * p // 100) for m, p in ((off_mx, 20), (on_mx, 35))]
+    check('a won trainer battle: the hurt Pokemon has 20% more, 35% with Field Medic, the fainted one nothing',
+          r0 == 0 and r1 == 0 and off_hp == [want[0], 0] and on_hp == [want[1], 0], (got, want))
 
     states = {}
     for on in (False, True):
@@ -217,10 +217,11 @@ def main():
             g.shot('/tmp/clairvoyance_gamble.png')
             info_of(g, NODE_PACT << 4)
             g.shot('/tmp/clairvoyance_pact.png')
-    names = ['Move tutor', 'Egg', 'Gamble', 'Mew  trial', 'Rest spot', 'Celebi  pact']  # ('s is one tile)
-    check('Clairvoyance: the info box names each event and the pact; without it "?"',
-          [t[0] for t in seen[True]] == names and all(t[0] == '?' for t in seen[False])
-          and all(t[3].startswith('Party') for t in seen[True]), (seen[True], [t[0] for t in seen[False]]))
+    names = ['Move tutor', 'Egg', 'Gamble', 'Mew  test', 'Rest spot', 'Pact']  # ('s is one tile)
+    check('Clairvoyance: the info box names each event and the pact (the levels after the name); without it "?"',
+          [t[0].split('Lv')[0].strip() for t in seen[True]] == names
+          and all(t[0].split('Lv')[0].strip() == '?' for t in seen[False])
+          and all('Lv' in t[0] for t in seen[True]), (seen[True], [t[0] for t in seen[False]]))
 
     good = sum(bool(ok) for _, ok in loop.RESULTS)
     print(f'{good}/{len(loop.RESULTS)} passed')

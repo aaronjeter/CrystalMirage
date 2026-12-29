@@ -19,22 +19,22 @@ ENDM
 RunShape::
 	table_width RUN_STAGE_LENGTH
 	;         lvl lanes  wild trn item evt ctr  items       boss        team sides  boss kind         rank
-	run_stage RUN_START_LEVEL, 2, 3,  30, 30, 30, 10,  0,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    0 ; 1
-	run_stage 26, 2, 3,  30, 30, 30, 10,  0,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    1 ; 2
-	run_stage 32, 2, 3,  30, 30, 30, 10,  0,  BAND_EARLY, TIER_EARLY, 4,   1, 2,  RUN_BOSS_TRAINER, 0 ; 3
-	run_stage 38, 2, 3,  30, 30, 30, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 4
-	run_stage 44, 2, 3,  30, 30, 30, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 5
-	run_stage 50, 2, 3,  30, 30, 30, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_TRAINER, 0 ; 6
-	run_stage 56, 2, 3,  30, 30, 30, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 7
-	run_stage 62, 2, 3,  30, 30, 30, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 8 (ENDLESS_BASE_LEVEL)
+	run_stage RUN_START_LEVEL, 2, 3,  15, 60, 15, 10,  0,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    0 ; 1
+	run_stage 26, 2, 3,  15, 60, 15, 10,  0,  BAND_EARLY, TIER_EARLY, 4,   0, 0,  RUN_BOSS_RAID,    1 ; 2
+	run_stage 32, 2, 3,  15, 60, 15, 10,  0,  BAND_EARLY, TIER_EARLY, 4,   1, 2,  RUN_BOSS_TRAINER, 0 ; 3
+	run_stage 38, 2, 3,  15, 60, 15, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 4
+	run_stage 44, 2, 3,  15, 60, 15, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 5
+	run_stage 50, 2, 3,  15, 60, 15, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_TRAINER, 0 ; 6
+	run_stage 56, 2, 3,  15, 60, 15, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 7
+	run_stage 62, 2, 3,  15, 60, 15, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 8 (ENDLESS_BASE_LEVEL)
 	run_stage 68, 0, 0,   0,  0,  0,  0,  0,  BAND_LATE,  TIER_CHAMP, 6,   0, 0,  RUN_BOSS_TRAINER, 0 ; the Champion
 	assert_table_length NUM_RUN_STAGES
 ; an endless run past stage NUM_BOSS_STAGES (Mirage_RowOfStage): the row of a stage whose
 ; number is a multiple of 3, of one more, of two more. Their levels aren't read: the
 ; party is one level higher each stage (MirageEndlessLevel).
-	run_stage 62, 2, 3,  30, 30, 30, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_TRAINER, 0
-	run_stage 62, 2, 3,  30, 30, 30, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3
-	run_stage 62, 2, 3,  30, 30, 30, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3
+	run_stage 62, 2, 3,  15, 60, 15, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_TRAINER, 0
+	run_stage 62, 2, 3,  15, 60, 15, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3
+	run_stage 62, 2, 3,  15, 60, 15, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3
 
 MACRO item_band
 ; weights: Recovery, Evolution, Power, Utility, Moves, Charm, Ability, Trickster's cache
@@ -45,7 +45,7 @@ ENDM
 ItemThemeWeights::
 	table_width NUM_ITEM_THEMES
 	;         rec evo pow utl mov chm abl trk
-	item_band  14, 10,  9, 13, 16, 16, 16,  6 ; BAND_EARLY
-	item_band  11, 10, 16, 11, 13, 16, 17,  6 ; BAND_MID
-	item_band  11,  5, 19, 10, 13, 17, 19,  6 ; BAND_LATE
+	item_band  15,  0, 10, 15, 18, 18, 18,  6 ; BAND_EARLY
+	item_band  12,  0, 18, 12, 15, 18, 19,  6 ; BAND_MID
+	item_band  12,  0, 20, 10, 14, 18, 20,  6 ; BAND_LATE
 	assert_table_length NUM_ITEM_BANDS

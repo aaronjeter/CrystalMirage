@@ -23,6 +23,9 @@ from harness import H
 from test_run_rng import Rng, roll_run, load_tiers, callasm
 
 STREAM_MAP = 2
+COLUMNS = 7  # STAGE_COLUMNS: the columns of stops, then the boss
+STOPS, LAST = COLUMNS - 1, COLUMNS - 2  # the columns of stops, the last of them
+NODES, STOP_NODES, BOSS_NODE = COLUMNS * 4, STOPS * 4, STOPS * 4 + 1
 NONE, WILD, TRAINER, ITEM, EVENT, CENTER, WILD_BOSS, BOSS, PACT, PICK = range(10)
 TYPE_NAMES = ['-', 'Wild', 'Trainer', 'Item', 'Event', 'Center', 'WildBoss', 'Boss', 'Pact', 'Pick']
 ITEM_THEMES = ['Recovery', 'Evolution', 'Power', 'Utility', 'Moves', 'Charm', 'Ability', 'Trickster']
@@ -34,6 +37,7 @@ def load_event_weights():
 
 EVENT_WEIGHTS = load_event_weights()
 EVENT_NAMES = ['Tutor', 'Egg', 'Gamble', 'Trial', 'Rest']
+PAIR_ODDS = 12  # TRAINER_PAIR_ODDS
 SLOTS = {1: [1], 2: [0, 2], 3: [0, 1, 2]}
 RESULTS = []
 
@@ -70,10 +74,10 @@ def load_shape():
 def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
     r = Rng(seed, STREAM_MAP, stage)
     mark = (lambda: trace.append(r.x)) if trace is not None else (lambda: None)
-    nodes, edges = [0] * 20, [0] * 20
+    nodes, edges = [0] * NODES, [0] * NODES
     row = rows[stage - 1]
     if row['lmax'] == 0:
-        nodes[13], edges[13], nodes[17] = CENTER << 4, 2, BOSS << 4
+        nodes[LAST * 4 + 1], edges[LAST * 4 + 1], nodes[BOSS_NODE] = CENTER << 4, 2, BOSS << 4
         return nodes, edges
 
     def param(t):
@@ -81,6 +85,9 @@ def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
             return r.weighted(list(bands[row['band']]))
         if t == EVENT:
             return r.weighted(EVENT_WEIGHTS)
+        if t == TRAINER:  # a pair (1: a charm after it, 2: an ability) twice in PAIR_ODDS
+            k = r.range(PAIR_ODDS)
+            return k + 1 if k < 2 else 0
         return 0
 
     def node(t):
@@ -92,12 +99,12 @@ def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
     def bits(m):
         return [b for b in range(8) if m >> b & 1]
 
-    for c in range(4):
+    for c in range(STOPS):
         n = row['lmin'] + r.range(row['lmax'] - row['lmin'] + 1)
         for s in SLOTS[n]:
             nodes[c * 4 + s] = node(1 + r.weighted(row['weights']))
     mark()
-    for c in range(3):
+    for c in range(LAST):
         S, T = lanes(c), lanes(c + 1)
         for s in S:
             cand = [t for t in T if abs(t - s) <= 1]
@@ -118,11 +125,11 @@ def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
             if not any(edges[c * 4 + s] >> t & 1 for s in range(4)):
                 src = [s for s in S if abs(s - t) <= 1]
                 edges[c * 4 + src[r.range(len(src))]] |= 1 << t
-    for s in lanes(3):
-        edges[12 + s] = 2
+    for s in lanes(LAST):
+        edges[LAST * 4 + s] = 2
     mark()
     if stage == pact_stage:
-        c = 1 + r.range(2)
+        c = 1 + r.range(STOPS - 2)
         P = lanes(c)
         nodes[c * 4 + P[r.range(len(P))]] = PACT << 4
     if stage == 1:
@@ -131,18 +138,18 @@ def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
                 nodes[i] = (PICK if i < 4 else WILD) << 4
     if row['smax']:
         k = row['smin'] + r.range(row['smax'] - row['smin'] + 1)
-        cols = [1 + r.range(3)]
+        cols = [1 + r.range(STOPS - 1)]
         if k == 2:
-            others = [x for x in (1, 2, 3) if x != cols[0]]
-            cols.append(others[r.range(2)])
+            others = [x for x in range(1, STOPS) if x != cols[0]]
+            cols.append(others[r.range(len(others))])
         for c in cols:
             nodes[c * 4 + 3] = WILD_BOSS << 4
-            edges[c * 4 + 3] = 2 if c == 3 else 1 << max(lanes(c + 1))
+            edges[c * 4 + 3] = 2 if c == LAST else 1 << max(lanes(c + 1))
             edges[(c - 1) * 4 + max(lanes(c - 1))] |= 8
     mark()
     for s in range(3):
         kept = False
-        for c in (3, 2, 1, 0):
+        for c in range(LAST, -1, -1):
             i = c * 4 + s
             if nodes[i] >> 4 == CENTER:
                 if kept:
@@ -152,30 +159,30 @@ def gen_stage(seed, stage, rows, bands, pact_stage, trace=None):
         free, bad = item_free(nodes, edges)
         if not any(bad):
             break
-        elig = [i for i in range(16) if bad[i] and nodes[i] >> 4 not in (CENTER, PACT, WILD_BOSS)
+        elig = [i for i in range(STOP_NODES) if bad[i] and nodes[i] >> 4 not in (CENTER, PACT, WILD_BOSS)
                 and not (stage == 1 and i < 8)]
         if not elig:
-            elig = [i for i in range(12) if bad[i] and nodes[i] >> 4 == CENTER]
+            elig = [i for i in range(LAST * 4) if bad[i] and nodes[i] >> 4 == CENTER]
         k = r.range(len(elig))  # before the param, as the game draws them
         nodes[elig[k]] = node(ITEM)
-    nodes[17] = BOSS << 4
+    nodes[BOSS_NODE] = BOSS << 4
     return nodes, edges
 
 
 def item_free(nodes, edges):
-    free = [False] * 16
-    for c in range(4):
+    free = [False] * STOP_NODES
+    for c in range(STOPS):
         for s in range(4):
             i = c * 4 + s
             if not nodes[i] or nodes[i] >> 4 == ITEM:
                 continue
             free[i] = c == 0 or any(free[(c - 1) * 4 + p] and edges[(c - 1) * 4 + p] >> s & 1 for p in range(4))
-    bad = [False] * 16
-    for c in (3, 2, 1, 0):
+    bad = [False] * STOP_NODES
+    for c in range(LAST, -1, -1):
         for s in range(4):
             i = c * 4 + s
             if free[i]:
-                bad[i] = c == 3 or any(bad[(c + 1) * 4 + t] and edges[i] >> t & 1 for t in range(4))
+                bad[i] = c == LAST or any(bad[(c + 1) * 4 + t] and edges[i] >> t & 1 for t in range(4))
     return free, bad
 
 
@@ -186,7 +193,7 @@ def routes(nodes, edges):
 
     def walk(i, path):
         c = i // 4
-        if c == 4:
+        if c == STOPS:
             out.append(path)
             return
         for t in range(4):
@@ -201,22 +208,23 @@ def routes(nodes, edges):
 def rule_errors(nodes, edges, stage, row):
     err = []
     typ = [n >> 4 for n in nodes]
-    if nodes[17] != BOSS << 4:
+    if nodes[BOSS_NODE] != BOSS << 4:
         err.append('no boss')
     if row['lmax'] == 0:
-        if [i for i in range(20) if nodes[i]] != [13, 17] or typ[13] != CENTER or edges[13] != 2:
+        if [i for i in range(NODES) if nodes[i]] != [LAST * 4 + 1, BOSS_NODE] or typ[LAST * 4 + 1] != CENTER \
+                or edges[LAST * 4 + 1] != 2:
             err.append('Champion stage shape')
         return err
-    for c in range(4):
+    for c in range(STOPS):
         ls = [s for s in range(3) if nodes[c * 4 + s]]
         if ls not in ([0, 2], [0, 1, 2]) or not row['lmin'] <= len(ls) <= row['lmax']:
             err.append(f'column {c} lanes {ls}')
         if c == 0 and nodes[3]:
             err.append('a side node in column 0')
-    sides = [c for c in range(1, 4) if nodes[c * 4 + 3]]
+    sides = [c for c in range(1, STOPS) if nodes[c * 4 + 3]]
     if not row['smin'] <= len(sides) <= row['smax'] or any(typ[c * 4 + 3] != WILD_BOSS for c in sides):
         err.append(f'side nodes {sides}')
-    for c in range(4):
+    for c in range(STOPS):
         for s in range(4):
             i = c * 4 + s
             if not nodes[i]:
@@ -225,9 +233,9 @@ def rule_errors(nodes, edges, stage, row):
                 continue
             e = edges[i]
             tgt = [t for t in range(4) if e >> t & 1]
-            if c == 3:
+            if c == LAST:
                 if e != 2:
-                    err.append(f'column 3 node {i} not to the boss')
+                    err.append(f'last column node {i} not to the boss')
                 continue
             lane_t = [t for t in tgt if t < 3]
             if s < 3 and not 1 <= len(lane_t) <= 2:
@@ -244,13 +252,13 @@ def rule_errors(nodes, edges, stage, row):
                 err.append(f'{i} links to the side node but isn\'t the bottom lane')
         # no crossings between lane nodes
         ls = [s for s in range(3) if nodes[c * 4 + s]]
-        if c < 3:
+        if c < LAST:
             for a, b in zip(ls, ls[1:]):
                 ta = [t for t in range(3) if edges[c * 4 + a] >> t & 1]
                 tb = [t for t in range(3) if edges[c * 4 + b] >> t & 1]
                 if ta and tb and max(ta) > min(tb):
                     err.append(f'column {c}: {a} and {b} cross')
-    for c in range(1, 4):
+    for c in range(1, STOPS):
         for s in range(4):
             i = c * 4 + s
             if nodes[i] and not any(edges[(c - 1) * 4 + p] >> s & 1 for p in range(4)):
@@ -258,7 +266,7 @@ def rule_errors(nodes, edges, stage, row):
     if stage == 1 and any(typ[i] != (PICK if i < 4 else WILD) for i in range(8) if nodes[i]):
         err.append("stage 1's first column not all Pokemon picks, or its second not all wild")
     for s in range(3):
-        if sum(typ[c * 4 + s] == CENTER for c in range(4)) > 1:
+        if sum(typ[c * 4 + s] == CENTER for c in range(STOPS)) > 1:
             err.append(f'lane {s} has two Centers')
     rs = routes(nodes, edges)
     if not rs:
@@ -267,13 +275,15 @@ def rule_errors(nodes, edges, stage, row):
         if not any(typ[i] == ITEM for i in rt):
             err.append(f'route {rt} has no item pick')
             break
-    for i in range(20):
+    for i in range(NODES):
         t, p = typ[i], nodes[i] & 15
         if t == ITEM and p >= 8:
             err.append(f'item param {p} at {i}')
         if t == EVENT and p >= len(EVENT_WEIGHTS):
             err.append(f'event param {p} at {i}')
-        if t not in (ITEM, EVENT) and p:
+        if t == TRAINER and p > 2:
+            err.append(f'trainer param {p} at {i}')
+        if t not in (ITEM, EVENT, TRAINER) and p:
             err.append(f'param {p} on type {t}')
     return err
 
@@ -289,10 +299,10 @@ def show(nodes, edges):
     lines = []
     for s in range(4):
         cells = []
-        for c in range(5):
+        for c in range(COLUMNS):
             i = c * 4 + s
             e = edges[i]
-            arrow = ''.join('^-v'[t - s + 1] if t < 3 and abs(t - s) <= 1 else 's' for t in range(4) if e >> t & 1) if c < 4 else ''
+            arrow = ''.join('^-v'[t - s + 1] if t < 3 and abs(t - s) <= 1 else 's' for t in range(4) if e >> t & 1) if c < STOPS else ''
             cells.append(f'{name(nodes[i]):<8}{arrow:<3}')
         lines.append('    ' + ' '.join(cells))
     return '\n'.join(lines)
@@ -319,12 +329,12 @@ def main():
         for stage in range(1, 10):
             f0 = g.frames_run if hasattr(g, 'frames_run') else 0
             callasm(g, f'\tld a, {stage}\n\tfarcall MirageGenerateStage\n')
-            got = (list(g.rd('wStageNodes', 20)), list(g.rd('wStageEdges', 20)))
+            got = (list(g.rd('wStageNodes', NODES)), list(g.rd('wStageEdges', NODES)))
             want = gen_stage(seed, stage, rows, bands, pact_stage)
             if got != want and len(mism) < 3:
                 mism.append((seed, stage, '\n' + show(*got) + '\n  model:\n' + show(*want)))
             callasm(g, f'\tld a, {stage}\n\tfarcall MirageGenerateStage\n')
-            if (list(g.rd('wStageNodes', 20)), list(g.rd('wStageEdges', 20))) != got:
+            if (list(g.rd('wStageNodes', NODES)), list(g.rd('wStageEdges', NODES))) != got:
                 unstable.append((seed, stage))
             e = rule_errors(*got, stage, rows[stage - 1])
             if e and len(game_err) < 3:
@@ -340,6 +350,7 @@ def main():
     # the model, many seeds
     errs, pact_err = [], []
     mix, themes, events, items_per, sides = Counter(), Counter(), Counter(), Counter(), Counter()
+    route_fights, stage_least, stage1_fights = Counter(), Counter(), Counter()
     for k in range(nseeds):
         seed = list(k.to_bytes(4, 'little')) if k % 2 else [rnd.randrange(256) for _ in range(4)]
         pact_stage = roll_run(seed, tiers)[1]
@@ -351,15 +362,20 @@ def main():
                 errs.append((seed, stage, e[:3], '\n' + show(nodes, edges)))
             pacts += [stage for n in nodes if n >> 4 == PACT]
             if stage < 9:
-                for n in nodes[:16]:
+                for n in nodes[:STOP_NODES]:
                     if n:
-                        mix[TYPE_NAMES[n >> 4]] += 1
+                        mix['Pair' if n >> 4 == TRAINER and n & 15 else TYPE_NAMES[n >> 4]] += 1
                         if n >> 4 == ITEM:
                             themes[ITEM_THEMES[n & 15]] += 1
                         if n >> 4 == EVENT:
                             events[EVENT_NAMES[n & 15]] += 1
                 items_per[sum(n >> 4 == ITEM for n in nodes)] += 1
-                sides[sum(1 for c in range(1, 4) if nodes[c * 4 + 3])] += 1
+                sides[sum(1 for c in range(1, STOPS) if nodes[c * 4 + 3])] += 1
+                fights = [sum(nodes[i] >> 4 == TRAINER for i in rt) for rt in routes(nodes, edges)]
+                route_fights.update(fights)
+                stage_least[min(fights)] += 1
+                if stage == 1:
+                    stage1_fights.update(fights)
         if pacts != [pact_stage]:
             pact_err.append((seed, pacts, pact_stage))
     check(f'the model\'s maps keep every rule ({nseeds} seeds x 9 stages)', not errs, errs[:1])
@@ -371,6 +387,13 @@ def main():
     print('events:', dict(events))
     print('item picks per stage:', dict(sorted(items_per.items())))
     print('side nodes per stage:', dict(sorted(sides.items())))
+    n = sum(route_fights.values())
+    print(f'trainer nodes on a route (stages 1-8): fewest {min(route_fights)}, average '
+          f'{sum(k * v for k, v in route_fights.items()) / n:.2f}, most {max(route_fights)}; '
+          + ', '.join(f'{k}: {100 * v / n:.0f}%' for k, v in sorted(route_fights.items())))
+    n1 = sum(stage1_fights.values())
+    print(f'  stage 1 alone: average {sum(k * v for k, v in stage1_fights.items()) / n1:.2f}')
+    print(f'stages with a route without a trainer: {100 * stage_least[0] / sum(stage_least.values()):.1f}%')
     seed = [0x4D, 0x3C, 0x2B, 0x1A]
     print('seed 1A2B3C4D, stage 1:\n' + show(*gen_stage(seed, 1, rows, bands, roll_run(seed, tiers)[1])))
     print('stage 4:\n' + show(*gen_stage(seed, 4, rows, bands, roll_run(seed, tiers)[1])))

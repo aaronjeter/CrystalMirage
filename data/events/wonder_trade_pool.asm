@@ -153,6 +153,9 @@ WonderTradeLevelEvos:
 	dw GASTLY
 	db 25
 	dw HAUNTER
+	dw ONIX
+	db 44
+	dw STEELIX
 	dw DROWZEE
 	db 26
 	dw HYPNO
@@ -177,6 +180,9 @@ WonderTradeLevelEvos:
 	dw RHYHORN
 	db 32
 	dw RHYDON
+	dw CHANSEY
+	db 44
+	dw BLISSEY
 	dw TANGELA
 	db 40
 	dw TANGROWTH
@@ -189,9 +195,21 @@ WonderTradeLevelEvos:
 	dw STARYU
 	db 36
 	dw STARMIE
+	dw MR__MIME
+	db 44
+	dw MR__RIME
 	dw MAGIKARP
 	db 20
 	dw GYARADOS
+	dw EEVEE
+	db 44
+	dw JOLTEON
+	dw EEVEE
+	db 44
+	dw VAPOREON
+	dw EEVEE
+	db 44
+	dw FLAREON
 	dw PORYGON
 	db 32
 	dw PORYGON2
@@ -237,6 +255,9 @@ WonderTradeLevelEvos:
 	dw IGGLYBUFF
 	db 20
 	dw JIGGLYPUFF
+	dw TOGEPI
+	db 15
+	dw TOGETIC
 	dw NATU
 	db 28
 	dw XATU
@@ -441,6 +462,12 @@ WonderTradeLevelEvos:
 	dw SPHEAL
 	db 32
 	dw SEALEO
+	dw CLAMPERL
+	db 44
+	dw HUNTAIL
+	dw CLAMPERL
+	db 44
+	dw GOREBYSS
 	dw BAGON
 	db 30
 	dw SHELGON
@@ -597,6 +624,9 @@ WonderTradeLevelEvos:
 	dw JIGGLYPUFF
 	db 36
 	dw WIGGLYTUFF
+	dw TOGETIC
+	db 44
+	dw TOGEKISS
 	dw FLAAFFY
 	db 36
 	dw AMPHAROS
@@ -627,6 +657,12 @@ WonderTradeLevelEvos:
 	dw MARSHTOMP
 	db 36
 	dw SWAMPERT
+	dw LOMBRE
+	db 44
+	dw LUDICOLO
+	dw NUZLEAF
+	db 44
+	dw SHIFTRY
 	dw KIRLIA
 	db 32
 	dw GARDEVOIR

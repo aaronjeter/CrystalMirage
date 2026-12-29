@@ -1,36 +1,46 @@
-; Crystal Mirage's node map (M3, roguelike-m3.md): a stage's nodes and routes on one screen,
-; from wStageNodes and wStageEdges. Column c's nodes are drawn at x = 4c + 1, slot s's at
-; the row NodeMap_Coord gives it; the two columns of tiles between hold the routes.
+; Crystal Mirage's node map (roguelike-m3.md, roguelike-fights.md): a stage's nodes and
+; routes, from wStageNodes and wStageEdges, with the stage's start at the bottom. A column
+; of wStageNodes is a row of the map; its slot s is drawn at x = 5s + 1. The screen shows
+; NODEMAP_ROWS_SHOWN rows from row [wNodeMapView] up, each an icon's two tile rows under a
+; row of route tiles.
 ;
 ; The tiles (gfx/mirage/node_map.png, at vTiles2): 16 icons of 2x2 tiles (icon i: tiles
-; 2i and 2i + 1 over 2i + 32 and 2i + 33), then a row of route tiles: 8 for the routes to
-; the boss (NODEMAP_LINE_TILE + the lines a tile holds, NODEMAP_LINE_*), and from the 17th
-; the tiles between two columns of stops (NODEMAP_LANE_TILE, NODEMAP_TILE_*). A route
-; leaves and reaches a node at the bottom edge of the node's upper row.
+; 2i and 2i + 1 over 2i + 32 and 2i + 33), then the route tiles, in groups of 8: a group's
+; first tile + the lines the tile holds. A route to the same slot goes straight up between
+; the icon's two tiles. A route to the next slot east leaves the node's right tile, runs
+; low under the three tiles between and reaches the next node's left tile; one to the
+; west leaves the left tile, runs high and reaches the right tile, so the two cross once.
 
 DEF NODEMAP_ICON_ROW_TILES EQU 32
-DEF NODEMAP_LINE_TILE EQU 2 * NODEMAP_ICON_ROW_TILES
-DEF NODEMAP_LINE_W EQU 1 << 0 ; from the left edge to the middle
-DEF NODEMAP_LINE_E EQU 1 << 1 ; from the middle to the right edge
-DEF NODEMAP_LINE_N EQU 1 << 2 ; from the top edge down to the bottom
-DEF NUM_NODEMAP_TILES EQU NODEMAP_LINE_TILE + NODEMAP_ICON_ROW_TILES
-; between two columns of stops, a lane row's tiles: NODEMAP_LANE_TILE + its lines
-DEF NODEMAP_LANE_TILE EQU NODEMAP_LINE_TILE + 16
-DEF NODEMAP_LANE_ACROSS EQU 1 << 0 ; a route across
-DEF NODEMAP_LANE_UP     EQU 1 << 1 ; the first tile: the start of a route to the lane above
-DEF NODEMAP_LANE_DOWN   EQU 1 << 2 ; the second tile: the end of a route from the lane above
-; and the tiles of a route to the next lane, in the two rows between: the upper row's,
-DEF NODEMAP_TILE_DOWN_1 EQU NODEMAP_LINE_TILE + 22 ; the first tile: a route down
-DEF NODEMAP_TILE_UP_3   EQU NODEMAP_LINE_TILE + 23 ; the second tile: a route up
-; and the lower row's first and second tile + the routes through it (two can cross there)
-DEF NODEMAP_MID_A_TILE EQU NODEMAP_LINE_TILE + 24
-DEF NODEMAP_MID_B_TILE EQU NODEMAP_LINE_TILE + 28
-DEF NODEMAP_MID_DOWN EQU 1 << 0
-DEF NODEMAP_MID_UP   EQU 1 << 1
+DEF NODEMAP_ROUTE_TILE EQU 2 * NODEMAP_ICON_ROW_TILES
+; over an icon's right tile (A) and left tile (B)
+DEF NODEMAP_ROUTE_A EQU NODEMAP_ROUTE_TILE
+DEF NODEMAP_ROUTE_B EQU NODEMAP_ROUTE_TILE + 8
+DEF NODEMAP_ROUTE_STRAIGHT EQU 1 << 0 ; its half of the line straight up
+DEF NODEMAP_ROUTE_EAST     EQU 1 << 1 ; the route east: leaves A, reaches B
+DEF NODEMAP_ROUTE_WEST     EQU 1 << 2 ; the route west: leaves B, reaches A
+; the three tiles between two slots
+DEF NODEMAP_ROUTE_M EQU NODEMAP_ROUTE_TILE + 16
+DEF NODEMAP_RUN_EAST EQU 1 << 0 ; the low line (also the line the routes to the boss share)
+DEF NODEMAP_RUN_WEST EQU 1 << 1 ; the high line
+; under the boss, over an icon's left tile (L) and right tile (R)
+DEF NODEMAP_BOSS_L EQU NODEMAP_ROUTE_TILE + 24
+DEF NODEMAP_BOSS_R EQU NODEMAP_ROUTE_TILE + 32
+DEF NODEMAP_BOSS_UP   EQU 1 << 0 ; from the shared line up to the boss
+DEF NODEMAP_BOSS_DOWN EQU 1 << 1 ; from a node up to the shared line
+DEF NODEMAP_BOSS_LINE EQU 1 << 2 ; the shared line across the tile
+; two trainers' icon, in the tiles group M leaves free (its lower row 32 tiles on)
+DEF NODEMAP_PAIR_TILE EQU NODEMAP_ROUTE_M + 4
+DEF NUM_NODEMAP_TILES EQU NODEMAP_PAIR_TILE + NODEMAP_ICON_ROW_TILES + 2
 
-DEF NODEMAP_COLUMN_WIDTH EQU 4
-	assert STAGE_COLUMNS * NODEMAP_COLUMN_WIDTH == SCREEN_WIDTH && STAGE_SLOTS == 4
-DEF NODEMAP_LANE_HEIGHT EQU 3 ; rows from a slot to the next
+DEF NODEMAP_SLOT_WIDTH EQU 5
+	assert STAGE_SLOTS * NODEMAP_SLOT_WIDTH == SCREEN_WIDTH && STAGE_SLOTS == 4
+DEF NODEMAP_ROW_HEIGHT EQU 3 ; an icon's two rows and the row of routes over them
+DEF NODEMAP_TOP EQU 1 ; the map's first row on the screen (under the header)
+DEF NODEMAP_HEIGHT EQU 13
+DEF NODEMAP_ROWS_SHOWN EQU 4
+	assert NODEMAP_ROWS_SHOWN * NODEMAP_ROW_HEIGHT < NODEMAP_HEIGHT
+DEF NODEMAP_BOX_Y EQU NODEMAP_TOP + NODEMAP_HEIGHT ; the info box: two lines of text
 
 ; the icons, in the tiles' order
 	const_def
@@ -50,6 +60,8 @@ DEF NODEMAP_LANE_HEIGHT EQU 3 ; rows from a slot to the next
 	const NODEMAP_ICON_BOSS
 	const NODEMAP_ICON_CHAMPION
 	const NODEMAP_ICON_PICK
+	const NODEMAP_ICON_PAIR_CHARM ; the pairs' tiles are among the route tiles (NODEMAP_PAIR_TILE)
+	const NODEMAP_ICON_PAIR_ABILITY
 DEF NUM_NODEMAP_ICONS EQU const_value
 
 ; BG palettes (PAL_BG_TEXT: the header and the boxes)
@@ -64,21 +76,22 @@ DEF NUM_NODEMAP_PALS EQU const_value - NODEMAP_FIRST_PAL
 
 ; the screen's variables
 DEF wNodeMapCursor EQUS "wStringBuffer5"     ; the node under the cursor (its index in wStageNodes)
-DEF wNodeMapLook   EQUS "wStringBuffer5 + 1" ; TRUE: looking around (Up and Down go over every node of the column)
+DEF wNodeMapLook   EQUS "wStringBuffer5 + 1" ; TRUE: looking around (Left and Right go over every node of the row)
 DEF wNodeMapPass   EQUS "wStringBuffer5 + 2" ; the palette of the routes being drawn
 DEF wNodeMapAt     EQUS "wStringBuffer5 + 3" ; the node the player is at (-1 at the stage's start)
 DEF wNodeMapCount  EQUS "wStringBuffer5 + 4" ; how many nodes can be taken (wRunChoices)
 DEF wNodeMapLevel  EQUS "wStringBuffer5 + 5" ; a level to print
 DEF wNodeMapTrail  EQUS "wStringBuffer5 + 6" ; per column, the node taken there (-1: none)
 DEF wNodeMapReady  EQUS "wStringBuffer5 + 6 + STAGE_COLUMNS" ; TRUE once the screen takes input
-	assert 7 + STAGE_COLUMNS <= STRING_BUFFER_LENGTH
+DEF wNodeMapView   EQUS "wStringBuffer5 + 7 + STAGE_COLUMNS" ; the row of the map (a column of wStageNodes) shown lowest
+	assert 8 + STAGE_COLUMNS <= STRING_BUFFER_LENGTH
 
 DEF NODEMAP_INPUT_DELAY EQU 16 ; frames after the screen opens before it takes input
 
 MirageNodeMap::
-; special: the node map. The cursor starts on the first node the player can take; Up and
-; Down go over those, Left and Right look at the other columns (then Up and Down over the
-; whole column; B goes back). A takes the node under the cursor, SELECT takes it with a
+; special: the node map. The cursor starts on the first node the player can take; Left
+; and Right go over those, Up and Down look at the other rows (then Left and Right over
+; the whole row; B goes back), the view following the cursor. A takes the node under the cursor, SELECT takes it with a
 ; Skip Ticket (not a boss), START opens a menu: Map (closes it), the party, the Pack, the
 ; charms, Run info and Give up. The menu is open when the screen comes up, and again after
 ; the party, the Pack or the charms.
@@ -104,7 +117,7 @@ MirageNodeMap::
 	call GetJoypad
 	ld a, TRUE
 	ld [wNodeMapReady], a
-	jmp .opened ; the menu is open when the screen comes up
+	jr .opened ; the menu is open when the screen comes up
 .loop
 	call JoyTextDelay
 	ldh a, [hJoyPressed]
@@ -128,22 +141,22 @@ MirageNodeMap::
 	call DelayFrame
 	jr .loop
 
-.up
-	ld c, -1
-	jr .vertical
-.down
-	ld c, 1
-.vertical
-	call NodeMap_MoveVertical
-	jr .moved
-
 .left
 	ld c, -1
-	jr .horizontal
+	jr .slot
 .right
 	ld c, 1
-.horizontal
-	call NodeMap_MoveHorizontal
+.slot
+	call NodeMap_MoveSlot
+	jr .moved
+
+.down
+	ld c, -1
+	jr .row
+.up
+	ld c, 1
+.row
+	call NodeMap_MoveRow
 	jr .moved
 
 .back
@@ -189,10 +202,10 @@ MirageNodeMap::
 	push af
 	call CloseWindow
 	pop af
-	jmp c, .moved
+	jr c, .moved
 	ld a, [wMenuCursorY]
 	dec a
-	jmp z, .moved ; Map
+	jr z, .moved ; Map
 	dec a
 	jr z, .party
 	dec a
@@ -240,12 +253,45 @@ MirageNodeMap::
 ; ---------------------------------------------------------------- the cursor
 
 NodeMap_ToChoices:
-; The cursor on the first node the player can take; no longer looking around.
+; The cursor on the first node the player can take; no longer looking around. The view
+; from the row the player is at (the first at a stage's start), or as near as shows the
+; last row at the top.
 	xor a
 	ld [wNodeMapLook], a
 	ld hl, wRunChoices
 	call Mirage_ReadStage
 	ld [wNodeMapCursor], a
+	ld hl, wRunNode
+	call Mirage_ReadRun
+	bit RUN_NODE_AT_F, a
+	jr nz, .at_node
+	xor a
+.at_node
+	and RUN_NODE_COLUMN_MASK
+	cp STAGE_COLUMNS - NODEMAP_ROWS_SHOWN
+	jr c, .got_view
+	ld a, STAGE_COLUMNS - NODEMAP_ROWS_SHOWN
+.got_view
+	ld [wNodeMapView], a
+	; fallthrough
+NodeMap_SetView:
+; The view moves as little as shows the cursor's row.
+	ld a, [wNodeMapCursor]
+	rrca
+	rrca
+	and %111
+	ld b, a
+	ld hl, wNodeMapView
+	cp [hl]
+	jr c, .set ; under the view
+	ld a, [hl]
+	add NODEMAP_ROWS_SHOWN - 1
+	cp b
+	ret nc
+	ld a, b
+	sub NODEMAP_ROWS_SHOWN - 1
+.set
+	ld [hl], a
 	ret
 
 NodeMap_ChoiceNumber:
@@ -279,9 +325,9 @@ NodeMap_NodeExists:
 	and a
 	ret
 
-NodeMap_MoveVertical:
+NodeMap_MoveSlot:
 ; The cursor c nodes (-1 or 1) on: over the nodes the player can take while it's on one
-; (from the last to the first and back); looking around, over the column's nodes.
+; (from the last to the first and back); looking around, over the row's nodes.
 	ld a, [wNodeMapLook]
 	and a
 	jr nz, .column
@@ -335,9 +381,10 @@ NodeMap_MoveVertical:
 	ld [wNodeMapCursor], a
 	ret
 
-NodeMap_MoveHorizontal:
-; The cursor to the column c (-1 or 1) on, on its node nearest to the cursor's row; the
-; player is looking around from then on. It stays if that column has no node.
+NodeMap_MoveRow:
+; The cursor to the row c (-1 or 1) on (a column of wStageNodes), on its node nearest to
+; the cursor's slot; the player is looking around from then on. It stays if that row has
+; no node.
 	ld a, [wNodeMapCursor]
 	ld d, a
 	rrca
@@ -409,13 +456,10 @@ NodeMap_CanSkip:
 NodeMap_AskSkip:
 ; Asks in the info box whether to skip the node; carry if not (B).
 	call NodeMap_ClearInfo
-	hlcoord 1, 13
+	hlcoord 1, NODEMAP_BOX_Y + 1
 	ld de, .Ask
 	rst PlaceString
-	hlcoord 1, 14
-	inc de
-	rst PlaceString
-	hlcoord 1, 16
+	hlcoord 1, NODEMAP_BOX_Y + 2
 	inc de
 	rst PlaceString
 	call WaitBGMap
@@ -436,8 +480,7 @@ NodeMap_AskSkip:
 	ret
 
 .Ask:
-	db "Use a Skip Ticket@"
-	db "to skip this node?@"
+	db "Use a Skip Ticket?@"
 	db "A: Yes  B: No@"
 
 ; ---------------------------------------------------------------- drawing
@@ -462,35 +505,30 @@ NodeMap_DrawScreen:
 	call GetSGBLayout
 	call NodeMap_SetPalettes
 	call NodeMap_FindTrail
-	; the header and the info box in the text palette, the map in the dimmed one (its
-	; first colour is the background's)
+	; the header and the info box in the text palette
 	hlcoord 0, 0, wAttrmap
 	lb bc, 1, SCREEN_WIDTH
 	ld a, PAL_BG_TEXT
 	farcall FillBoxCGB
-	hlcoord 0, 1, wAttrmap
-	lb bc, 11, SCREEN_WIDTH
-	ld a, NODEMAP_PAL_DIM
+	hlcoord 0, NODEMAP_BOX_Y, wAttrmap
+	lb bc, SCREEN_HEIGHT - NODEMAP_BOX_Y, SCREEN_WIDTH
+	ld a, PAL_BG_TEXT
 	farcall FillBoxCGB
 	call NodeMap_DrawHeader
-	ld a, NODEMAP_PAL_DIM
-	call NodeMap_DrawRoutes
-	ld a, NODEMAP_PAL_OPEN
-	call NodeMap_DrawRoutes
-	ld a, NODEMAP_PAL_TRAIL
-	call NodeMap_DrawRoutes
-	call NodeMap_DrawNodes
-	hlcoord 0, 12
-	lb bc, 4, SCREEN_WIDTH - 2
+	hlcoord 0, NODEMAP_BOX_Y
+	lb bc, 2, SCREEN_WIDTH - 2
 	call Textbox
 	call EnableLCD
 	call NodeMap_Update
 	jmp SetDefaultBGPAndOBP
 
 NodeMap_Update:
-; the parts that follow the cursor: the nodes' palettes and the info box
+; the parts that follow the cursor: the map's rows in view, the nodes' palettes and the
+; info box
 	xor a
 	ldh [hBGMapMode], a
+	call NodeMap_SetView
+	call NodeMap_DrawMap
 	call NodeMap_ColorNodes
 	call NodeMap_Info
 	farcall ApplyAttrmap
@@ -572,11 +610,49 @@ NodeMap_OnTrail:
 	pop bc
 	ret
 
+NodeMap_DrawMap:
+; The map's rows for the view: the routes (the dimmed ones first: a later pass draws over
+; an earlier one's tiles), the nodes, and an arrow at the right edge where rows are out of
+; view. The map is in the dimmed palette (its first colour is the background's).
+	hlcoord 0, NODEMAP_TOP
+	lb bc, NODEMAP_HEIGHT, SCREEN_WIDTH
+	call ClearBox
+	hlcoord 0, NODEMAP_TOP, wAttrmap
+	lb bc, NODEMAP_HEIGHT, SCREEN_WIDTH
+	ld a, NODEMAP_PAL_DIM
+	farcall FillBoxCGB
+	ld a, NODEMAP_PAL_DIM
+	call NodeMap_DrawRoutes
+	ld a, NODEMAP_PAL_OPEN
+	call NodeMap_DrawRoutes
+	ld a, NODEMAP_PAL_TRAIL
+	call NodeMap_DrawRoutes
+	call NodeMap_DrawNodes
+	ld a, [wNodeMapView]
+	and a
+	jr z, .none_under
+	hlcoord SCREEN_WIDTH - 1, NODEMAP_TOP + NODEMAP_HEIGHT - 1
+	ld [hl], '▼'
+.none_under
+	ld a, [wNodeMapView]
+	cp STAGE_COLUMNS - NODEMAP_ROWS_SHOWN
+	ret nc
+	hlcoord SCREEN_WIDTH - 1, NODEMAP_TOP
+	ld [hl], '▲'
+	ret
+
 NodeMap_Coord:
-; hl = where node a's icon starts in wTilemap. Keeps bc and de.
+; hl = where node a's icon starts in wTilemap; carry if its row is in view. Keeps bc and de.
 	push de
 	ld e, a
-	and %11
+	rrca
+	rrca
+	and %111
+	ld hl, wNodeMapView
+	sub [hl]
+	jr c, .hidden
+	cp NODEMAP_ROWS_SHOWN
+	jr nc, .hidden
 	add a
 	ld hl, .Rows
 	call Gen_AddAToHL
@@ -584,18 +660,30 @@ NodeMap_Coord:
 	ld h, [hl]
 	ld l, a
 	ld a, e
-	and %11111100 ; NODEMAP_COLUMN_WIDTH a column
+	and %11
+	ld d, a
+	add a
+	add a
+	add d
+	assert NODEMAP_SLOT_WIDTH == 5
 	inc a
 	call Gen_AddAToHL
 	pop de
+	scf
+	ret
+
+.hidden
+	pop de
+	and a
 	ret
 
 .Rows:
+; an icon's upper row, by the rows its node is above the view's lowest
 	table_width 2
-for slot, STAGE_SLOTS
-	dw wTilemap + (1 + slot * NODEMAP_LANE_HEIGHT) * SCREEN_WIDTH
+for row, NODEMAP_ROWS_SHOWN
+	dw wTilemap + (NODEMAP_TOP + NODEMAP_HEIGHT - 2 - row * NODEMAP_ROW_HEIGHT) * SCREEN_WIDTH
 endr
-	assert_table_length STAGE_SLOTS
+	assert_table_length NODEMAP_ROWS_SHOWN
 
 NodeMap_Icon:
 ; a = the icon of node byte a.
@@ -606,6 +694,9 @@ NodeMap_Icon:
 	jr z, .item
 	cp NODE_BOSS
 	jr z, .boss
+	cp NODE_TRAINER
+	jr z, .trainer
+.by_type
 	ld hl, .Icons
 	call Gen_AddAToHL
 	ld a, [hl]
@@ -615,6 +706,17 @@ NodeMap_Icon:
 	ld a, b
 	and $f
 	add NODEMAP_ICON_RECOVERY
+	ret
+
+.trainer
+	ld a, b
+	and $f
+	assert TRAINER_SINGLE == 0
+	ld a, NODE_TRAINER
+	jr z, .by_type
+	ld a, b
+	and $f
+	add NODEMAP_ICON_PAIR_CHARM - TRAINER_PAIR_CHARM
 	ret
 
 .boss
@@ -641,7 +743,7 @@ NodeMap_Icon:
 	assert_table_length NUM_NODE_TYPES
 
 NodeMap_DrawNodes:
-; every node's icon
+; the icon of every node in view
 	ld c, 0
 .node
 	ld a, c
@@ -652,10 +754,15 @@ NodeMap_DrawNodes:
 	push bc
 	call NodeMap_Icon
 	pop bc
+	cp NODEMAP_ICON_PAIR_CHARM
+	jr c, .got_icon
+	ld a, NODEMAP_PAIR_TILE / 2
+.got_icon
 	add a
 	ld b, a ; the icon's first tile
 	ld a, c
 	call NodeMap_Coord
+	jr nc, .next
 	ld a, b
 	ld [hli], a
 	inc a
@@ -674,7 +781,7 @@ NodeMap_DrawNodes:
 	ret
 
 NodeMap_ColorNodes:
-; every node's icon in its palette (NodeMap_NodePal)
+; the icon of every node in view in its palette (NodeMap_NodePal)
 	ld c, 0
 .node
 	ld a, c
@@ -689,6 +796,7 @@ NodeMap_ColorNodes:
 	ld b, a
 	ld a, c
 	call NodeMap_Coord
+	jr nc, .next
 	ld de, wAttrmap - wTilemap
 	add hl, de
 	ld a, b
@@ -796,79 +904,64 @@ NodeMap_DrawRoutes:
 	ret
 
 NodeMap_DrawRoute:
-; The route from node d to slot e of the next column, in palette [wNodeMapPass]. Between
-; two columns of stops a route goes across, or to the next lane up or down (a slanted
-; line), so no two routes share more than an end; a route up and a route down between the
-; same two lanes cross.
+; The route from node d to slot e of the next row, in palette [wNodeMapPass], if node d
+; is in view. Between two rows of stops a route goes straight up or to the next slot east
+; or west.
 	ld a, d
 	cp (STAGE_COLUMNS - 2) * STAGE_SLOTS
 	jr nc, NodeMap_DrawBossRoute
 	call NodeMap_Coord
-	inc hl
-	inc hl
+	ret nc
+	ld bc, -SCREEN_WIDTH
+	add hl, bc ; the row of routes, over the icon's left tile
 	ld a, d
 	and %11
 	cp e
-	jr z, .across
-	jr c, .down
-	; up: from this row's first tile to the second tile two rows up
-	ld b, NODEMAP_LANE_UP
-	call NodeMap_AddLaneLines
-	ld bc, -SCREEN_WIDTH
-	add hl, bc
-	lb bc, NODEMAP_MID_UP, NODEMAP_MID_A_TILE
-	call NodeMap_AddLines.add
-	inc hl
-	lb bc, NODEMAP_MID_UP, NODEMAP_MID_B_TILE
-	call NodeMap_AddLines.add
-	ld bc, -SCREEN_WIDTH
-	add hl, bc
-	ld a, NODEMAP_TILE_UP_3
-	jr NodeMap_PutRoute
+	jr z, .straight
+	jr c, .east
+	lb bc, NODEMAP_ROUTE_WEST, NODEMAP_ROUTE_B
+	call NodeMap_AddLines
+	ld d, NODEMAP_SLOT_WIDTH - 2
+.west_run
+	dec hl
+	lb bc, NODEMAP_RUN_WEST, NODEMAP_ROUTE_M
+	call NodeMap_AddLines
+	dec d
+	jr nz, .west_run
+	dec hl
+	lb bc, NODEMAP_ROUTE_WEST, NODEMAP_ROUTE_A
+	jr NodeMap_AddLines
 
-.across
-	ld b, NODEMAP_LANE_ACROSS
-	call NodeMap_AddLaneLines
+.straight
+	lb bc, NODEMAP_ROUTE_STRAIGHT, NODEMAP_ROUTE_B
+	call NodeMap_AddLines
 	inc hl
-	ld b, NODEMAP_LANE_ACROSS
-	jr NodeMap_AddLaneLines
+	lb bc, NODEMAP_ROUTE_STRAIGHT, NODEMAP_ROUTE_A
+	jr NodeMap_AddLines
 
-.down
-	; from the next row's first tile to the second tile of the lane below
-	ld bc, SCREEN_WIDTH
-	add hl, bc
-	ld a, NODEMAP_TILE_DOWN_1
-	call NodeMap_PutRoute
-	ld bc, SCREEN_WIDTH
-	add hl, bc
-	lb bc, NODEMAP_MID_DOWN, NODEMAP_MID_A_TILE
-	call NodeMap_AddLines.add
+.east
 	inc hl
-	lb bc, NODEMAP_MID_DOWN, NODEMAP_MID_B_TILE
-	call NodeMap_AddLines.add
-	ld bc, SCREEN_WIDTH
-	add hl, bc
-	ld b, NODEMAP_LANE_DOWN
+	lb bc, NODEMAP_ROUTE_EAST, NODEMAP_ROUTE_A
+	call NodeMap_AddLines
+	ld d, NODEMAP_SLOT_WIDTH - 2
+.east_run
+	inc hl
+	lb bc, NODEMAP_RUN_EAST, NODEMAP_ROUTE_M
+	call NodeMap_AddLines
+	dec d
+	jr nz, .east_run
+	inc hl
+	lb bc, NODEMAP_ROUTE_EAST, NODEMAP_ROUTE_B
 	; fallthrough
-NodeMap_AddLaneLines:
-; The lane row's route tile at hl gains the lines b (NODEMAP_LANE_*).
-	ld c, NODEMAP_LANE_TILE
-	jr NodeMap_AddLines.add
-
 NodeMap_AddLines:
-; The route tile at hl, before the boss, gains the lines b (NODEMAP_LINE_*).
-	ld c, NODEMAP_LINE_TILE
-.add
-; (the tile at hl, of the tiles from c, gains the lines b)
+; The route tile at hl, of the group of tiles from c, gains the lines b, in palette
+; [wNodeMapPass]. Keeps de and hl.
 	ld a, [hl]
 	cp ' '
 	jr nz, .has_lines
 	ld a, c
 .has_lines
 	or b
-	; fallthrough
-NodeMap_PutRoute:
-; The route tile at hl = a, in palette [wNodeMapPass]. Keeps de and hl.
 	ld [hl], a
 	push hl
 	ld bc, wAttrmap - wTilemap
@@ -879,58 +972,89 @@ NodeMap_PutRoute:
 	ret
 
 NodeMap_DrawBossRoute:
-; The route from node d to the boss (slot e), in palette [wNodeMapPass]. Every node of
-; the column leads there, so the routes share a line: out of the node to the middle of
-; the first tile, up or down that tile's column to the boss's row, and across the second
-; tile.
-	ld a, d
-	and %11111100
-	or e
-	call NodeMap_Coord
-	inc hl
-	inc hl
-	ld b, NODEMAP_LINE_E
-	call NodeMap_AddLines
-	inc hl
-	ld b, NODEMAP_LINE_W | NODEMAP_LINE_E
-	call NodeMap_AddLines
-	dec hl
-	push hl ; the first tile's column, at the boss's row
+; The route from node d to the boss (slot e), in palette [wNodeMapPass], if node d is in
+; view. Every node of the row leads there, so the routes share a line: up out of the node
+; to the line, along it to the boss's slot, and up.
 	ld a, d
 	call NodeMap_Coord
-	inc hl
-	inc hl
-	ld b, NODEMAP_LINE_W
-	call NodeMap_AddLines
-	pop bc
-	; from the upper of the two rows down to the lower one
+	ret nc
+	ld bc, -SCREEN_WIDTH
+	add hl, bc
 	ld a, d
 	and %11
 	sub e
-	ret z
-	jr nc, .rows ; the boss's row is the upper one
-	ld b, h
-	ld c, l
+	jr z, .under
+	jr c, .east
+	ld d, a ; the slots to the boss's
+	lb bc, NODEMAP_BOSS_DOWN | NODEMAP_BOSS_LINE, NODEMAP_BOSS_L
+	call NodeMap_AddLines
+	inc hl
+	lb bc, NODEMAP_BOSS_DOWN, NODEMAP_BOSS_R
+	call NodeMap_AddLines
+	dec hl
+.west_slot
+	ld e, NODEMAP_SLOT_WIDTH - 2
+.west_run
+	dec hl
+	lb bc, NODEMAP_RUN_EAST, NODEMAP_ROUTE_M
+	call NodeMap_AddLines
+	dec e
+	jr nz, .west_run
+	dec hl
+	dec d
+	jr z, .west_boss
+	lb bc, NODEMAP_BOSS_LINE, NODEMAP_BOSS_R
+	call NodeMap_AddLines
+	dec hl
+	lb bc, NODEMAP_BOSS_LINE, NODEMAP_BOSS_L
+	call NodeMap_AddLines
+	jr .west_slot
+.west_boss
+	lb bc, NODEMAP_BOSS_UP | NODEMAP_BOSS_LINE, NODEMAP_BOSS_R
+	call NodeMap_AddLines
+	dec hl
+	lb bc, NODEMAP_BOSS_UP, NODEMAP_BOSS_L
+	jr NodeMap_AddLines
+
+.under
+	lb bc, NODEMAP_BOSS_UP | NODEMAP_BOSS_DOWN, NODEMAP_BOSS_L
+	call NodeMap_AddLines
+	inc hl
+	lb bc, NODEMAP_BOSS_UP | NODEMAP_BOSS_DOWN, NODEMAP_BOSS_R
+	jr NodeMap_AddLines
+
+.east
 	cpl
 	inc a
-.rows
-	ld h, b
-	ld l, c
-	ld c, a
-	add a
-	add c
-	ld c, a
-	assert NODEMAP_LANE_HEIGHT == 3
-.row
-	push bc
-	ld bc, SCREEN_WIDTH
-	add hl, bc
-	ld b, NODEMAP_LINE_N
+	ld d, a
+	lb bc, NODEMAP_BOSS_DOWN, NODEMAP_BOSS_L
 	call NodeMap_AddLines
-	pop bc
-	dec c
-	jr nz, .row
-	ret
+	inc hl
+	lb bc, NODEMAP_BOSS_DOWN | NODEMAP_BOSS_LINE, NODEMAP_BOSS_R
+	call NodeMap_AddLines
+.east_slot
+	ld e, NODEMAP_SLOT_WIDTH - 2
+.east_run
+	inc hl
+	lb bc, NODEMAP_RUN_EAST, NODEMAP_ROUTE_M
+	call NodeMap_AddLines
+	dec e
+	jr nz, .east_run
+	inc hl
+	dec d
+	jr z, .east_boss
+	lb bc, NODEMAP_BOSS_LINE, NODEMAP_BOSS_L
+	call NodeMap_AddLines
+	inc hl
+	lb bc, NODEMAP_BOSS_LINE, NODEMAP_BOSS_R
+	call NodeMap_AddLines
+	jr .east_slot
+.east_boss
+	lb bc, NODEMAP_BOSS_UP | NODEMAP_BOSS_LINE, NODEMAP_BOSS_L
+	call NodeMap_AddLines
+	inc hl
+	lb bc, NODEMAP_BOSS_UP, NODEMAP_BOSS_R
+	jmp NodeMap_AddLines
 
 NodeMap_DrawHeader:
 ; "Stage N" and the stage's theme; "Champion" for the last stage
@@ -988,14 +1112,14 @@ NodeMap_DrawHeader:
 ; ---------------------------------------------------------------- the info box
 
 NodeMap_ClearInfo:
-	hlcoord 1, 13
-	lb bc, 4, SCREEN_WIDTH - 2
+	hlcoord 1, NODEMAP_BOX_Y + 1
+	lb bc, 2, SCREEN_WIDTH - 2
 	jmp ClearBox
 
 NodeMap_Info:
-; The info box for the node under the cursor: its name, two lines about it, and the party's
-; level now and once the node is done. The boss: its name, its type (the Champion: the
-; name) and its team's level.
+; The info box for the node under the cursor: its name, at the line's end the party's
+; level now and once the node is done, and a line about it. The boss: its name and its
+; team's level, then its type (the Champion: "Champion").
 	call NodeMap_ClearInfo
 	ld a, [wNodeMapCursor]
 	call NodeMap_NodeExists
@@ -1016,17 +1140,14 @@ NodeMap_Info:
 	inc hl
 	ld d, [hl]
 .got_texts
-	hlcoord 1, 13
-	rst PlaceString
 	pop af
 	cp NODEMAP_ICON_BOSS
 	jr z, .boss
 	cp NODEMAP_ICON_CHAMPION
 	jmp z, .champion
-	hlcoord 1, 14
-	inc de
+	hlcoord 1, NODEMAP_BOX_Y + 1
 	rst PlaceString
-	hlcoord 1, 15
+	hlcoord 1, NODEMAP_BOX_Y + 2
 	inc de
 	rst PlaceString
 	; the party's level after the node
@@ -1036,19 +1157,21 @@ NodeMap_Info:
 	and %111
 	call Mirage_LevelPastColumn
 	ld [wNodeMapLevel], a
-	hlcoord 1, 16
-	ld de, .Party
+	cp 100
+	jmp nc, .level ; three digits: that level alone
+	hlcoord SCREEN_WIDTH - 8, NODEMAP_BOX_Y + 1
+	ld de, .Lv
 	rst PlaceString
 	ld h, b
 	ld l, c
 	ld de, wBaseLevel
 	lb bc, 1, 2
 	call PrintNum
-	ld de, .To
-	rst PlaceString
-	ld h, b
-	ld l, c
-	jmp .number
+	ld a, '→'
+	ld [hli], a
+	ld de, wNodeMapLevel
+	lb bc, 1, 2
+	jmp PrintNum
 
 .boss
 	; its name: a boss Pokémon's species, or the trainer's
@@ -1066,7 +1189,7 @@ NodeMap_Info:
 	ld b, [hl]
 	farcall GetTrainerName
 .named
-	hlcoord 1, 14
+	hlcoord 1, NODEMAP_BOX_Y + 1
 	ld de, wStringBuffer1
 	rst PlaceString
 	; its type
@@ -1075,7 +1198,7 @@ NodeMap_Info:
 	call Mirage_BossTypeOf
 	ld [wNamedObjectIndex], a
 	farcall GetTypeName
-	hlcoord 1, 15
+	hlcoord 1, NODEMAP_BOX_Y + 2
 	ld de, wStringBuffer1
 	rst PlaceString
 	ld h, b
@@ -1083,9 +1206,9 @@ NodeMap_Info:
 	ld de, .Type
 	rst PlaceString
 	call Mirage_StageRaidRank
-	lb bc, 1, FALSE ; a trainer's team: a level above the party
+	ld b, 1 ; a trainer's team: a level above the party
 	jr nc, .team
-	lb bc, 2, TRUE ; a boss Pokémon: two
+	inc b ; a boss Pokémon: two
 	jr .team
 
 .champion
@@ -1097,9 +1220,12 @@ NodeMap_Info:
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
-	hlcoord 1, 14
+	hlcoord 1, NODEMAP_BOX_Y + 1
 	rst PlaceString
-	lb bc, 2, FALSE
+	hlcoord 1, NODEMAP_BOX_Y + 2
+	ld de, .Champion
+	rst PlaceString
+	ld b, 2
 .team
 	; the party's level when it gets there, and the team's levels above
 	farcall MirageLegendLevels
@@ -1113,25 +1239,27 @@ NodeMap_Info:
 	pop bc
 	add b
 	ld [wNodeMapLevel], a
-	hlcoord 1, 16
-	ld de, .Team
-	dec c
-	jr nz, .got_label
-	ld de, .Level
-.got_label
+.level
+; "Lv" and [wNodeMapLevel] at the first line's end
+	ld a, [wNodeMapLevel]
+	cp 100
+	hlcoord SCREEN_WIDTH - 5, NODEMAP_BOX_Y + 1
+	lb bc, 1, 2
+	jr c, .got_digits
+	dec hl
+	inc c
+.got_digits
+	push bc
+	ld de, .Lv
 	rst PlaceString
 	ld h, b
 	ld l, c
-.number
+	pop bc
 	ld de, wNodeMapLevel
-	lb bc, 1, 2
 	jmp PrintNum
 
-.Party: db "Party: Lv@"
-.To:    db " to @"
-.Team:  db "Its team: Lv@"
-.Level: db "Its level: Lv@"
-.Type:  db " type@"
+.Lv:   db "Lv@"
+.Type: db " type@"
 
 .Texts:
 	table_width 2
@@ -1151,74 +1279,67 @@ NodeMap_Info:
 	dw .Boss
 	dw .Champion
 	dw .Pick
+	dw .PairCharm
+	dw .PairAbility
 	assert_table_length NUM_NODEMAP_ICONS
 
-; a name, then two lines (up to 18 characters each)
+; a name (up to 10 characters: the levels follow it), then a line (up to 18)
 .Wild:
-	db "Wild #mon@"
-	db "Catch one with the@"
-	db "Trial Ball.@"
+	db "Wild@"
+	db "Catch one to join.@"
 .Trainer:
 	db "Trainer@"
-	db "Win for a pick of@"
-	db "three items.@"
+	db "Win: pick an item.@"
+.PairCharm:
+	db "Trainer ×2@"
+	db "Win: a charm.@"
+.PairAbility:
+	db "Trainer ×2@"
+	db "Win: an ability.@"
 .Recovery:
 	db "Recovery@"
-	db "Pick 1 of 3@"
-	db "healing items.@"
+	db "Items or a rest.@"
 .Evolution:
 	db "Evolution@"
-	db "Pick 1 of 3 items@"
-	db "to evolve with.@"
+	db "Items to evolve.@"
 .Power:
 	db "Power@"
-	db "Pick 1 of 3 strong@"
-	db "held items.@"
+	db "Strong held items.@"
 .Utility:
 	db "Utility@"
-	db "Pick 1 of 3 useful@"
-	db "held items.@"
+	db "Niche held items.@"
 .Moves:
 	db "Moves@"
-	db "Pick 1 of 3 moves@"
-	db "to teach at once.@"
+	db "A move to teach.@"
 .Charm:
 	db "Charm@"
-	db "Pick 1 of 3 charms@"
-	db "to wear.@"
+	db "A charm to wear.@"
 .Ability:
 	db "Ability@"
-	db "Pick 1 of 3 bonus@"
-	db "abilities.@"
+	db "A bonus ability.@"
 .Cache:
-	db "Trickster's cache@"
-	db "Pick 1 of 3 rare@"
-	db "tools.@"
+	db "Cache@"
+	db "Trickster's tools.@"
 .Pick:
 	db "#mon@"
-	db "Pick 1 of 3 to@"
-	db "join you.@"
+	db "1 of 3 joins you.@"
 .Hidden:
 	db "?@"
-	db "Nobody knows what@"
-	db "waits here.@"
+	db "Nobody knows.@"
 .Center:
-	db "#mon Center@"
-	db "Heal, use the PC,@"
-	db "relearn moves.@"
+	db "Center@"
+	db "Heal, PC, moves.@"
 .WildBoss:
 	db "Wild boss@"
-	db "A strong wild@"
-	db "#mon.@"
+	db "A strong wild one.@"
 .Boss:
-	db "Boss@"
 .Champion:
 	db "Champion@"
 
 ; ---------------------------------------------------------------- palettes
 
 NodeMap_RevealedTexts:
-; c = a "?" node's byte: carry and de = its real texts (a name, then two lines) if the run
+; c = a "?" node's byte: carry and de = its real texts (a name, then a line) if the run
 ; has Clairvoyance.
 	ld a, RUNBOON_CLAIRVOYANCE
 	call CheckRunBoon
@@ -1260,27 +1381,21 @@ NodeMap_RevealedTexts:
 .Tutor:
 	db "Move tutor@"
 	db "Learn 1 of 3 moves@"
-	db "at once.@"
 .Egg:
 	db "Egg@"
-	db "An Egg to hatch at@"
-	db "the next stage.@"
+	db "Hatches next stage@"
 .Gamble:
 	db "Gamble@"
-	db "Swap a #mon for@"
-	db "a mystery one.@"
+	db "Swap for a mystery@"
 .Trial:
-	db "Mew's trial@"
-	db "Win its fight for@"
-	db "a rare tool.@"
+	db "Mew's test@"
+	db "Win: a rare tool.@"
 .Rest:
 	db "Rest spot@"
-	db "Heal the party or@"
-	db "look for an item.@"
+	db "Heal or an item.@"
 .Pact:
-	db "Celebi's pact@"
-	db "A blessing with a@"
-	db "price, or walk on.@"
+	db "Pact@"
+	db "Celebi's blessing.@"
 
 NodeMap_SetPalettes:
 ; The map's palettes in wBGPals1: .Palettes, each with the stage theme's background as its
@@ -1336,7 +1451,7 @@ NodeMap_SetPalettes:
 	ld d, h
 	ld e, l
 	ld a, NODEMAP_PAL_BOSS * 4 + 2
-	jmp NodeMap_SetColor
+	jr NodeMap_SetColor
 
 .Palettes:
 	table_width PAL_COLOR_SIZE * 4

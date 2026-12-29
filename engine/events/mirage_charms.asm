@@ -264,8 +264,18 @@ GetCharmTableEntry:
 
 PickName::
 ; The pick-one screen: wStringBuffer2 = the name of charm (PICK_CHARMS), ability
-; (PICK_ABILITIES) or boon (PICK_BOONS) [wNamedObjectIndex].
+; (PICK_ABILITIES) or boon (PICK_BOONS) [wNamedObjectIndex], or of the rest (PICK_REST).
 	ld a, [wPickMode]
+	cp PICK_REST
+	jr nz, .not_rest
+	ld hl, .Rest
+	ld de, wStringBuffer2
+	ld bc, .RestEnd - .Rest
+	rst CopyBytes
+	ret
+.Rest: db "Rest@"
+.RestEnd
+.not_rest
 	cp PICK_BOONS
 	jr nz, .not_boon
 	farjp RunBoonName
@@ -283,6 +293,9 @@ PickPictureItem::
 	push bc
 	ld b, a
 	ld a, [wPickMode]
+	ld hl, BERRY_JUICE
+	cp PICK_REST
+	jr z, .item
 	cp PICK_BOONS
 	jr nz, .not_boon
 	ld a, b
@@ -294,6 +307,7 @@ PickPictureItem::
 	jr c, .done
 	jr z, .charm
 	ld hl, ABILITY_CAPSULE
+.item
 	call GetItemIDFromIndex
 	jr .done
 
@@ -313,8 +327,17 @@ CharmPictureItem:
 
 PickDescription::
 ; The pick-one screen's text box: the highlighted charm's or ability's ([wCurSpecies])
-; description.
+; description, or the rest's.
 	ld a, [wPickMode]
+	cp PICK_REST
+	jr nz, .not_rest
+	hlcoord 1, 14
+	ld de, .Rest
+	jmp PlaceString
+.Rest:
+	db   "Heals the party by"
+	next "two fifths, now.@"
+.not_rest
 	cp PICK_BOONS
 	jr nz, .not_boon
 	ld a, [wCurSpecies]

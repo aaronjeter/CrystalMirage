@@ -1648,6 +1648,7 @@ GengarEvosAttacks:
 
 OnixEvosAttacks:
 	dbww EVOLVE_ITEM, METAL_COAT, STEELIX
+	dbbw EVOLVE_LEVEL, 44, STEELIX
 	db 0 ; no more evolutions
 OnixLearnset:
 	dbw 1, TACKLE
@@ -2191,6 +2192,7 @@ StarmieEvosAttacks:
 
 MrMimeEvosAttacks:
 	dbww EVOLVE_ITEM, ICE_STONE, MR__RIME
+	dbbw EVOLVE_LEVEL, 44, MR__RIME
 	db 0 ; no more evolutions
 	dbw 1, POUND
 	dbw 1, BARRIER
@@ -2466,6 +2468,9 @@ EeveeEvosAttacks:
 	dbww EVOLVE_ITEM, DAWN_STONE, SYLVEON
 	dbww EVOLVE_ITEM, LEAF_STONE, LEAFEON
 	dbww EVOLVE_ITEM, ICE_STONE, GLACEON
+	dbbw EVOLVE_LEVEL, 44, JOLTEON
+	dbbw EVOLVE_LEVEL, 44, VAPOREON
+	dbbw EVOLVE_LEVEL, 44, FLAREON
 	db 0 ; no more evolutions
 	dbw 1, TACKLE
 	dbw 1, TAIL_WHIP

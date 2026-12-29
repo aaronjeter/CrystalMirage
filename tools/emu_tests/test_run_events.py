@@ -94,7 +94,7 @@ def main():
         g.press('B', after=60)
         g.frames(120)
         loop.to_menu(g)
-        kinds |= {n & 15 for n in g.rd('wStageNodes', 20) if n >> 4 == stops.NODE_EVENT}
+        kinds |= {n & 15 for n in g.rd('wStageNodes', 28) if n >> 4 == stops.NODE_EVENT}
         if len(kinds) == 5:
             break
     check('every event kind comes up on the stage maps', kinds == {0, 1, 2, 3, 4}, kinds)

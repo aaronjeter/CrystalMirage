@@ -476,6 +476,7 @@ TogepiLearnset:
 
 TogeticEvosAttacks:
 	dbww EVOLVE_ITEM, DAWN_STONE, TOGEKISS
+	dbbw EVOLVE_LEVEL, 44, TOGEKISS
 	db 0 ; no more evolutions
 	learnset_of Togepi
 

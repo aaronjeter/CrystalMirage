@@ -106,10 +106,14 @@ DEF NUM_ITEM_THEMES EQU const_value
 	const MIRAGE_POOL_RECOVERY_PREMIUM ; its premium item
 DEF MIRAGE_MEGA_SLOT EQU $ffff ; a pool entry: a Mega stone someone can use, from MEGA_PICK_STAGE
 DEF MIRAGE_BOOSTER_SLOT EQU $fffe ; a pool entry: the item that boosts a type of a party Pokémon
+DEF MIRAGE_EVOLUTION_SLOT EQU $fffd ; a pool entry: an item a party Pokémon evolves with
+DEF MIRAGE_REST_SLOT EQU $fffc ; a Recovery node's rest, among its drawn items
 DEF MEGA_PICK_STAGE EQU 5
 DEF MIRAGE_PICK_TAUGHT EQU $fe ; MirageItemPick's wScriptVar: a Moves pick's move was taught
 DEF MIRAGE_PICK_CHARM   EQU $fd ; a charm was picked (wGivePick), now owned
 DEF MIRAGE_PICK_ABILITY EQU $fc ; an ability was picked (wGivePick), not given yet
+DEF MIRAGE_PICK_RESTED EQU $fa ; the rest was picked: the party is healed
+DEF REST_HEAL_PERCENT EQU 40 ; of their maximum HP, to the standing Pokémon
 
 ; event kinds (an event node's param)
 	const_def
@@ -179,7 +183,7 @@ DEF STATS_AT_MAX_EVS EQU TRUE
 
 DEF MIRAGE_BOX_NO_ROOM EQU $ff ; MirageOpenBox's wPickCount: the Pack had no room
 
-DEF STAGE_COLUMNS EQU 5 ; wStageNodes: the columns of a stage's map, the boss in the last
+DEF STAGE_COLUMNS EQU 7 ; wStageNodes: the columns of a stage's map (the node map's rows), the boss in the last
 DEF STAGE_SLOTS EQU 4   ; the node slots of a column
 
 DEF RUN_NODE_COLUMN_MASK EQU %00000111
@@ -261,11 +265,18 @@ DEF BIG_POOL_PERCENT EQU 25
 	const STOP_TRIAL_F            ; Mew's trial: the stop trainer fights alone with TRIAL_TEAM Pokémon
 	const STOP_CAUGHT_ONCE_F      ; with Second Net: the first of the stop's two catches is made
 
-DEF STOP_TWO_TRAINERS_STAGE EQU 3 ; a trainer stop has two trainers from this stage on
+; a trainer node's param
+	const_def
+	const TRAINER_SINGLE
+	const TRAINER_PAIR_CHARM   ; two trainers, who fight together; the pick after is a charm
+	const TRAINER_PAIR_ABILITY ; the same with an ability
+DEF TRAINER_PAIR_ODDS EQU 12 ; 2 trainer nodes in this many are pairs, one of each kind
 DEF RUN_BOX EQU 1 ; the PC box of a run's Pokémon
 DEF RUN_FALLEN_BOX EQU 2 ; a classic run's fallen Pokémon (engine/events/mirage_fallen.asm)
-DEF STOP_TRAINER_TEAM_DROP EQU 2 ; a stop trainer has 2 Pokémon fewer than the boss (2-4)
-DEF STOP_DUO_TEAM EQU 3 ; at most 3 each when a stop's two trainers fight together
+; a stop trainer's Pokémon (one fewer each at a pair node; 1 in the run's first battle)
+DEF STOP_TEAM_EARLY EQU 2
+DEF STOP_TEAM_LATE  EQU 3
+DEF STOP_TEAM_LATE_STAGE EQU 5 ; the first stage with STOP_TEAM_LATE
 
 ; a stop map's objects whose sprites MirageStopSetup sets (wVariableSprites)
 DEF SPRITE_STOP_TRAINER_1 EQU SPRITE_FUCHSIA_GYM_1

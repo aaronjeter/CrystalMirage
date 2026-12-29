@@ -196,7 +196,7 @@ def play(seed):
             if g.rd('wStringBuffer5') == idx[k]: break
             # (the map's menu opens a moment after the map is ready: shut it if it's up)
             if not loop.at_menu(g): g.press('B', after=40); continue
-            g.press('D', after=20)
+            g.press('R', after=20)
         else:
             g.save('cursor.state'); problems.append(f'stage {stage}: the cursor never reached node {idx[k]}'); return rows
         kind = kinds[k]

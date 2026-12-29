@@ -184,16 +184,34 @@ MirageHagglerToken::
 	farjp Mirage_WriteRun
 
 MirageFieldMedic::
-; A battle is over: if the run's player won it and has Field Medic, each party Pokémon that
-; can still fight gets FIELD_MEDIC_PERCENT of its maximum HP back (at least 1 HP).
+; A battle is over: if the run's player won it, each party Pokémon that can still fight
+; gets some of its maximum HP back (at least 1 HP): TRAINER_WIN_HEAL_PERCENT after a
+; trainer battle, and FIELD_MEDIC_PERCENT more with Field Medic (after any battle).
 	ld a, [wBattleResult]
 	and $f
 	ret nz
 	farcall MirageRunActive
 	ret nc
+	ld b, 0 ; the percentage
+	ld a, [wBattleMode]
+	cp TRAINER_BATTLE
+	jr nz, .not_trainer
+	ld b, TRAINER_WIN_HEAL_PERCENT
+.not_trainer
 	ld a, RUNBOON_FIELD_MEDIC
 	call CheckRunBoon
+	jr z, .no_medic
+	ld a, b
+	add FIELD_MEDIC_PERCENT
+	ld b, a
+.no_medic
+	ld a, b
+	and a
 	ret z
+	; fallthrough
+MirageHealStanding::
+; Each party Pokémon that can still fight gets b percent of its maximum HP back (at least 1
+; HP).
 	ld a, [wPartyCount]
 	and a
 	ret z
@@ -202,6 +220,8 @@ MirageFieldMedic::
 .mon
 	push bc
 	push hl
+	ld a, b
+	ldh [hMultiplier], a
 	ld a, [hli]
 	or [hl]
 	jr z, .next ; fainted (or an Egg)
@@ -215,8 +235,6 @@ MirageFieldMedic::
 	ld a, [hl]
 	ldh [hMultiplicand + 2], a
 	ld c, a ; bc = its maximum HP
-	ld a, FIELD_MEDIC_PERCENT
-	ldh [hMultiplier], a
 	push bc
 	call Multiply
 	ld a, 100

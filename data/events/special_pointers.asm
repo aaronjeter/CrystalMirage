@@ -228,6 +228,7 @@ SpecialsPointers::
 	add_special MirageLoadBoss
 	add_special MirageLoadWildBoss
 	add_special MirageStopIsDuo
+	add_special MiragePairPick
 	add_special MirageBattleMarkCheck
 	add_special MirageEventKind
 	add_special MirageEventDone

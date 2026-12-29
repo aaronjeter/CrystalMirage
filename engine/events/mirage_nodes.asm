@@ -78,7 +78,7 @@ Mirage_FindChoices:
 	jr nz, .first_found
 	inc c
 	ld a, c
-	cp 4 * 4
+	cp (STAGE_COLUMNS - 1) * STAGE_SLOTS
 	jr nz, .find_first
 	jr .done
 

@@ -35,10 +35,13 @@ MirageStopTrainerScript:
 	special MirageStopCanLeave
 	iffalse .End
 	; every trainer is beaten: the stop's pick
+	special MiragePairPick
+	iftrue .PairPick
 	special MirageScavenger
 	iftrue .Scavenge
 .Pick:
 	setval 1
+.PairPick:
 	special MirageItemPick
 	sjump MiragePickGotScript
 
@@ -51,25 +54,30 @@ MirageStopTrainerScript:
 	closewindow
 	closetext
 	iffalse .Pick
-	addval 8 + ITEM_THEME_RECOVERY - 1
+	ifequal 1, .ScavengeRecovery
+	addval 8 + ITEM_THEME_POWER - 2
+	special MirageItemPick
+	sjump MiragePickGotScript
+
+.ScavengeRecovery:
+	setval 8 + ITEM_THEME_RECOVERY
 	special MirageItemPick
 	sjump MiragePickGotScript
 
 .ThemeMenuHeader:
 	db MENU_BACKUP_TILES
-	menu_coords 0, 0, 11, 11
+	menu_coords 0, 0, 10, 9
 	dw .ThemeMenuData
 	db 1
 
 .ThemeMenuData:
 	db STATICMENU_CURSOR
-	db 5
+	db 4
 	db "Recovery@"
-	db "Evolution@"
 	db "Power@"
 	db "Utility@"
 	db "Moves@"
-	assert ITEM_THEME_MOVES == 4
+	assert ITEM_THEME_UTILITY == ITEM_THEME_POWER + 1 && ITEM_THEME_MOVES == ITEM_THEME_POWER + 2
 
 .End:
 	end
@@ -291,6 +299,7 @@ MiragePickGotScript:
 ; give to a party Pokémon)
 	iffalse .NoRoom
 	ifequal MIRAGE_PICK_TAUGHT, .Taught
+	ifequal MIRAGE_PICK_RESTED, .Rested
 	ifequal MIRAGE_PICK_CHARM, .Charm
 	ifequal MIRAGE_PICK_ABILITY, .Ability
 	ifequal MIRAGE_PICK_BOON, .Boon
@@ -307,6 +316,15 @@ MiragePickGotScript:
 	jumptext MiragePickNoRoomText
 
 .Taught:
+	end
+
+.Rested:
+	opentext
+	writetext MiragePickRestedText
+	playsound SFX_FULL_HEAL
+	waitsfx
+	waitbutton
+	closetext
 	end
 
 .Charm:
@@ -424,6 +442,11 @@ MiragePickGotText:
 	line "@"
 	text_ram wStringBuffer3
 	text "!"
+	done
+
+MiragePickRestedText:
+	text "The party took a"
+	line "good rest."
 	done
 
 MiragePickGiveNowText:

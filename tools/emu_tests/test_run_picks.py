@@ -4,13 +4,12 @@ Checks that:
   - Celebi offers 3 starters from MirageStarters four times, each time of 3 different first
     types, none offered twice, none of a type chosen before; the four chosen join; the same
     three for the same seed; the one chosen joins at the stage 1 level;
-  - an item node's stand-in opens a pick of 3 different items from its theme's pool for
-    the stage band (Recovery, Power, Utility), the same three every time; the chosen
-    item goes in the Pack and the stand-in goes away;
-  - a won trainer stop offers a Recovery item, the stage boss type's booster item and a
-    Utility item; the chosen one goes in the Pack;
-  - (session 2) an Evolution node offers only items a party Pokemon can use (or the
-    Everstone), the rest from Utility; a Moves node offers learnable moves on the moves
+  - an item node opens a pick of 3 different items from its theme's pool for the stage band
+    (Power, Utility), the same three every time; the chosen item goes in the Pack; a
+    Recovery node's are a rest, which heals the party at once, and two items in bundles;
+  - a won trainer stop offers an HP item, a PP or status item and the stage boss type's
+    booster or an item someone evolves with; the chosen one goes in the Pack;
+  - (session 2) the evolution slot gives only items a party Pokemon can use; a Moves node offers learnable moves on the moves
     view and teaches the chosen one at once; a Trickster's cache node offers run-only
     items, a Reroll Token being counted, not packed; Select with a Reroll Token redraws
     once; a Skip Ticket skips a node; the Mystery and Gorgeous Boxes open into items.
@@ -175,29 +174,58 @@ def main():
     # item nodes
     band = stops.stage_row(g, 1)[8]
     all_boost = set(boosters(g).values())
-    g.load(menu)
-    item_node(g, THEME_RECOVERY)
-    offer = indexes(g, 'item')
-    counts = list(g.rd('wPickBonus', 3))
     bun = bundles(g, band)
-    check('a Recovery node offers an HP item, a PP or status item and a premium one, in their bundles',
-          len(offer) == 3 and offer[0] in pool_items(g, 0, band) and offer[1] in pool_items(g, POOL_RECOVERY_PP, band)
-          and offer[2] in pool_items(g, POOL_RECOVERY_PREMIUM, band)
-          and counts == [bun.get(i, 0) for i in offer] and any(c > 1 for c in counts), (offer, counts, bun))
-    two = next(i for i, c in enumerate(counts) if c > 1)
-    for _ in range(two):
-        g.press('R', hold=2, after=30)
+    REST = 6  # PICK_REST
+    for seed in range(12):  # until its first item comes in a bundle
+        g.load(menu)
+        g.wr('wRunSeed', [seed, 7, 7, 7])
+        item_node(g, THEME_RECOVERY)
+        offer = indexes(g, 'item')[1:]
+        kinds, counts = list(g.rd('wPickParams', 3)), list(g.rd('wPickBonus', 3))
+        role = [offer[0] in pool_items(g, p, band) for p in (0, POOL_RECOVERY_PP)]
+        ok = kinds == [REST, 1, 1] and any(role) and offer[1] in pool_items(g, POOL_RECOVERY_PREMIUM, band) \
+            and counts == [0] + [bun.get(i, 0) for i in offer]
+        if not ok or counts[1] > 1:
+            break
+    check('a Recovery node offers a rest, an HP item or a PP or status one, and a premium one, in their bundles',
+          ok, (offer, kinds, counts, bun))
+    t = ' '.join(g.screen_text().split())
+    check('the rest shows first, with what it does', 'Rest' in t and 'Heals the party by two fifths' in t, t[-70:])
+    offered = 'picks_recovery.state'
+    g.save(offered)
+    mx = g.rd('wPartyMon1MaxHP', 2)
+    mx = mx[0] << 8 | mx[1]
+    g.wr('wPartyMon1HP', [0, 1])
+    before = pack_count(g)
+    choose(g)
+    rested = False
+    for _ in range(40):
+        rested = rested or 'good rest' in ' '.join(g.screen_text().split())
+        if rested:
+            break
+        g.frames(10)
+    loop.to_menu(g, limit=40)
+    hp1 = g.rd('wPartyMon1HP', 2)
+    hp1 = hp1[0] << 8 | hp1[1]
+    # (the level gained after the node adds its HP to both)
+    gained = g.rd('wPartyMon1MaxHP', 2)
+    gained = (gained[0] << 8 | gained[1]) - mx
+    check('the rest gives a hurt Pokemon 40% of its HP, nothing in the Pack; back at the node menu',
+          rested and hp1 - gained == 1 + mx * 40 // 100 and pack_count(g) == before and loop.at_menu(g),
+          (rested, hp1, gained, mx, pack_count(g) - before))
+    g.load(offered)
+    g.press('R', hold=2, after=30)
     g.frames(20)
     row = list(g.rd(f'wTilemap+{8 * 20}', 20))  # the name's row; $f1 is the times sign, $f6 the 0
     check('a bundle shows its count after the name',
-          0xf1 in row and row[row.index(0xf1) + 1] == 0xf6 + counts[two], row)
+          0xf1 in row and row[row.index(0xf1) + 1] == 0xf6 + counts[1], row)
     before = pack_count(g)
     choose(g)
     loop.to_menu(g, limit=40)
     g.frames(60)
     check('the bundle chosen is in the Pack, all of it; back at the node menu, the next column',
-          pack_count(g) == before + counts[two] and loop.where(g) == stops.NODE_MAP and loop.at_menu(g)
-          and loop.choices(g)[0] == loop.expected_choices(g), (offer[two], counts[two], pack_count(g) - before))
+          pack_count(g) == before + counts[1] and loop.where(g) == stops.NODE_MAP and loop.at_menu(g)
+          and loop.choices(g)[0] == loop.expected_choices(g), (offer[0], counts[1], pack_count(g) - before))
     for theme, name in ((THEME_POWER, 'Power'), (THEME_UTILITY, 'Utility')):
         g.load(menu)
         item_node(g, theme)
@@ -333,10 +361,11 @@ def main():
     offer = indexes(g, 'item')
     btype = g.rd('wRunBossTypes', 8)[0]
     boost = boosters(g).get(btype)
-    rec, util = pool_items(g, 0, band), pool_items(g, 2, band) | all_boost
-    check('a won trainer stop offers Recovery (one, no bundle), the boss type\'s booster, Utility',
-          len(offer) == 3 and offer[0] in rec and offer[2] in util and not any(g.rd('wPickBonus', 3))
-          and (offer[1] == boost and offer[2] not in all_boost if boost else offer[1] in util), (offer, btype, boost))
+    rec, pp = pool_items(g, 0, band), pool_items(g, POOL_RECOVERY_PP, band)
+    wild = {boost} if boost else pool_items(g, 2, band) | all_boost
+    check('a won trainer stop offers an HP item, a PP or status one (no bundles) and the boss type\'s booster or an '
+          'item someone evolves with', len(offer) == 3 and offer[0] in rec and offer[1] in pp
+          and offer[2] in wild | pool_items(g, POOL_EVOLUTION, band) and not any(g.rd('wPickBonus', 3)), (offer, btype, boost))
     check('the trainer stop\'s item chosen is in the Pack', offer and has_item(g, offer[0]), offer[:1])
 
     session2(g, menu, band)
@@ -395,24 +424,25 @@ def evo_usable(g, item_idx):
 
 
 def session2(g, menu, band):
+    # Utility's evolution slot (and a trainer win's wildcard): an item the party evolves with
     evo_pool = pool_items(g, POOL_EVOLUTION, band)
-    util = pool_items(g, 2, band) | set(boosters(g).values())
-    everstone = pool_list(g, POOL_EVOLUTION, 0)[-1]  # the Early list ends with the Everstone
-    eevee, charmander = species_index('EEVEE'), species_index('CHARMANDER')
-
-    # Evolution: Charmander has no item evolution: only the Everstone, then Utility
-    for sp, name in ((charmander, 'Charmander'), (eevee, 'Eevee')):
+    got = {}
+    for name in ('CHARMANDER', 'EEVEE'):
         def setup(g):
-            set_starter(g, sp)
-            return {i for i in evo_pool if i != everstone and evo_usable(g, i)}
+            set_starter(g, species_index(name))
+            return {i for i in evo_pool if evo_usable(g, i)}
         usable = menu_after(g, menu, setup)
-        item_node(g, THEME_EVOLUTION)
-        offer = indexes(g, 'item')
-        bad = [i for i in offer if i not in usable | {everstone} | util]
-        stones = [i for i in offer if i in usable]
-        check(f'an Evolution node with {name}: only usable items or the Everstone, the rest Utility',
-              len(offer) == 3 and not bad and bool(stones if name == 'Eevee' else not usable),
-              (offer, sorted(usable)))
+        at_stop(g, NODE_EVENT, 0)
+        out = set()
+        for _ in range(12):
+            asm(g, '\tfarcall Mirage_PartyEvolutionItem\n\tld a, l\n\tld [wStringBuffer5], a\n\tld a, h\n'
+                   '\tld [wStringBuffer5 + 1], a\n\tld a, 0\n\trla\n\tld [wStringBuffer5 + 2], a\n',
+                farcalls=('Mirage_PartyEvolutionItem',), labels=('wStringBuffer5',))
+            d = g.rd('wStringBuffer5', 3)
+            out.add(d[0] | d[1] << 8 if d[2] else None)
+        got[name] = (out, usable)
+    check('the evolution slot: none for Charmander, several of Eevee\'s stones',
+          got['CHARMANDER'] == ({None}, set()) and got['EEVEE'][0] <= got['EEVEE'][1] and len(got['EEVEE'][0]) > 1, got)
 
     # Moves: learnable moves, taught at once
     g.load(menu)
@@ -481,10 +511,14 @@ def session2(g, menu, band):
         if pick_shown(g) and indexes(g, 'item') != first:
             break
     second = indexes(g, 'item')
+    roles = [[x[1] in pool_items(g, p, band) for p in (0, POOL_RECOVERY_PP)] for x in (first, second)]
     hint2 = 'Reroll' in g.screen_text()
     check('Select with a Reroll Token redraws the offers once (the token used, no hint after)',
           hint and not hint2 and second != first and g.rd('wRerollTokens') == 0 and any(g.rd('wRunRerolls', 2)),
           (first, second, hint, hint2, g.rd('wRerollTokens')))
+
+    check('a Recovery reroll turns the HP item into a PP or status one, or the other way round',
+          roles[0] == roles[1][::-1] and roles[0].count(True) == 1, (first, second, roles))
 
     # a Skip Ticket skips the node chosen
     g.load(menu)

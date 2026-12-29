@@ -18,7 +18,8 @@ ENDM
 MirageItemPools:
 ; each list (MIRAGE_POOL_*): Early, Mid, Late (Evolution: Late is Mid's; the Trickster's
 ; cache: one list). MIRAGE_MEGA_SLOT draws a Mega stone someone can use (stage 5 on),
-; MIRAGE_BOOSTER_SLOT the item that boosts a type of a party Pokémon (once a pick).
+; MIRAGE_BOOSTER_SLOT the item that boosts a type of a party Pokémon (once a pick),
+; MIRAGE_EVOLUTION_SLOT one of the Evolution list that a party Pokémon evolves with.
 	dw RecoveryPoolEarly, RecoveryPoolMid, RecoveryPoolLate
 	dw PowerPoolEarly, PowerPoolMid, PowerPoolLate
 	dw UtilityPoolEarly, UtilityPoolMid, UtilityPoolLate
@@ -32,13 +33,13 @@ MiragePoolRares:
 ; (listed once)
 	db 0, 0, 0 ; Recovery
 	db 2, 4, 1 ; Power
-	db 2, 2, 3 ; Utility
+	db 2, 2, 2 ; Utility
 	db 0, 0, 0 ; Evolution
 	db 1, 1, 1 ; Trickster
 
-; A Recovery node offers one item from each of three lists: one that heals HP
-; (MIRAGE_POOL_RECOVERY, also a won trainer stop's Recovery item), one for PP or status,
-; and a premium one.
+; A Recovery node offers a rest (Mirage_RecoveryOffers), an item that heals HP
+; (MIRAGE_POOL_RECOVERY) or one for PP or status, and a premium one; a won trainer stop one
+; of each of the first two lists.
 RecoveryPoolEarly:
 	db (.end - RecoveryPoolEarly - 1) / 2
 	pool_items 1, SUPER_POTION, FRESH_WATER, MOOMOO_MILK
@@ -152,13 +153,13 @@ PowerPoolLate:
 
 EvolutionPoolEarly:
 	db (.end - EvolutionPoolEarly - 1) / 2
-	pool_items 3, FIRE_STONE, WATER_STONE, THUNDERSTONE, LEAF_STONE, MOON_STONE, EVERSTONE
+	pool_items 3, FIRE_STONE, WATER_STONE, THUNDERSTONE, LEAF_STONE, MOON_STONE
 .end
 	assert .end - EvolutionPoolEarly > 1, "an empty item pool"
 
 EvolutionPoolMid:
 	db (.end - EvolutionPoolMid - 1) / 2
-	pool_items 3, FIRE_STONE, WATER_STONE, THUNDERSTONE, LEAF_STONE, MOON_STONE, EVERSTONE
+	pool_items 3, FIRE_STONE, WATER_STONE, THUNDERSTONE, LEAF_STONE, MOON_STONE
 	pool_items 3, SUN_STONE, DAWN_STONE, ICE_STONE, METAL_COAT, KINGS_ROCK, DRAGON_SCALE
 	pool_items 3, UP_GRADE, DRAGON_FANG
 .end
@@ -177,22 +178,25 @@ TricksterPoolEarly:
 UtilityPoolEarly:
 	db (.end - UtilityPoolEarly - 1) / 2
 	pool_items 6, MIRAGE_BOOSTER_SLOT
+	pool_items 4, MIRAGE_EVOLUTION_SLOT
 	pool_items 3, WIDE_LENS, BRIGHTPOWDER, FOCUS_BAND, EVIOLITE, KINGS_ROCK, BIG_ROOT
 	pool_items 3, BINDING_BAND
 	pool_items 2, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY, PETAYA_BERRY, APICOT_BERRY, ZOOM_LENS
 	pool_items 2, METRONOME_ITEM, AIR_BALLOON, WHITE_HERB, MENTAL_HERB
+	pool_items 2, ABILITY_CAPSULE
 	pool_items 1, FLAME_ORB, TOXIC_ORB
 .end
 	assert .end - UtilityPoolEarly > 1, "an empty item pool"
 
 UtilityPoolMid:
 	db (.end - UtilityPoolMid - 1) / 2
-	pool_items 4, MIRAGE_BOOSTER_SLOT
+	pool_items 4, MIRAGE_BOOSTER_SLOT, MIRAGE_EVOLUTION_SLOT
 	pool_items 3, EVIOLITE, AIR_BALLOON, LIGHT_CLAY, POWER_HERB, METRONOME_ITEM, LOADED_DICE
 	pool_items 3, KINGS_ROCK, SAFETY_GOGGLES, HEAVY_BOOTS, WHITE_HERB, MENTAL_HERB
 	pool_items 2, FLAME_ORB, TOXIC_ORB, BLACK_SLUDGE, BIG_ROOT, BINDING_BAND, WIDE_LENS
 	pool_items 2, ZOOM_LENS, FOCUS_BAND, BRIGHTPOWDER, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY
 	pool_items 2, PETAYA_BERRY, APICOT_BERRY, ABSORB_BULB, CELL_BATTERY, SNOWBALL, LUMINOUS_MOSS
+	pool_items 2, ABILITY_CAPSULE, ABILITY_PATCH
 	pool_items 1, LIGHT_BALL, THICK_CLUB
 .end
 	assert .end - UtilityPoolMid > 1, "an empty item pool"
@@ -204,7 +208,8 @@ UtilityPoolLate:
 	pool_items 2, WHITE_HERB, MENTAL_HERB, BIG_ROOT, BINDING_BAND, WIDE_LENS, ZOOM_LENS
 	pool_items 2, FOCUS_BAND, BRIGHTPOWDER, LIECHI_BERRY, GANLON_BERRY, SALAC_BERRY, PETAYA_BERRY
 	pool_items 2, APICOT_BERRY, ABSORB_BULB, CELL_BATTERY, SNOWBALL, LUMINOUS_MOSS, ABILITY_CAPSULE
-	pool_items 1, ABILITY_PATCH, LIGHT_BALL, THICK_CLUB
+	pool_items 2, ABILITY_PATCH, MIRAGE_EVOLUTION_SLOT
+	pool_items 1, LIGHT_BALL, THICK_CLUB
 .end
 	assert .end - UtilityPoolLate > 1, "an empty item pool"
 

@@ -45,7 +45,7 @@ def main():
     for stage in range(1, 10):
         callasm(g, f'\tld a, {stage}\n\tfarcall MirageGenerateStage\n')
         print(f'Stage {stage}' if stage < 9 else 'Champion')
-        print(show(list(g.rd('wStageNodes', 20)), list(g.rd('wStageEdges', 20))))
+        print(show(list(g.rd('wStageNodes', 28)), list(g.rd('wStageEdges', 28))))
 
 
 if __name__ == '__main__':

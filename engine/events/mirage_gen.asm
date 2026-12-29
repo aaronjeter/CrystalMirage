@@ -3,13 +3,17 @@
 ; isn't saved. tools/emu_tests/test_run_gen.py keeps a Python copy of every step, in
 ; the same order, and checks the two match byte for byte.
 ;
-; The map is 5 columns x 4 slots: columns 0-3 are stops, column 4 is the boss (slot 1).
-; Slots 0-2 are lanes (top to bottom); slot 3 is a wild boss side node below them.
+; The map is STAGE_COLUMNS columns x 4 slots: the first GEN_STOPS columns are stops, the
+; last is the boss (slot 1). The node map draws a column as a row, slot 0 at the left.
+; Slots 0-2 are lanes; slot 3 is a wild boss side node beside them.
 ; wStageNodes[column * 4 + slot]: a node byte (type << 4 | param), 0 for no node.
 ; wStageEdges[column * 4 + slot]: a bit per slot of the next column the node links to.
 
 DEF GEN_SIDE_SLOT EQU 3
-DEF GEN_BOSS_NODE EQU 4 * 4 + 1
+DEF GEN_STOPS EQU STAGE_COLUMNS - 1 ; the columns of stops
+DEF GEN_LAST_STOP EQU GEN_STOPS - 1
+DEF GEN_BOSS_NODE EQU GEN_STOPS * STAGE_SLOTS + 1
+	assert STAGE_SLOTS == 4 && GEN_STOPS <= 7 ; (a column's nodes: index * 4; Gen_Sides keeps a bit per column)
 
 MirageGenerateStage::
 ; Builds stage a's map (1 to NUM_RUN_STAGES) into wStageNodes and wStageEdges.
@@ -49,7 +53,7 @@ _MirageGenerateStage:
 	ld de, 0
 	call MirageSeedStream
 	ld hl, wStageNodes
-	ld bc, wStageEdges + 4 * 5 - wStageNodes
+	ld bc, wStageEdges + STAGE_SLOTS * STAGE_COLUMNS - wStageNodes
 	xor a
 	rst ByteFill
 	call Gen_Row
@@ -60,9 +64,9 @@ _MirageGenerateStage:
 	jr nz, .stops
 ; the Champion's stage: a Center, then the boss
 	ld a, NODE_CENTER << 4
-	ld [wStageNodes + 3 * 4 + 1], a
+	ld [wStageNodes + GEN_LAST_STOP * STAGE_SLOTS + 1], a
 	ld a, 1 << 1
-	ld [wStageEdges + 3 * 4 + 1], a
+	ld [wStageEdges + GEN_LAST_STOP * STAGE_SLOTS + 1], a
 	jr .boss
 
 .stops
@@ -128,7 +132,7 @@ Gen_Columns:
 	jr nz, .slot
 	inc e
 	ld a, e
-	cp 4
+	cp GEN_STOPS
 	jr nz, .column
 	ret
 
@@ -138,7 +142,8 @@ Gen_Columns:
 Gen_Edges:
 ; Links each stop column to the next: each node to the lane straight across (or a
 ; random neighbouring one), sometimes a second neighbouring lane; then crossings are
-; removed and every node left without a way in gets one. Column 3 links to the boss.
+; removed and every node left without a way in gets one. The last column of stops links
+; to the boss.
 	ld e, 0 ; the column
 .column
 	ld a, e
@@ -195,13 +200,13 @@ Gen_Edges:
 	call Gen_Cover
 	inc e
 	ld a, e
-	cp 3
+	cp GEN_LAST_STOP
 	jr nz, .column
-; column 3 to the boss
-	ld e, 3
+; the last column of stops to the boss
+	ld e, GEN_LAST_STOP
 	ld d, 0
 .boss_links
-	ld a, 3
+	ld a, GEN_LAST_STOP
 	call Gen_LaneMask
 	ld b, d
 	call Gen_TestBit
@@ -332,13 +337,14 @@ Gen_Cover:
 	ret
 
 Gen_Pact:
-; In the pact's stage, a random lane node of column 1 or 2 becomes the pact.
+; In the pact's stage, a random lane node of a column of stops that isn't the first or the
+; last becomes the pact.
 	ld a, [wRunPactStage]
 	ld b, a
 	ld a, [wStageNumber]
 	cp b
 	ret nz
-	ld c, 2
+	ld c, GEN_STOPS - 2
 	call MirageRandomRange
 	inc a
 	ld e, a
@@ -374,7 +380,8 @@ Gen_Stage1Wild:
 	ret
 
 Gen_Sides:
-; Sides min-max wild boss side nodes, each in its own column (1-3): reached from the
+; Sides min-max wild boss side nodes, each in its own column of stops (not the first):
+; reached from the
 ; bottom lane of the column before, linking on to the bottom lane of the column after
 ; (or the boss).
 	call Gen_Row
@@ -406,7 +413,7 @@ Gen_Sides:
 	ld b, a
 .got_count
 	push bc
-	ld c, 3
+	ld c, GEN_STOPS - 1
 	call MirageRandomRange
 	inc a
 	ld e, a
@@ -418,7 +425,7 @@ Gen_Sides:
 	ld a, e
 	call Gen_Bit
 	cpl
-	and %1110
+	and (1 << GEN_STOPS) - 2 ; the columns of stops but the first
 	call Gen_PickBit
 	ld e, a
 .Place:
@@ -431,7 +438,7 @@ Gen_Sides:
 	ld [hl], NODE_WILD_BOSS << 4
 	pop hl
 	ld a, e
-	cp 3
+	cp GEN_LAST_STOP
 	ld a, 1 << 1
 	jr z, .got_link
 	ld a, e
@@ -454,12 +461,13 @@ Gen_Sides:
 	ret
 
 Gen_OneCenterPerLane:
-; No lane has two Centers: from column 3 back, a lane keeps its first Center; the
+; No lane has two Centers: from the last column of stops back, a lane keeps its first
+; Center; the
 ; others become item picks.
 	ld d, 0 ; the lane
 .lane
 	ld c, 0 ; a Center was kept
-	ld e, 3
+	ld e, GEN_LAST_STOP
 .column
 	call Gen_NodeAddrED
 	ld a, [hl]
@@ -486,7 +494,8 @@ Gen_OneCenterPerLane:
 Gen_ItemOnEveryRoute:
 ; While a route from column 0 to the boss has no item pick, one node on such a route
 ; becomes one: a random one that isn't a Center, the pact, a wild boss or one of
-; stage 1's wild columns (if there's none, a Center of columns 0-2).
+; stage 1's first two columns (if there's none, a Center that isn't in the last column of
+; stops).
 .loop
 	call Gen_ItemFreeRoutes
 	ret z
@@ -529,12 +538,12 @@ Gen_ItemOnEveryRoute:
 	inc de
 	inc c
 	ld a, c
-	cp 4 * 4
+	cp GEN_STOPS * STAGE_SLOTS
 	jr nz, .strict
 	ld a, b
 	and a
 	jr nz, .pick
-; none: the Centers of columns 0-2 on such a route
+; none: the Centers on such a route, but those of the last column of stops
 	ld hl, wGenBad
 	ld de, wGenFree
 	ld c, 0
@@ -561,7 +570,7 @@ Gen_ItemOnEveryRoute:
 	inc de
 	inc c
 	ld a, c
-	cp 3 * 4
+	cp GEN_LAST_STOP * STAGE_SLOTS
 	jr nz, .loose
 .pick
 	ld c, b
@@ -657,11 +666,11 @@ Gen_ItemFreeRoutes:
 	jr nz, .free_slot
 	inc e
 	ld a, e
-	cp 4
+	cp GEN_STOPS
 	jr nz, .free_column
 
 	ld c, 0 ; any
-	ld e, 3
+	ld e, GEN_LAST_STOP
 .bad_column
 	ld d, 0
 .bad_slot
@@ -672,7 +681,7 @@ Gen_ItemFreeRoutes:
 	and a
 	jr z, .store_bad
 	ld a, e
-	cp 3
+	cp GEN_LAST_STOP
 	jr z, .bad
 	; bad if it links to a bad node of column e + 1
 	call Gen_EdgeAddrED
@@ -741,13 +750,27 @@ Gen_MakeNode:
 
 Gen_RollParam:
 ; a = a node type; returns a = a rolled param: an item theme for an item pick (by the
-; row's band; never Ability in stage 1), an event kind for an event, else 0.
+; row's band), an event kind for an event, a pair (TRAINER_PAIR_*) or a single trainer for
+; a trainer, else 0.
 ; Keeps bc, de and hl.
 	cp NODE_ITEM
 	jr z, .item
 	cp NODE_EVENT
 	jr z, .event
+	cp NODE_TRAINER
+	jr z, .trainer
 	xor a
+	ret
+
+.trainer
+	push bc
+	ld c, TRAINER_PAIR_ODDS
+	call MirageRandomRange
+	pop bc
+	inc a
+	cp TRAINER_PAIR_ABILITY + 1
+	ret c
+	xor a ; TRAINER_SINGLE
 	ret
 
 .event

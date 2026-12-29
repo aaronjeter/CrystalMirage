@@ -61,7 +61,7 @@ def sram(g):
     return zlib.crc32(bytes(g.cart_ram())[0x600:])
 
 
-NODEMAP_READY = 11  # wNodeMapReady (mirage_map.asm)
+NODEMAP_READY = 6 + 7  # wNodeMapReady (mirage_map.asm): after the trail, a byte per column of the stage
 
 
 def at_menu(g):
@@ -100,17 +100,21 @@ def to_menu(g, limit=300):
     return at_menu(g)
 
 
+COLUMNS = 7  # STAGE_COLUMNS: the columns of stops, then the boss
+NODES = COLUMNS * 4
+
+
 def choices(g):
     idx = [i for i in g.rd('wRunChoices', 4) if i != 0xff]
-    nodes = g.rd('wStageNodes', 20)
+    nodes = g.rd('wStageNodes', NODES)
     return idx, [nodes[i] >> 4 for i in idx]
 
 
 def expected_choices(g):
     pos = g.rd('wRunNode')
-    nodes, edges = g.rd('wStageNodes', 20), g.rd('wStageEdges', 20)
+    nodes, edges = g.rd('wStageNodes', NODES), g.rd('wStageEdges', NODES)
     if not pos & 0x80:
-        first = min(i for i in range(20) if nodes[i]) // 4
+        first = min(i for i in range(NODES) if nodes[i]) // 4
         return [first * 4 + s for s in range(4) if nodes[first * 4 + s]]
     i = (pos & 7) * 4 + (pos >> 3 & 3)
     return [((pos & 7) + 1) * 4 + t for t in range(4) if edges[i] >> t & 1]
@@ -128,10 +132,11 @@ def node_level_past(g, column):
     up to that one."""
     stage = g.rd('wRunStage')
     levels = STAGE_LEVELS
-    first = min(i for i, n in enumerate(g.rd('wStageNodes', 20)) if n) // 4
+    first = min(i for i, n in enumerate(g.rd('wStageNodes', NODES)) if n) // 4
     if stage >= 9 or column < first:
         return levels[stage - 1]
-    return levels[stage - 1] + (column + 1 - first) * (levels[stage] - levels[stage - 1]) // (5 - first)
+    stops = COLUMNS - 1 - first  # the next stage's level once the last column of stops is behind
+    return levels[stage - 1] + min(column + 1 - first, stops) * (levels[stage] - levels[stage - 1]) // stops
 
 
 def node_level(g):
@@ -351,7 +356,7 @@ def main():
         if not levels[-1] == g.rd('wBaseLevel') == node_level(g):
             bad_level.append((stage, g.rd('wRunNode') & 7, levels[-1], g.rd('wBaseLevel'), node_level(g)))
         if stage == 2 and g.rd('wRunNode') == 0 and stage2_map is None:
-            stage2_map = (list(g.rd('wStageNodes', 20)), list(g.rd('wStageEdges', 20)))
+            stage2_map = (list(g.rd('wStageNodes', NODES)), list(g.rd('wStageEdges', NODES)))
             with open(SAV, 'wb') as f:
                 f.write(bytes(g.cart_ram()))
         kind = kinds[0]
@@ -381,8 +386,8 @@ def main():
     check('saves only at hard nodes (bosses, wild bosses)', not bad_save, bad_save[:5])
     check('Centers heal', not bad_heal, bad_heal[:3])
     check("each boss node leads to its stage theme's arena, the Champion's to the Champion's room", not bad_room, bad_room[:4])
-    check('the party\'s level rises with each column of a stage, a level or two at a time',
-          not bad_level and levels == sorted(levels) and max(b - a for a, b in zip(levels, levels[1:])) <= 2
+    check('the party\'s level rises with each column of stops, a level at a time',
+          not bad_level and levels == sorted(levels) and max(b - a for a, b in zip(levels, levels[1:])) <= 1
           and levels[-1] == 68, (bad_level[:4], levels))
     check('all 8 stages and the Champion were played', stages_seen == set(range(1, 10)), (sorted(stages_seen), stuck))
     g.frames(300)
@@ -402,7 +407,7 @@ def main():
         h = boot_continue(SAV)
         h.frames(200)
         to_menu(h)
-        got = (list(h.rd('wStageNodes', 20)), list(h.rd('wStageEdges', 20)))
+        got = (list(h.rd('wStageNodes', NODES)), list(h.rd('wStageEdges', NODES)))
         check('Continue: back at stage 2\'s start (the last checkpoint) with the same map',
               h.rd('wRunStage') == 2 and h.rd('wRunNode') == 0 and got == stage2_map and at_menu(h),
               (h.rd('wRunStage'), h.rd('wRunNode'), got == stage2_map))

@@ -72,7 +72,7 @@ def items(g):
 
 
 def wild_bosses(g):
-    return sum(1 for i in range(20) if g.rd(f'wStageNodes+{i}') >> 4 == loop.NODE_WILD_BOSS)
+    return sum(1 for i in range(28) if g.rd(f'wStageNodes+{i}') >> 4 == loop.NODE_WILD_BOSS)
 
 
 def at_stage(g, stage):

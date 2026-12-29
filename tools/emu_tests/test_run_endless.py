@@ -80,7 +80,7 @@ def at_stage(g, stage):
 
 
 def stage_map(g):
-    return list(g.rd('wStageNodes', 20)), list(g.rd('wStageEdges', 20))
+    return list(g.rd('wStageNodes', 28)), list(g.rd('wStageEdges', 28))
 
 
 def main():
@@ -125,7 +125,7 @@ def main():
         levels[stage] = (g.rd('wPartyMon1Level'), g.rd('wBaseLevel'))
         heads[stage] = flat(g)[:22]
         nodes, _ = stage_map(g)
-        if loop.choices(g)[0] != loop.expected_choices(g) or [n >> 4 for n in nodes[16:20] if n] != [loop.NODE_BOSS]:
+        if loop.choices(g)[0] != loop.expected_choices(g) or [n >> 4 for n in nodes[-4:] if n] != [loop.NODE_BOSS]:
             legal.append(stage)
     check('stages 9 to 30: "Stage N" with its theme, never the Champion',
           all(heads[s].startswith(f'Stage {s} ') and 'Champion' not in heads[s] for s in heads), heads)

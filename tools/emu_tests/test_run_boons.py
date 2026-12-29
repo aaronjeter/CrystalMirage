@@ -162,11 +162,10 @@ def main():
     for _ in range(30):
         t = ' '.join(g.screen_text().split())
         seen += t[-60:] + ' | '
-        if 'Evolution' in t:
+        if 'Recovery' in t and 'Utility' in t:
             break
         g.press('A', after=60)
     shot(g, 'scavenger')
-    g.press('D', after=30)
     g.press('D', after=30)
     g.press('A', after=90)  # Power
     for _ in range(30):
