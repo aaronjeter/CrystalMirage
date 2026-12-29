@@ -1290,7 +1290,7 @@ MirageSetStageLevel::
 	call ClearScreen
 	call DelayFrame
 	call LoadStandardFont ; the overworld leaves parts of it out
-	ld b, SCGB_PACKPALS
+	ld b, SCGB_DIPLOMA ; (a layout with no VRAM bank 1 tiles)
 	call GetSGBLayout
 	call SetDefaultBGPAndOBP
 	xor a

@@ -19,7 +19,7 @@ usage: test_run_picks.py ROM SYM STATE   (STATE: an overworld state, as boot.py 
 import re
 import sys
 
-from harness import H
+from harness import H, vram
 import test_run_loop as loop
 import test_run_stops as stops
 from test_run_stops import asm, check, rom_at, rom_word, word_at, RAW, take, shown, fight, farsjump
@@ -231,6 +231,8 @@ def main():
         item_node(g, theme)
         offer = indexes(g, 'item')
         ok_pool = pool_items(g, POOL_OF_THEME[theme], band) | all_boost
+        if theme == THEME_UTILITY:  # its evolution slot
+            ok_pool |= pool_items(g, POOL_EVOLUTION, band)
         check(f'a {name} node offers 3 different items from its pool (one type booster at most)',
               len(offer) == 3 and len(set(offer)) == 3 and set(offer) <= ok_pool
               and len(set(offer) & all_boost) <= 1, offer)
@@ -368,6 +370,7 @@ def main():
           and offer[2] in wild | pool_items(g, POOL_EVOLUTION, band) and not any(g.rd('wPickBonus', 3)), (offer, btype, boost))
     check('the trainer stop\'s item chosen is in the Pack', offer and has_item(g, offer[0]), offer[:1])
 
+    after_party_screen(g, menu)
     session2(g, menu, band)
 
     passed = sum(ok for _, ok in stops.RESULTS)
@@ -421,6 +424,63 @@ def evo_usable(g, item_idx):
            '.no\n\tld [wStringBuffer5], a\n', farcalls=('Mirage_PartyCanEvolveWith',),
         labels=('wStringBuffer5',))
     return g.rd('wStringBuffer5') == 1
+
+
+def walk_tiles(g, path):
+    """The background's tiles on the screen (the map's $60 tiles and up only: lower ones may be
+    animated) after each step of the path."""
+    seen = []
+    for key in path:
+        g.press(key, hold=14, after=14)
+        v = vram(g)
+        x0, y0 = g.rd(0xFF43) // 8, g.rd(0xFF42) // 8
+        cells = [0x1800 + (y0 + y) % 32 * 32 + (x0 + x) % 32 for y in range(18) for x in range(20)]
+        seen.append(((g.rd('wXCoord'), g.rd('wYCoord')), [(v[c], v[0x2000 + c]) for c in cells]))
+    return seen
+
+
+def after_party_screen(g, menu):
+    """A charm given at a stop, then a walk: the map is drawn as without the pick."""
+    g.load(menu)
+    g.wr('wBadges', [0, 0, 0])
+    take(g, NODE_TRAINER, 1)
+    for key in 'UULL':
+        g.press(key, hold=14, after=14)
+    at = 'picks_walk.state'
+    g.save(at)
+    path = 'UULLDDRRUU'
+    want = walk_tiles(g, path)
+    g.load(at)
+    b, a = g.sym['MiragePickGotScript']
+    ib, ia = g.sym['MirageItemPick']
+    g.run_script(f'TestScript:\n\tcallasm .pick\n\tdb $04, {b}\n\tdw {a}\n.pick\n\tld a, 13\n'
+                 f'\tld [{g.sym["wScriptVar"][1]}], a\n\trst $08\n\tdb {ib}\n\tdw {ia}\n\tret\n')
+    g.frames(220)
+    given = False
+    for _ in range(80):
+        given = given or 'put on' in ' '.join(g.screen_text().split())
+        if not g.rd('wScriptRunning'):
+            break
+        g.press('A', hold=2, after=45)
+    g.frames(60)
+    got = walk_tiles(g, path)
+    bad = [(i, p[0], q[0], sum(x != y for x, y in zip(p[1], q[1]))) for i, (p, q) in enumerate(zip(want, got)) if p != q]
+    check('after a charm is given at a stop the map is drawn right while walking', given and not bad, (given, bad[:4]))
+
+    # the stage-up's moves screen: no cell shows a VRAM bank 1 tile (the map's are still there)
+    g.load(menu)
+    g.wr('wPartyMon1Level', 10)
+    g.wr('wRunStage', 4)
+    loop.menu_entry(g, loop.MENU_GIVE_UP)  # No: the node map's scene runs again, building stage 4
+    attrs = None
+    for _ in range(300):
+        if 'More in Moves' in ' '.join(g.screen_text().split()):
+            g.frames(20)
+            attrs = g.rd(g.sym['wAttrmap'][1], 240)
+            break
+        g.press('B', after=6)
+    check('the moves screen after a level-up uses no VRAM bank 1 tiles',
+          attrs is not None and not any(x & 8 for x in attrs), attrs and sorted(set(attrs)))
 
 
 def session2(g, menu, band):

@@ -316,6 +316,9 @@ MiragePickGotScript:
 	jumptext MiragePickNoRoomText
 
 .Taught:
+; the map is drawn again: walking on draws wrong tiles after the party screen without it
+	reanchormap
+	closetext
 	end
 
 .Rested:
@@ -339,7 +342,7 @@ MiragePickGotScript:
 	iffalse .Later
 	closetext
 	special MirageGiveCharm
-	end
+	sjump .Taught
 
 .Later:
 	writetext MiragePickLaterText
@@ -389,7 +392,7 @@ MiragePickGotScript:
 	waitbutton
 	closetext
 	special MirageGiveAbility
-	end
+	sjump .Taught
 
 MirageStopExitScript:
 	opentext
