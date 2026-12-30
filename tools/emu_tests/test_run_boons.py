@@ -42,7 +42,9 @@ def give(g, *boons):
 
 
 def field(g):
-    """(the player's tailwind turns, the player's Lucky Chant turns, Spikes layers on the foe's side)"""
+    """(the player's tailwind turns, the player's Lucky Chant turns, Spikes layers on the foe's side),
+    once the battle's first texts are over."""
+    g.frames(240)
     return g.rd('wTailwindCounts') & 15, g.rd('wLuckyChantCounts'), g.rd('wSideHazards+1') & 3
 
 
@@ -82,6 +84,7 @@ def main():
     loop.to_menu(g)
     for stat in ('MaxHP', 'HP', 'Attack', 'SpclAtk', 'Speed'):
         g.wr(f'wPartyMon1{stat}', [3, 0xe7])
+    loop.drop_start_charm(g)  # (a random one: it can set a terrain)
     menu = 'boons_menu.state'
     g.save(menu)
 

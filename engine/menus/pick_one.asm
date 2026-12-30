@@ -153,6 +153,11 @@ Pick_SetOption::
 	ld h, a
 	assert wPickBonus == wPickParams + MAX_PICK_OPTIONS
 	ld [hl], 0
+	ld a, c
+	and a
+	jr nz, .not_first
+	ld [wPickBonusMore], a
+.not_first
 	ld a, [wPickMode]
 	cp PICK_CHARMS
 	jr nc, .no_lock ; not IDs of an index table
@@ -627,20 +632,21 @@ PickMons_Update:
 	ld a, [wPickFlags]
 	bit PICK_SHOP_F, a
 	jmp nz, MonShop_DrawInfo ; the price, the balance and "A: Buy  B: Quit" instead
-	; what it comes with, if anything, in place of the category
+	; what it comes with, if anything, in place of the category: one line or two
 	ld a, [wPickCursor]
 	ld c, a
-	ld hl, wPickBonus
-	add l
-	ld l, a
-	adc h
-	sub l
-	ld h, a
-	ld a, [hl]
+	farcall MirageJoinBonusLines ; a = how many, in wStringBuffer1 and wStringBuffer3
 	and a
 	jr z, .category
-	farcall MirageJoinBonusLine ; wStringBuffer1 = its line
-	jr .place
+	dec a
+	jr z, .place
+	hlcoord 1, 14
+	ld de, wStringBuffer1
+	rst PlaceString
+	hlcoord 1, 16 ; in place of the buttons
+	ld de, wStringBuffer3
+	rst PlaceString
+	ret
 .category
 	ld a, [wCurPartySpecies]
 	ld b, a

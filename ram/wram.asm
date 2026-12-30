@@ -1015,8 +1015,8 @@ wPickCount:: db ; the options
 wPickCursor:: db ; the highlighted option
 wPickIDs:: ds MAX_PICK_OPTIONS ; species or item IDs
 wPickParams:: ds MAX_PICK_OPTIONS ; levels (Pokemon)
-wPickBonus:: ds MAX_PICK_OPTIONS ; PICK_MONS: what each comes with, named in its text box (0: nothing): an ability, or a charm. PICK_ITEMS: how many of the item, shown after its name if more than one
-wPickBonusCharms:: db ; a bit per option: its wPickBonus is a charm
+wPickBonus:: ds MAX_PICK_OPTIONS ; PICK_MONS: what each of a run's MON_PICK_OFFERS comes with, named in its text box: an ability (0: none), and from entry MON_PICK_OFFERS on what wPickBonusMore says. PICK_ITEMS: how many of the item, shown after its name if more than one
+wPickBonusMore:: db ; a bit per option: it comes with a charm; from bit MON_PICK_OFFERS on: with an item
 ; PICK_SHOP (engine/events/mon_shop.asm)
 wPickShopCurrency:: db ; MONSHOP_MONEY, MONSHOP_COINS or MONSHOP_BP
 wPickSoldOut:: db ; a bit per option: sold out
@@ -3475,8 +3475,9 @@ wRunLastStandUsed:: db ; TRUE: the Last Stand boon has held a hit in this battle
 wGivePick:: db ; the charm or ability being given to a party Pokémon
 wGiveSlot:: db ; the slot it goes in (engine/events/mirage_charms.asm)
 wRunTeachAny:: db ; TRUE while a run's move pick is being taught (MirageTeachesAny)
-wRunJoinBonus:: db ; what the Pokémon joining a run comes with (MirageJoinBonusGive; 0: nothing): an ability, or a charm
-wRunJoinBonusCharm:: db ; TRUE: wRunJoinBonus is a charm
+wRunJoinAbility:: db ; what the Pokémon joining a run comes with (MirageJoinBonusGive), 0 for none: an ability,
+wRunJoinCharm:: db ; a charm,
+wRunJoinItem:: db ; an item (MirageJoinItems' entry + 1)
 wRunJoinParty:: db ; wPartyCount before it joins
 wRunRaidItem:: dw ; the item (its index) the next wild Pokémon loaded holds: a stage's boss Pokémon's (MirageRaidItem)
 	assert HIGH(wRunChoices) == HIGH(wRunChoices + 4), "wRunChoices crosses a page"

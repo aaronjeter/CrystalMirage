@@ -367,6 +367,95 @@ def draws(g, n):
     return out
 
 
+def base_totals(g, species):
+    """The base stat totals of species (indexes), as the game adds them up. At a stop."""
+    out = {}
+    for i in species:
+        asm(g, f'\tld hl, {i}\n\tcall GetPokemonIDFromIndex\n\tld [wCurSpecies], a\n\tcall GetBaseData\n'
+               '\tfarcall Mirage_BaseTotal\n\tld a, e\n\tld [wStringBuffer5], a\n\tld a, d\n\tld [wStringBuffer5 + 1], a\n',
+            farcalls=('Mirage_BaseTotal',), calls=('GetPokemonIDFromIndex', 'GetBaseData'),
+            labels=('wCurSpecies', 'wStringBuffer5'))
+        d = g.rd('wStringBuffer5', 2)
+        out[i] = d[0] | d[1] << 8
+    return out
+
+
+def all_pools(g, band, level):
+    """Every theme's pool: the families and what they arrive as."""
+    fams, ok = set(), set()
+    for t in range(8):
+        f, o = pool(g, t, band, level)
+        fams |= set(f)
+        ok |= set(o)
+    return fams, ok
+
+
+def join_bonuses(g, menu):
+    """How much a Pokemon brings, by its strength for the stage; what one sent to the box gets."""
+    g.load(menu)
+    take(g, NODE_WILD)
+    hold_spawns(g)
+
+    def rolls(stage, species, n=60):
+        g.wr('wStageNumber', stage)
+        out = []
+        for _ in range(n // 6):
+            asm(g, '\tld hl, wBoonsList\n\tld b, 6\n.loop\n\tpush bc\n\tpush hl\n'
+                   f'\tld hl, {species}\n\tcall GetPokemonIDFromIndex\n\tld e, 35\n\tfarcall MirageRollJoinBonus\n\tpop hl\n'
+                   '\tld a, b\n\tld [hli], a\n\tld a, c\n\tld [hli], a\n\tld a, d\n\tld [hli], a\n\tpop bc\n\tdec b\n\tjr nz, .loop\n',
+                farcalls=('MirageRollJoinBonus',), calls=('GetPokemonIDFromIndex',), labels=('wBoonsList',))
+            d = g.rd('wBoonsList', 18)
+            out += [tuple(d[i:i + 3]) for i in range(0, 18, 3)]
+        return out
+    count = lambda x: sum(map(bool, x))
+    two, one, usual, early = rolls(8, 'BUTTERFREE'), rolls(4, 'BUTTERFREE'), rolls(8, 'DRAGONITE', 120), rolls(1, 'BUTTERFREE', 120)
+    check('by strength: a stage 8 Butterfree brings an ability and one thing more, a stage 4 one one thing; '
+          'a stage 8 Dragonite and a stage 1 Butterfree something about one time in three',
+          all(count(x) == 2 and x[0] for x in two) and all(count(x) == 1 for x in one)
+          and all(20 < sum(map(count, x)) < 65 and max(map(count, x)) == 1 for x in (usual, early))
+          and all(any(x[k] for x in one) for k in range(3)),
+          (two[:4], one[:4], sum(map(count, usual)), sum(map(count, early))))
+
+    # with a full party: the catch goes to the box with its ability (and item); its charm is the player's
+    seen = set()
+    for wait in range(0, 60, 7):
+        g.load(menu)
+        g.frames(wait)
+        take(g, NODE_WILD)
+        hold_spawns(g)
+        if g.rd('wScriptRunning'):
+            continue
+        give(g, 5)
+        g.wr('wStageNumber', 8)
+        before = [c for c in g.rd('wCharmsOwned', 16) if c]
+        fb, fa = g.sym['MirageJoinBonusScript']
+        gb, ga = g.sym['MirageJoinBonusGive']
+        g.run_script('TestScript:\n\tloadwildmon CATERPIE, 0\n\tstartbattle\n\treloadmapafterbattle\n\tcallasm .give\n'
+                     f'\tdb $01, {fb}\n\tdw {fa}\n\tend\n.give\n\trst $08\n\tdb {gb}\n\tdw {ga}\n\tret\n')
+        throw_trial_ball(g)
+        said = ''
+        for _ in range(60):
+            t = ' '.join(g.screen_text().split())
+            said += t + ' | '
+            if not g.rd('wScriptRunning') and not g.in_battle():
+                break
+            g.press('B' if 'nickname' in t.lower() else 'A', after=40)
+        asm(g, '\tlb bc, 1, 1\n\tfarcall GetStorageBoxMon\n', farcalls=('GetStorageBoxMon',))
+        entry = (g.rd('wBufferMonFlags') & 0x3e) >> 1
+        ability = g.rd(f'wRunExtras+{(entry - 1) * 3}') if entry else 0
+        item = g.rd('wBufferMonItem')
+        new = [c for c in g.rd('wCharmsOwned', 16) if c and c not in before]
+        ok = ability and 'came with' in said and g.rd('wPartyCount') == 6 \
+            and (len(new) == 1 and 'charms' in said and not item if new else bool(item) and 'charms' not in said)
+        if not ok:
+            break
+        seen.add('charm' if new else 'item')
+        if len(seen) == 2:
+            break
+    check('caught with a full party: in the box it has its ability, and its item; its charm went to the player',
+          ok and len(seen) == 2, (entry, ability, item, new, seen, said[-200:]))
+
+
 def main():
     g = H(ROM, None, SYM)
     g.load(STATE)
@@ -409,17 +498,25 @@ def main():
     picks = draws(g, 240)
     band = stage_row(g, 1)[8]
     fams, ok = pool(g, theme, band, lv)
+    own = sum(s in ok for s, _ in picks) / len(picks)
+    ok = all_pools(g, band, lv)[1]
     bad = [(NAMES.get(s, s), l) for s, l in picks if s not in ok or l != lv]
-    check('stage 1 wild picks: the theme\'s pool, evolved to fit, at the stage level',
-          not bad, bad[:5])
+    check('stage 1 wild picks: the pools\' families, evolved to fit, at the stage level; about two in three the theme\'s',
+          not bad and 0.55 < own < 0.85, (bad[:5], own))
+    totals = base_totals(g, {s for s, _ in picks})
+    ceiling = rom_word(g, 'MirageWildStrength', 0)
+    check('none is above stage 1\'s ceiling', max(totals.values()) <= ceiling and min(totals.values()) >= 180,
+          (ceiling, sorted((v, NAMES.get(k, k)) for k, v in totals.items())[-4:]))
     check('the picks vary', len({s for s, _ in picks}) >= 8, len({s for s, _ in picks}))
     g.wr('wStageNumber', 7)
     theme7, lv7 = theme_of_stage(g, 7), stage_row(g, 7)[0]
     g.wr('wBaseLevel', lv7)  # the party's level, as the node map sets it
     picks = draws(g, 240)
-    fams, ok = pool(g, theme7, stage_row(g, 7)[8], lv7)
+    own = sum(s in pool(g, theme7, stage_row(g, 7)[8], lv7)[1] for s, _ in picks) / len(picks)
+    fams, ok = all_pools(g, stage_row(g, 7)[8], lv7)
     bad = [(NAMES.get(s, s), l) for s, l in picks if s not in ok or l != lv7]
-    check('stage 7 wild picks: the stage 7 theme\'s pool at level 56, evolved', not bad, bad[:5])
+    check('stage 7 wild picks: the pools at level 56, evolved, most of the stage 7 theme\'s',
+          not bad and 0.55 < own < 0.9, (bad[:5], own))
     evolved = sum(1 for s, _ in picks if s not in fams)
     check('stage 7 picks are mostly evolved', evolved > len(picks) // 2, evolved)
     g.wr('wStageNumber', 1)
@@ -478,11 +575,13 @@ def main():
     charm = g.rd('wPartyMon2Charm')
     entry = (g.rd('wPartyMon2Flags') & 0x3e) >> 1
     ability = g.rd(f'wRunExtras+{(entry - 1) * 3}') if entry else 0
-    check('a caught Pokemon that comes with something: said after the battle, and it has the charm (owned now) '
-          'or the extra ability',
-          old[0] == 0x3e and g.rd('wPartyCount') == 2 and 'came with' in said
-          and (charm and charm in g.rd('wCharmsOwned', 16)) != bool(ability),
-          (old, g.rd('wPartyCount'), charm, entry, ability, said[-120:]))
+    item = g.rd('wPartyMon2Item')
+    check('a caught Pokemon that comes with something: said after the battle, and it has the charm (owned now), '
+          'the extra ability or the item',
+          old[0] == 0x1e and g.rd('wPartyCount') == 2 and 'came with' in said
+          and [bool(charm and charm in g.rd('wCharmsOwned', 16)), bool(ability), bool(item)].count(True) == 1,
+          (old, g.rd('wPartyCount'), charm, entry, ability, item, said[-120:]))
+    join_bonuses(g, menu)
 
     # an item node has no stop: its pick on the node map, then the next column
     g.load(menu)

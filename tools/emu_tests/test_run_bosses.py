@@ -141,21 +141,49 @@ def self_ko_moves():
 SELF_KO = set()
 
 
+POWERS = []
+
+
+def power(g, index):
+    """The power of the move with this index (moves.asm's rows are in the constants' order)."""
+    if not POWERS:
+        for line in open(f'{stops.CSE}/data/moves/moves.asm'):
+            m = re.match(r'\s*move EFFECT_\w+\s*,\s*(\d+)', line)
+            if m:
+                POWERS.append(int(m.group(1)))
+    return POWERS[index - 1]
+
+
 def strong(g):
-    """Makes the party one that wins a raid: 999 in every stat, and a move that knocks its user out
-    replaced by another of its moves."""
+    """Makes the party one that wins a raid: 999 in every stat, full PP, and a move that knocks its user
+    out (or locks it in) replaced by another of its moves, an attack if it has one."""
     size = g.sym['wPartyMon2'][1] - g.sym['wPartyMon1'][1]
     for i in range(g.rd('wPartyCount')):
         for stat in ('MaxHP', 'HP', 'Attack', 'Defense', 'SpclAtk', 'SpclDef', 'Speed'):
             g.wr(f'wPartyMon1{stat}+{i * size}', [3, 0xe7])
         moves = g.rd(f'wPartyMon1Moves+{i * size}', 4)
         safe = [m for m in moves if m and to_index(g, 'move', m) not in self_ko_moves()]
+        safe.sort(key=lambda m: not power(g, to_index(g, 'move', m)))
         for n, m in enumerate(moves):
             if m and safe and to_index(g, 'move', m) in self_ko_moves():
                 g.wr(f'wPartyMon1Moves+{i * size + n}', safe[0])
+            if m:
+                g.wr(f'wPartyMon1PP+{i * size + n}', 30)
 
 
 def win_raid(g, watch=None):
+    """raid_actions until the raid is over, three times at most (once in a while its boss outlasts them)."""
+    for _ in range(3):
+        err = raid_actions(g, watch)
+        if not g.in_battle():
+            return err
+        strong(g)
+        for n in range(4):
+            g.wr(f'wBattleMonPP+{n}', 30)
+    return err
+
+
+def raid_actions(g, watch=None):
     """Wins the raid that's starting: each of the four move slots for a few actions in turn, the boss
     kept asleep at 1 HP with no bars left (strong(g) before the battle makes the party hit first)."""
     import battle_test as bt

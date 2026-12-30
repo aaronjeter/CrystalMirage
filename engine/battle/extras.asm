@@ -516,6 +516,16 @@ SetMonExtra::
 	push de
 	call PartyMonExtrasEntry
 	pop de
+	jr SetExtraOfEntry
+
+SetBufferMonExtra::
+; SetMonExtra for the Pokémon in wBufferMon.
+	ld hl, wBufferMonFlags
+	ld a, [hl]
+	call FlagsExtrasEntry
+	; fallthrough
+SetExtraOfEntry:
+; Extra e of entry a (0: a new one, noted in MON_FLAGS byte hl) = d.
 	and a
 	jr nz, .got_entry
 	push hl

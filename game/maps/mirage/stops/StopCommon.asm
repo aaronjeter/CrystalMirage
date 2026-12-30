@@ -258,23 +258,23 @@ MirageStopNpcScript:
 
 MirageJoinBonusScript::
 ; wScriptVar = MirageJoinBonusGive's answer: says what the Pokémon that just joined came
-; with (1), or that its charm went to the player's charms (2: it went to the box)
+; with (1), or that its charm went to the player's charms (2: it went to the box), and
+; goes on with the next thing it came with, until there's none (FALSE)
 	iffalse .None
-	ifequal 2, .Boxed
 	opentext
+	ifequal 2, .Boxed
 	writetext MirageJoinBonusText
 	playsound SFX_ITEM
 	waitsfx
-	waitbutton
-	closetext
-.None:
-	end
-
+	sjump .Next
 .Boxed:
-	opentext
 	writetext MirageJoinBonusBoxedText
+.Next:
 	waitbutton
 	closetext
+	special MirageJoinBonusGive
+	sjump MirageJoinBonusScript
+.None:
 	end
 
 MirageJoinBonusText:

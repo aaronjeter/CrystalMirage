@@ -1387,34 +1387,71 @@ ExtraSlotStageDigits:
 
 
 MirageRollJoinBonus::
-; A bonus for a Pokémon that may join the run: a times in 100, an ability of
-; MirageAbilityPicks or, one time in four while the charm list has room, a charm the player
-; doesn't own that the stage band's Charm rounds offer (MirageCharmOdds).
-; Out: a = the ability or charm (0: nothing), carry if it's a charm. Keeps bc.
+; What a Pokémon of species a may bring as it joins the run: with a low base stat total for
+; the stage one or two things for sure (Mirage_SureBonuses), else e times in 100 one. One
+; thing is an ability of MirageAbilityPicks (JOIN_ABILITY_PERCENT), a charm the player
+; doesn't own that the stage band's Charm rounds offer (MirageCharmOdds;
+; JOIN_CHARM_PERCENT) or an item of the band's MirageJoinItems; two are an ability and one
+; of the others. An item stands in for a charm if there's none to give.
+; Out: b = the ability, c = the charm, d = the item (its entry + 1); 0: none.
+	ld hl, wCurSpecies
+	ld b, [hl]
 	push bc
-	ld b, a
+	ld [hl], a
+	push de
+	call GetBaseData
+	farcall Mirage_SureBonuses
+	pop de
+	call .Roll
+	pop hl
+	push bc
+	push de
+	ld a, h
+	ld [wCurSpecies], a
+	and a
+	call nz, GetBaseData
+	pop de
+	pop bc
+	ret
+
+.Roll:
+	ld bc, 0
+	ld d, 0
+	cp 1
+	jr c, .maybe
+	jr z, .one
+	call .Ability
+	call Random
+	rrca
+	jr c, .Item
+	jr .Charm
+
+.maybe
 	ld a, 100
 	call RandomRange
-	cp b
-	jr nc, .none
-	call Random
-	and %11
-	jr nz, .ability
+	cp e
+	ret nc
+.one
+	ld a, 100
+	call RandomRange
+	cp JOIN_ABILITY_PERCENT
+	jr c, .Ability
+	cp JOIN_ABILITY_PERCENT + JOIN_CHARM_PERCENT
+	jr nc, .Item
+.Charm:
+	push bc
+	push de
 	call CountOwnedCharms
 	cp MAX_CHARMS_OWNED
-	jr nc, .ability
+	jr nc, .no_charm
 	ld b, JOIN_BONUS_TRIES
-.charm
+.try
 	push bc
 	farcall Mirage_StageBand
 	ld a, d
 	add a
 	ld hl, MirageCharmOdds
-	add l
-	ld l, a
-	adc h
-	sub l
-	ld h, a
+	call Charms_AddAToHL
 	ld a, BANK(MirageCharmOdds)
 	call GetFarWord
 	push hl
@@ -1429,157 +1466,455 @@ MirageRollJoinBonus::
 	and a
 	ld a, c
 	pop bc
-	jr z, .next_charm
+	jr z, .next_try
 	add FIRST_MIRAGE_CHARM
 	ld d, a
+	push bc
 	call IsCharmOwned
-	jr c, .next_charm
-	ld a, d
 	pop bc
-	scf
+	jr c, .next_try
+	ld a, d
+	pop de
+	pop bc
+	ld c, a
 	ret
 
-.next_charm
+.next_try
 	dec b
-	jr nz, .charm
-.ability
+	jr nz, .try
+.no_charm
+	pop de
+	pop bc
+.Item:
+	push bc
+	push de
+	farcall Mirage_StageBand
+	ld a, d
+	add a
+	ld hl, MirageJoinItemBands
+	call Charms_AddAToHL
+	ld a, [hli]
+	ld b, a
+	ld a, [hl]
+	push bc
+	call RandomRange
+	pop bc
+	add b
+	inc a
+	pop de
+	pop bc
+	ld d, a
+	ret
+
+.Ability:
+	push bc
+	push de
 	ld a, MirageAbilityPicksEnd - MirageAbilityPicks
 	call RandomRange
 	ld hl, MirageAbilityPicks
-	add l
-	ld l, a
-	adc h
-	sub l
-	ld h, a
+	call Charms_AddAToHL
 	ld a, BANK(MirageAbilityPicks)
 	call GetFarByte
+	pop de
 	pop bc
+	ld b, a
+	ret
+
+MirageRollPickBonus::
+; A Pokémon pick node: what option c comes with (MirageRollJoinBonus, usually
+; JOIN_BONUS_PERCENT times in 100) goes in wPickBonus and wPickBonusMore.
+	push bc
+	ld b, 0
+	ld hl, wPickIDs
+	add hl, bc
+	ld a, [hl]
+	ld e, JOIN_BONUS_PERCENT
+	call MirageRollJoinBonus
+	pop hl ; l = the option
+	ld a, l
+	ld hl, wPickBonus
+	call Charms_AddAToHL
+	push hl
+	ld [hl], b
+	ld a, c
 	and a
+	jr nz, .charm
+	ld a, d
+	and a
+	jr z, .none
+	ld b, 1 << MON_PICK_OFFERS
+	jr .more
+.charm
+	ld b, 1
+.more
+	inc hl
+	inc hl
+	inc hl
+	assert MON_PICK_OFFERS == 3 && 2 * MON_PICK_OFFERS <= MAX_PICK_OPTIONS
+	ld [hl], a
+	pop hl
+	; the option's bit
+	ld a, l
+	sub LOW(wPickBonus)
+	inc a
+	ld c, a
+	ld a, b
+.shift
+	dec c
+	jr z, .got_bit
+	add a
+	jr .shift
+.got_bit
+	ld hl, wPickBonusMore
+	or [hl]
+	ld [hl], a
 	ret
 
 .none
-	pop bc
-	xor a
+	pop hl
 	ret
 
-MirageJoinBonusLine::
-; The pick-one screen, a Pokémon's text box: wStringBuffer1 = "With <the ability or
-; charm>" for option c's wPickBonus.
+Mirage_PickBonusOf:
+; What option c of a Pokémon pick comes with, as MirageRollJoinBonus' b, c and d.
+	ld a, [wPickBonusMore]
+	ld b, a
+	ld a, c
+	cp MON_PICK_OFFERS
+	ld de, 0
+	jr nc, .nothing
 	ld hl, wPickBonus
-	ld b, 0
-	add hl, bc
-	ld d, [hl]
-	ld a, [wPickBonusCharms]
+	call Charms_AddAToHL
+	ld e, [hl] ; its ability
+	inc hl
+	inc hl
+	inc hl
+	ld a, b
 	inc c
 .bit
-	rra
 	dec c
-	jr nz, .bit
-	ld a, d
-	call JoinBonusName
-	ld hl, .With
-	ld de, wStringBuffer1
-.with
-	ld a, [hli]
-	cp '@'
-	jr z, .name
-	ld [de], a
-	inc de
-	jr .with
-.name
-	ld hl, wStringBuffer2
-.copy
-	ld a, [hli]
-	ld [de], a
-	inc de
-	cp '@'
-	jr nz, .copy
+	jr z, .got_bit
+	rrca
+	jr .bit
+.got_bit
+	bit 0, a
+	ld c, [hl]
+	jr nz, .got
+	ld c, 0
+	bit MON_PICK_OFFERS, a
+	jr z, .got
+	ld d, [hl]
+.got
+	ld b, e
 	ret
 
-.With: db "With @"
+.nothing
+	ld bc, 0
+	ret
+
+MirageTakePickBonus::
+; What the option chosen at a Pokémon pick node comes with is kept for
+; MirageJoinBonusGive.
+	ld a, [wPickCursor]
+	ld c, a
+	call Mirage_PickBonusOf
+	; fallthrough
+Mirage_KeepJoinBonus:
+	ld hl, wRunJoinAbility
+	ld a, b
+	call WriteJoin
+	ld hl, wRunJoinCharm
+	ld a, c
+	call WriteJoin
+	ld hl, wRunJoinItem
+	ld a, d
+	; fallthrough
+WriteJoin:
+; [hl] (wRunJoin*) = a. Preserves bc, de and hl.
+	push bc
+	ld c, BANK(wRunJoinAbility)
+	call Charms_WriteWRAM
+	pop bc
+	ret
+
+ReadJoin:
+; a = [hl] (wRunJoin*), z if it's 0. Preserves bc, de and hl.
+	ld a, BANK(wRunJoinAbility)
+	call GetFarWRAMByte
+	and a
+	ret
+
+MirageJoinStart::
+; Before a PokÃ©mon may join the run: it comes with nothing yet, and the party's count is
+; noted, which tells whether it went to the box.
+	ld bc, 0
+	ld d, 0
+	call Mirage_KeepJoinBonus
+MirageJoinNoteParty::
+	ld hl, wRunJoinParty
+	ld a, [wPartyCount]
+	jr WriteJoin
+
+MirageJoinBonusLines::
+; The pick-one screen, a Pokémon's text box: what option c comes with, named: a = how many
+; things (0-2): "With <name>" in wStringBuffer1, "and <name>" in wStringBuffer3.
+	call Mirage_PickBonusOf
+	ld a, b
+	or c
+	or d
+	ret z
+	ld a, b
+	and a
+	jr z, .one
+	; the second line first: an item's name goes through wStringBuffer1
+	ld a, c
+	or d
+	push af
+	push bc
+	jr z, .ability
+	call .Other
+	ld hl, .AndText
+	ld de, wStringBuffer3
+	call .Line
+.ability
+	pop bc
+	ld a, b
+	ld e, JOINED_ABILITY
+	call JoinBonusName
+	call .With
+	pop af
+	ld a, 1
+	ret z
+	inc a
+	ret
+
+.one
+	call .Other
+	call .With
+	ld a, 1
+	ret
+
+.Other:
+; wStringBuffer2 = the name of charm c or, if that's 0, of item d
+	ld a, c
+	ld e, JOINED_CHARM
+	and a
+	jr nz, .name
+	ld a, d
+	ld e, JOINED_ITEM
+.name
+	jr JoinBonusName
+
+.With:
+	ld hl, .WithText
+	ld de, wStringBuffer1
+.Line:
+; de = the text at hl and the name in wStringBuffer2
+	call .Copy
+	ld hl, wStringBuffer2
+	call .Copy
+	ld a, '@'
+	ld [de], a
+	ret
+
+.Copy:
+	ld a, [hli]
+	cp '@'
+	ret z
+	ld [de], a
+	inc de
+	jr .Copy
+
+.WithText: db "With @"
+.AndText: db "and @"
+
+	const_def
+	const JOINED_ABILITY
+	const JOINED_CHARM
+	const JOINED_ITEM
 
 JoinBonusName:
-; wStringBuffer2 = the name of ability a, or of charm a with carry.
-	jmp c, CopyCharmName
+; wStringBuffer2 = the name of ability, charm or item a (e: JOINED_*).
+	assert JOINED_ABILITY == 0 && JOINED_CHARM == 1
+	dec e
+	jmp z, CopyCharmName
+	dec e
+	jr z, .item
 	farjp GetAbilityName
 
+.item
+	call JoinItemID
+	ld [wNamedObjectIndex], a
+	call GetItemName ; wStringBuffer1
+	ld hl, wStringBuffer1
+	ld de, wStringBuffer2
+	ld bc, ITEM_NAME_LENGTH
+	rst CopyBytes
+	ret
+
+JoinItemID:
+; a = the item ID of MirageJoinItems entry a - 1.
+	dec a
+	add a
+	ld hl, MirageJoinItems
+	call Charms_AddAToHL
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	jmp GetItemIDFromIndex
+
 MirageJoinBonusGive::
-; special, after a Pokémon joined a run: it gets what it came with (wRunJoinBonus, which
-; is cleared): an ability in its first extra ability slot, or a charm, which the player
-; now owns, in its first charm slot. wScriptVar = FALSE if it came with nothing (or an
-; ability and went to the box), 1 if the party's newest Pokémon has it (its nickname in
-; wStringBuffer1, the bonus's name in wStringBuffer2), 2 if it went to the box and its
-; charm to the player's charms (the name in wStringBuffer2).
+; special, after a Pokémon joined a run: it gets one of the things it came with
+; (wRunJoinAbility, wRunJoinCharm, wRunJoinItem: the first there is, which is cleared): an
+; ability in its first extra ability slot; a charm, which the player now owns, in its first
+; charm slot; an item to hold (in the Pack if it holds one). In the box it gets the ability
+; or the item too, but the charm only goes to the player's charms. wScriptVar = FALSE if
+; there's nothing left; 1 if it has it (its nickname in wStringBuffer1, the name in
+; wStringBuffer2), 2 if it's a boxed Pokémon's charm (the name in wStringBuffer2).
+; MirageJoinBonusScript calls it again until nothing is left.
 	call .Give
 	ld [wScriptVar], a
 	ret
 
 .Give:
-	ld hl, wRunJoinBonus
-	ld a, [hl]
-	and a
-	ret z
+	ld hl, wRunJoinAbility
+	call ReadJoin
+	jr z, .charm
 	ld d, a
-	ld [hl], 0
-	ld a, [wRunJoinBonusCharm]
-	and a
-	jr z, .not_owned
+	xor a
+	call WriteJoin
+	push de
+	ld e, RUN_EXTRA_ABILITY_1
+	call .IsBoxed
+	jr c, .box_ability
+	farcall SetMonExtra
+	jr .ability_given
+.box_ability
+	farcall SetBufferMonExtra
+	farcall UpdateStorageBoxMonFromTemp
+.ability_given
+	pop de
+	ld a, d
+	ld e, JOINED_ABILITY
+	jr .named
+
+.charm
+	ld hl, wRunJoinCharm
+	call ReadJoin
+	jr z, .item
+	ld d, a
+	xor a
+	call WriteJoin
 	push de
 	ld a, d
 	call AddOwnedCharm
 	pop de
-.not_owned
-	ld a, [wRunJoinParty]
-	ld b, a
-	inc a
-	ld hl, wPartyCount
-	cp [hl]
-	jr nz, .boxed
-	ld a, b
-	ld [wCurPartyMon], a
-	ld a, [wRunJoinBonusCharm]
-	and a
-	jr z, .ability
+	call .IsBoxed
+	jr c, .boxed_charm
 	push de
 	ld e, 0 ; the first charm slot
 	call SetCharmSlot
 	pop de
-	scf
-	jr .named
-.ability
-	push de
-	ld e, RUN_EXTRA_ABILITY_1
-	farcall SetMonExtra
-	pop de
-	and a
-.named
 	ld a, d
-	call JoinBonusName
-	ld a, [wCurPartyMon]
-	ld hl, wPartyMonNicknames
-	call GetNickname
-	ld a, 1
-	ret
+	ld e, JOINED_CHARM
+	jr .named
 
-.boxed
-	ld a, [wRunJoinBonusCharm]
-	and a
-	ret z
+.boxed_charm
 	ld a, d
 	call CopyCharmName
 	ld a, 2
 	ret
 
+.item
+	ld hl, wRunJoinItem
+	call ReadJoin
+	ret z
+	ld d, a
+	xor a
+	call WriteJoin
+	push de
+	call JoinItemID
+	ld b, a
+	call .IsBoxed
+	jr c, .box_item
+	push bc
+	ld a, MON_ITEM
+	call GetPartyParamLocation
+	pop bc
+	ld a, [hl]
+	and a
+	jr nz, .to_pack
+	ld [hl], b
+	jr .item_given
+.box_item
+	ld hl, wBufferMonItem
+	ld a, [hl]
+	and a
+	jr nz, .to_pack
+	ld [hl], b
+	farcall UpdateStorageBoxMonFromTemp
+	jr .item_given
+.to_pack
+	ld a, b
+	ld [wCurItem], a
+	ld a, 1
+	ld [wItemQuantityChange], a
+	ld hl, wNumItems
+	call ReceiveItem
+.item_given
+	pop de
+	ld a, d
+	ld e, JOINED_ITEM
+.named
+; the name of a (e: its kind) and the Pokémon's
+	call JoinBonusName
+	call .IsBoxed
+	ld hl, wBufferMonNickname
+	ld de, wStringBuffer1
+	ld bc, MON_NAME_LENGTH
+	jr c, .box_name
+	ld a, [wCurPartyMon]
+	ld hl, wPartyMonNicknames
+	call GetNickname
+	jr .got_name
+.box_name
+	rst CopyBytes
+.got_name
+	ld a, 1
+	ret
+
+.IsBoxed:
+; carry if the Pokémon that joined went to the box: it's in wBufferMon then; else
+; wCurPartyMon is it. Preserves bc and de.
+	ld hl, wRunJoinParty
+	call ReadJoin
+	ld hl, wPartyCount
+	cp [hl]
+	jr z, .in_box
+	ld [wCurPartyMon], a
+	and a
+	ret
+.in_box
+	push de
+	push bc
+	ld a, [wBufferMonBox]
+	ld b, a
+	ld a, [wBufferMonSlot]
+	ld c, a
+	farcall GetStorageBoxMon
+	pop bc
+	pop de
+	scf
+	ret
+
 MirageCatchRoll::
-; A wild Pokémon was caught: at a run's stop, CATCH_BONUS_PERCENT times in 100 it comes
-; with a charm or an ability (MirageRollJoinBonus), which MirageJoinBonusGive gives it
-; after the battle.
+; A wild Pokémon (wWildMon) was caught: at a run's stop it may come with something
+; (MirageRollJoinBonus, usually CATCH_BONUS_PERCENT times in 100), which
+; MirageJoinBonusGive gives it after the battle.
 	farcall Mirage_InStop
 	ret nc
-	ld a, CATCH_BONUS_PERCENT
+	ld e, CATCH_BONUS_PERCENT
+	ld a, [wWildMon]
 	call MirageRollJoinBonus
-	ld [wRunJoinBonus], a
-	ld a, 0
-	rla
-	ld [wRunJoinBonusCharm], a
-	ret
+	jmp Mirage_KeepJoinBonus
+
+INCLUDE "game/data/run/join_bonus.asm"

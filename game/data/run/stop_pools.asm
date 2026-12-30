@@ -178,3 +178,27 @@ MirageWildRarity:
 	db 50 * 256 / 100, 85 * 256 / 100 ; BAND_MID
 	db 35 * 256 / 100, 75 * 256 / 100 ; BAND_LATE
 	assert_table_length NUM_ITEM_BANDS
+
+MACRO wild_strength
+; ceiling, a sure bonus below, two bonuses below
+	dw \1, \2, \3
+ENDM
+
+DEF NO_CEILING EQU $ffff
+
+MirageWildStrength:
+; per stage, by the base stat total of a wild (or picked) Pokémon as it arrives, evolved to
+; fit the stage: one above the ceiling is drawn again; one below the second figure is sure
+; to come with something, one below the third with two things (Mirage_SureBonuses). The
+; last row is the Champion's stage's and every endless stage's past it.
+	table_width 3 * 2
+	wild_strength        475, 290,   0 ; 1
+	wild_strength        490, 305,   0 ; 2
+	wild_strength        515, 400, 350 ; 3
+	wild_strength NO_CEILING, 455, 400 ; 4
+	wild_strength NO_CEILING, 470, 440 ; 5
+	wild_strength NO_CEILING, 485, 455 ; 6
+	wild_strength NO_CEILING, 500, 460 ; 7
+	wild_strength NO_CEILING, 510, 470 ; 8
+	wild_strength NO_CEILING, 510, 470 ; 9 and on
+	assert_table_length CHAMPION_STAGE

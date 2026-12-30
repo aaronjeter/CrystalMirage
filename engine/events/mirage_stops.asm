@@ -1556,6 +1556,8 @@ Mirage_BeatsType:
 	ret
 
 DEF BOSS_BEATER_TRIES EQU 96
+DEF WILD_STRENGTH_TRIES EQU 16 ; draws for a wild PokÃ©mon that isn't too strong
+DEF WILD_ANY_THEME_ODDS EQU 3
 
 MirageBossBeaterMon:
 ; MirageWildSpawnMon.run, but the family is of any theme's pool and one of its types is
@@ -1583,32 +1585,157 @@ MirageBossBeaterMon:
 	ld a, [wBaseType1]
 	ld d, a
 	call Mirage_BeatsType
-	ret c
+	jr c, .beats
 	ld a, [wBaseType2]
 	ld d, a
 	call Mirage_BeatsType
+	jr nc, .next
+.beats
+	push bc
+	call Mirage_TooStrong
+	pop bc
+	ccf
 	ret c
+.next
 	dec b
 	jr nz, .draw
 	and a
 	ret
 
+Mirage_StrengthRow:
+; hl = the stage's MirageWildStrength row.
+	ld hl, wStageNumber
+	call Mirage_ReadStage
+	dec a
+	cp CHAMPION_STAGE - 1
+	jr c, .got_row
+	ld a, CHAMPION_STAGE - 1
+.got_row
+	add a
+	ld c, a
+	add a
+	add c ; * 3 words
+	ld hl, MirageWildStrength
+	jmp Gen_AddAToHL
+
+Mirage_BaseTotal:
+; de = the base stat total of the species whose base data is loaded (GetBaseData).
+	ld hl, wBaseStats
+	ld de, 0
+	ld b, NUM_STATS
+.add
+	ld a, [hli]
+	add e
+	ld e, a
+	adc d
+	sub e
+	ld d, a
+	dec b
+	jr nz, .add
+	ret
+
+Mirage_BelowWord:
+; carry if de is less than the word at hl; hl is past it.
+	ld a, [hli]
+	ld c, a
+	ld a, e
+	sub c
+	ld a, [hli]
+	ld c, a
+	ld a, d
+	sbc c
+	ret
+
+Mirage_TooStrong:
+; carry if the species whose base data is loaded is above the stage's ceiling.
+	call Mirage_BaseTotal
+	dec de
+	push de
+	call Mirage_StrengthRow
+	pop de
+	call Mirage_BelowWord ; (total - 1 < ceiling: total <= ceiling)
+	ccf
+	ret
+
+Mirage_SureBonuses:
+; a = how many things the species whose base data is loaded is sure to come with when it
+; joins at this stage: 0, 1 or 2, more the weaker it is.
+	call Mirage_BaseTotal
+	push de
+	call Mirage_StrengthRow
+	pop de
+	inc hl
+	inc hl ; past the ceiling
+	call Mirage_BelowWord
+	ld a, 0
+	ret nc
+	call Mirage_BelowWord
+	ld a, 1
+	ret nc
+	inc a
+	ret
+
 MirageWildSpawnMon::
 ; ChooseWildSpawnMon in a run's stop map: carry, with wTempWildMonSpecies and
-; wCurPartyLevel: a family of the stage theme's pool (its rarity drawn by the stage's
-; band), evolved along its level evolutions to fit the party's level (wBaseLevel). The
-; same in a run's raid (a wild boss calling an ally). No carry anywhere else.
+; wCurPartyLevel: a family of the stage theme's pool, one time in WILD_ANY_THEME_ODDS of
+; any theme's (its rarity drawn by the stage's band), evolved along its level evolutions to
+; fit the party's level (wBaseLevel), and not too strong for the stage. The same in a
+; run's raid (a wild boss calling an ally), always of the stage's theme. No carry anywhere
+; else.
 	call Mirage_InStop
-	jr c, .run
+	jr c, .stop
 	call MirageRunActive
 	ret nc
 	ld a, [wRaidFlags]
 	and RAID_BATTLE
 	ret z
+	jr .theme
+
+.stop
+	ld a, WILD_ANY_THEME_ODDS
+	call RandomRange
+	and a
+	jr z, .any
+.theme
+	ld b, FALSE
+	jr .run
+.any
+	ld b, TRUE
 .run
+; b = TRUE: of any theme's pool
+	ld a, [wCurSpecies]
+	push af
+	ld c, WILD_STRENGTH_TRIES
+.draw
+	push bc
 	call Mirage_SpawnRarity
+	pop bc
+	push bc
+	push de
+	ld a, b
+	and a
+	jr z, .stage_theme
+	ld a, NUM_STAGE_THEMES
+	call RandomRange
+	jr .got_theme
+.stage_theme
 	call Mirage_StageTheme
-	jr Mirage_PoolMon
+.got_theme
+	pop de
+	call Mirage_PoolMon
+	ld a, [wTempWildMonSpecies]
+	ld [wCurSpecies], a
+	call GetBaseData
+	call Mirage_TooStrong
+	pop bc
+	jr nc, .got_mon
+	dec c
+	jr nz, .draw
+.got_mon
+	pop af
+	ld [wCurSpecies], a
+	scf
+	ret
 
 Mirage_SpawnRarity:
 ; d = the stage's band, e = a rarity drawn by its odds (0 common, 1 uncommon, 2 rare);

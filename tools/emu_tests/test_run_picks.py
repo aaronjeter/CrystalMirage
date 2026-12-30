@@ -293,7 +293,7 @@ def main():
           and loop.choices(g)[0] == loop.expected_choices(g),
           (offer, shown[-90:], g.rd('wPartyCount'), g.rd('wPartyMon2Level'), level))
     # a Pokemon that comes with something: named on the screen, given as it joins
-    for kind in ('ability', 'charm'):
+    for kind in ('ability', 'charm', 'item', 'ability and charm', 'ability and item'):
         g.load(menu)
         loop.drop_start_charm(g)
         take(g, NODE_PICK)
@@ -301,12 +301,13 @@ def main():
             if pick_shown(g):
                 break
             g.frames(15)
-        bonus = 35 if kind == 'ability' else 7  # (an ability's number, a charm's)
-        g.wr('wPickBonus', [0, 0, bonus])
-        g.wr('wPickBonusCharms', 4 if kind == 'charm' else 0)
+        abil, charm, item = 35 * ('ability' in kind), 7 * ('charm' in kind), 7 * ('item' in kind)  # (item 7: the Leftovers)
+        g.wr('wPickBonus', [0, 0, abil, 0, 0, charm or item])
+        g.wr('wPickBonusMore', 4 * bool(charm) | 32 * bool(item))
         g.press('R', after=40)
         g.press('R', after=60)
         shown = ' '.join(g.screen_text().split())
+        g.shot(f'/tmp/join_{kind.replace(" ", "_")}.png')
         g.press('L', after=60)
         plain = ' '.join(g.screen_text().split())
         g.press('R', after=60)
@@ -321,14 +322,13 @@ def main():
             g.press('B' if 'nickname' in t.lower() else 'A', after=60)
         entry = (g.rd('wPartyMon2Flags') & 0x3e) >> 1
         got = g.rd(f'wRunExtras+{(entry - 1) * 3}') if entry else 0
-        if kind == 'ability':
-            ok = got == bonus and g.rd('wPartyMon2Charm') == 0
-        else:
-            ok = g.rd('wPartyMon2Charm') == bonus and bonus in g.rd('wCharmsOwned', 16) and not got
-        check(f'a Pokemon offered with {"an ability" if kind == "ability" else "a charm"}: its text box says "With ...", '
-              'the others\' don\'t; chosen, it joins with it and the game says so',
-              'With ' in shown and 'With ' not in plain and ok and 'came with' in said and g.rd('wPartyCount') == 2,
-              (shown[-40:], plain[-40:], entry, got, g.rd('wPartyMon2Charm'), said[-80:]))
+        held = g.rd('wPartyMon2Item')
+        ok = got == abil and g.rd('wPartyMon2Charm') == charm and (not charm or charm in g.rd('wCharmsOwned', 16)) \
+            and bool(held) == bool(item) and (not item or 'Leftovers' in shown and 'Leftovers' in said)
+        check(f'a Pokemon offered with {kind}: its text box names it, the others\' don\'t; chosen, it joins with it '
+              'and the game says so', 'With ' in shown and ('and ' in shown[shown.index('With '):]) == (' and ' in kind)
+              and 'With ' not in plain and ok and 'came with' in said and g.rd('wPartyCount') == 2,
+              (shown[-50:], plain[-40:], entry, got, g.rd('wPartyMon2Charm'), held, said[-80:]))
 
     # with a full party the chosen one goes to the box
     def fill(g):
