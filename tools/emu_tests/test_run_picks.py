@@ -11,6 +11,8 @@ Checks that:
     booster or an item someone evolves with; the chosen one goes in the Pack;
   - a Utility node's first offer fits the party; a Pokemon pick's first offer beats the
     stage's boss, a Charm pick's stops its attacks, if a charm does;
+  - a Moves pick offers an attack that beats the stage's boss, a utility and a build move,
+    each from the stage band's lists (MirageCoverageMoves, MirageMoveRoles);
   - (session 2) the evolution slot gives only items a party Pokemon can use; a Moves node offers learnable moves on the moves
     view and teaches the chosen one at once; a Trickster's cache node offers run-only
     items, a Reroll Token being counted, not packed; Select with a Reroll Token redraws
@@ -375,6 +377,7 @@ def main():
     after_party_screen(g, menu)
     fitting_offers(g, menu)
     boss_offers(g, menu)
+    move_roles(g, menu)
     session2(g, menu, band)
 
     passed = sum(ok for _, ok in stops.RESULTS)
@@ -664,6 +667,54 @@ def boss_offers(g, menu):
     got = [aim(1, NODE_ITEM), aim(8, NODE_ITEM), aim(9, NODE_ITEM), aim(1, 7), aim(7, 7), aim(8, 7)]
     check('picks aim at the stage\'s boss; after it\'s beaten at the next stage\'s; at none for the Champion',
           got == [types[0], types[7], None, types[1], types[7], None], (got, types))
+
+
+def move_list(g, label, off):
+    """The move indexes of the list whose pointer is at label + off."""
+    b, p = g.sym[label][0], rom_word(g, label, off)
+    return [word_at(g, b, p + 1 + 2 * i) for i in range(RAW[b * 0x4000 + p - 0x4000])]
+
+
+def move_roles(g, menu):
+    beats, num = type_chart()
+    rows, off = {}, 0
+    while (t := rom_at(g, 'MirageCoverageMoves', 1, off)[0]) != 0xff:
+        rows[t] = [set(move_list(g, 'MirageCoverageMoves', off + 1 + 2 * b)) for b in range(3)]
+        off += 7
+    roles = [[set(move_list(g, 'MirageMoveRoles', 2 * (3 * r + b))) for b in range(3)] for r in range(2)]
+    types = sorted({d for _, d in beats})
+
+    def offers(stage, t, seed=0, kind=THEME_MOVES):
+        g.load(menu)
+        g.wr('wRunStage', stage)
+        g.wr('wStageNumber', stage)
+        if stage < 9:
+            g.wr(f'wRunBossTypes+{stage - 1}', t)
+        g.wr('wRunSeed', [seed, 1, 2, 3])
+        band = stops.stage_row(g, stage)[8]
+        item_node(g, kind)
+        return band, g.rd('wPickMode'), [to_index(g, 'move', i) for i in g.rd('wPickIDs', g.rd('wPickCount'))]
+
+    bad, bands, seen = [], set(), set()
+    for stage in (1, 5, 8):
+        for t in types:
+            band, mode, offer = offers(stage, t)
+            bands.add(band)
+            seen |= set(offer)
+            good = set().union(*(rows[a][band] for a, d in beats if d == t and a in rows))
+            if mode != 2 or len(set(offer)) != 3 or offer[0] not in good or offer[1] not in roles[0][band] \
+                    or offer[2] not in roles[1][band]:
+                bad.append((stage, t, mode, offer))
+    check('a Moves pick offers an attack that beats the boss, a utility and a build move of the band: 18 boss types, '
+          'an early, a middle and a late stage', not bad and bands == {0, 1, 2} and len(types) == 18 and len(rows) == 17,
+          (bad, bands, len(types), len(rows)))
+    print('    different moves seen in', 3 * len(types), 'picks:', len(seen))
+    band, mode, offer = offers(9, 0)
+    check('the Champion has no type: any type\'s attack', mode == 2 and len(set(offer)) == 3
+          and offer[0] in set().union(*(r[band] for r in rows.values())), (mode, offer))
+    a, b = offers(1, num['GRASS'], 1)[2], offers(1, num['GRASS'], 1)[2]
+    c = {tuple(offers(1, num['GRASS'], s)[2]) for s in range(2, 6)}
+    check('the same seed offers the same moves; other seeds others', a == b and len(c) > 1, (a, b, c))
 
 
 def session2(g, menu, band):

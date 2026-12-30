@@ -196,6 +196,8 @@ DEF wMiragePickOnce   EQUS "wStringBuffer1 + 2 * MAX_PICK_OPTIONS + 5" ; TRUE: t
 	assert 2 * MAX_PICK_OPTIONS + 4 <= STRING_BUFFER_LENGTH
 DEF MIRAGE_CHARM_TRIES EQU 128 ; the same for charms and abilities (many may be owned)
 DEF MIRAGE_FIT_TRIES EQU 64 ; draws for a Utility item that fits the party
+DEF MIRAGE_COVERAGE_TRIES EQU 6 ; types drawn for a coverage move
+DEF MIRAGE_MOVE_ROUNDS EQU 3 ; times a utility and a build move are looked for
 DEF MIRAGE_PICK_TRIES EQU 32 ; draws before a pool gives up (a usable item may not exist)
 
 MirageItemPick::
@@ -1352,52 +1354,168 @@ Mirage_MegaStone:
 	ret
 
 Mirage_MoveOffers:
-; The Moves theme: up to ITEM_PICK_OFFERS different moves from the stage band's list
-; (MirageMovePools; the next band's with wMiragePickBandUp) that a party Pokémon doesn't know yet, as PICK_MOVES
-; options' indexes in wStringBuffer1.
+; The Moves theme: ITEM_PICK_OFFERS different moves that a party Pokémon doesn't know yet,
+; as PICK_MOVES options' indexes in wStringBuffer1: an attack that is super effective
+; against the boss that picks aim at (Mirage_CoverageOffer), then in turns a utility and a
+; build move of the stage band's lists (MirageMoveRoles; the next band's with
+; wMiragePickBandUp).
 	ld a, PICK_MOVES
 	ld [wPickMode], a
-	call Picks_StageBand
-	ld hl, wMiragePickBandUp
-	add [hl]
-	cp NUM_ITEM_BANDS
-	jr c, .got_band
-	ld a, NUM_ITEM_BANDS - 1
-.got_band
+	call Mirage_CoverageOffer
+	ld b, MIRAGE_MOVE_ROUNDS
+.round
+	push bc
+	ld a, MIRAGE_ROLE_UTILITY
+	call .Role
+	ld a, MIRAGE_ROLE_BUILD
+	call .Role
+	pop bc
+	dec b
+	jr nz, .round
+	ret
+
+.Role:
+; Adds a move of role a's list, if another option is due and one is found.
+	ld b, a
+	ld a, [wPickCount]
+	call Mirage_CpOffers
+	ret nc
+	call Mirage_PickBand ; (keeps bc)
+	add b
+	add b
+	add b ; + the role * 3 bands
+	assert NUM_ITEM_BANDS == 3
 	add a
-	ld hl, MirageMovePools
+	ld hl, MirageMoveRoles
 	call Picks_AddAToHL
+	; fallthrough
+Mirage_DrawMoveOf:
+; Draws from the move list at pointer [hl] (db count, dw indexes) until one is added as the
+; next option, MIRAGE_PICK_TRIES times at most. Carry if one was.
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
 	ld a, MIRAGE_PICK_TRIES
+.try
 	ld [wMiragePickTries], a
-.loop
-	ld a, [wPickCount]
-	call Mirage_CpOffers
-	ret nc
+	push hl
+	call Mirage_DrawPoolEntry
+	call Mirage_TryAddMove
+	pop hl
+	ret c
 	ld a, [wMiragePickTries]
-	and a
-	ret z
 	dec a
-	ld [wMiragePickTries], a
-	push hl
-	ld c, [hl]
-	farcall MirageRandomRange
-	inc hl
-	add a
-	call Picks_AddAToHL
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	push hl
+	jr nz, .try
+	ret ; (no carry)
+
+Mirage_TryAddMove:
+; Adds move de as the next option if a party Pokémon can learn it and it isn't one yet.
+; Carry if added.
+	push de
+	ld h, d
+	ld l, e
 	call GetMoveIDFromIndex
 	ld [wPutativeTMHMMove], a
 	call Mirage_PartyCanLearn
 	pop hl
-	call c, Mirage_AddPickItem
+	ret nc
+	jmp Mirage_AddPickItem
+
+Mirage_CoverageOffer:
+; Adds an attack of the stage band's MirageCoverageMoves as an option: one of the types that
+; are super effective against the boss that picks aim at (Mirage_AimType), then a move of
+; it. Any type's, if there is no such boss or MIRAGE_COVERAGE_TRIES types had no move that
+; could be added.
+	farcall Mirage_AimType
+	ld e, a
+	jr c, .aimed
+.any
+	ld e, -1
+.aimed
+	ld b, MIRAGE_COVERAGE_TRIES
+.try
+	push bc
+	push de
+	call .DrawType
+	call Mirage_DrawMoveOf
+	pop de
+	pop bc
+	ret c
+	dec b
+	jr nz, .try
+	inc e
+	ret z ; (it was any type's)
+	jr .any
+
+.DrawType:
+; hl = where the band's list pointer is in the row of a type that beats type e (-1: of any
+; type), drawn evenly.
+	ld c, 0
+	ld hl, MirageCoverageMoves
+.count
+	ld a, [hl]
+	cp -1
+	jr z, .counted
+	call .Beats
+	jr nc, .count_next
+	inc c
+.count_next
+	call .NextRow
+	jr .count
+
+.counted
+	ld a, c
+	and a
+	jr nz, .draw
+	ld e, -1 ; (nothing beats it)
+	jr .DrawType
+.draw
+	push de
+	farcall MirageRandomRange
+	pop de
+	ld c, a
+	ld hl, MirageCoverageMoves
+.find
+	ld a, [hl]
+	call .Beats
+	jr nc, .find_next
+	ld a, c
+	and a
+	jr z, .found
+	dec c
+.find_next
+	call .NextRow
+	jr .find
+
+.found
+	inc hl
+	call .Band
+	add a
+	jmp Picks_AddAToHL
+
+.Band:
+	push hl
+	call Mirage_PickBand
 	pop hl
-	jr .loop
+	ret
+
+.NextRow:
+	ld a, 1 + 2 * NUM_ITEM_BANDS
+	jmp Picks_AddAToHL
+
+.Beats:
+; carry if type a beats type e, or e is -1. Keeps bc, de and hl.
+	ld d, a
+	ld a, e
+	inc a
+	scf
+	ret z
+	push hl
+	push bc
+	farcall Mirage_BeatsType
+	pop bc
+	pop hl
+	ret
 
 Mirage_CharmOffers:
 ; The Charm theme: up to ITEM_PICK_OFFERS different charms the player doesn't own, by the
@@ -1824,4 +1942,5 @@ MirageOpenBox::
 	ret
 
 INCLUDE "game/data/run/item_pools.asm"
+INCLUDE "game/data/run/move_pools.asm"
 INCLUDE "game/data/run/charm_rounds.asm"
