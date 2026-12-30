@@ -35,6 +35,7 @@ DEF PICK_CARD_Y      EQU 1 ; cards: rows 1-5, the picture at rows 2-4
 DEF PICK_ITEMPIC_Y   EQU 2
 DEF PICK_ITEM_TILE   EQU $30 ; vTiles5 (VRAM bank 1): 9 tiles per picture
 DEF PICK_ITEM_NAME_Y EQU 8
+DEF PICK_MOVEINFO_Y  EQU 11 ; PICK_MOVES: the move info box, down to the last row
 DEF PICK_SHOP_NAME_Y EQU 7 ; PICK_SHOP: the name, the price, the balance
 DEF PICK_SHOP_PRICE_Y EQU 9
 DEF PICK_SHOP_BALANCE_Y EQU 11
@@ -301,6 +302,7 @@ Pick_DrawScreen:
 	call PickMons_DrawStatic
 	jr .drawn
 .items
+	farcall LoadTypeIconGFX ; (for PickMove_Update)
 	call PickItems_DrawStatic
 .drawn
 	call EnableLCD
@@ -463,6 +465,14 @@ Pick_Confirm:
 	ld a, [wPickFlags]
 	bit PICK_SHOP_F, a
 	jmp nz, MonShop_Confirm
+	call Pick_CursorMode
+	ld a, [wPickMode]
+	cp PICK_MOVES
+	jr nz, .not_move
+	; its info box is a row taller than the text box, and has icons
+	farcall HideTypeIcons
+	call Pick_ClearMoveInfoTop
+.not_move
 	hlcoord 0, 12
 	lb bc, 4, SCREEN_WIDTH - 2
 	call Textbox
@@ -847,7 +857,36 @@ Pick_WhiteBlack:
 	ldh [rSVBK], a
 	ret
 
+Pick_ClearMoveInfoTop:
+; the row of the move info box above the text box
+	hlcoord 0, PICK_MOVEINFO_Y
+	lb bc, 1, SCREEN_WIDTH
+	jmp ClearBox
+
+Pick_RerollHint:
+; with PICK_REROLL, a hint at hl
+	ld a, [wPickFlags]
+	bit PICK_REROLL_F, a
+	ret z
+	ld de, .RerollString
+	rst PlaceString
+	ret
+
+.RerollString: db "SELECT: Reroll@"
+
+PickMove_Update:
+; the highlighted move's info box: its name, category, type, power, accuracy, PP, effect
+; chance and description, as in the Moves menu
+	hlcoord 2, PICK_ITEM_NAME_Y
+	call Pick_RerollHint
+	xor a
+	ld [wMoveInfoFlags], a
+	call Pick_CursorID
+	lb bc, PICK_MOVEINFO_Y, PICK_TYPE_OBPAL
+	farjp MoveInfo_DrawBox
+
 PickItems_Update:
+	farcall HideTypeIcons
 	call Pick_CursorMode
 	call Pick_DrawCursor
 	hlcoord 1, PICK_ITEM_NAME_Y
@@ -855,11 +894,18 @@ PickItems_Update:
 	call ClearBox
 	ld a, [wPickFlags]
 	bit PICK_SHOP_F, a
-	jr z, .name
+	jr z, .no_shop
 	call MonShop_DrawItemInfo
 	jr .description
 
-.name
+.no_shop
+	hlcoord 1, PICK_ITEM_NAME_Y + 2
+	lb bc, 1, SCREEN_WIDTH - 2
+	call ClearBox
+	ld a, [wPickMode]
+	cp PICK_MOVES
+	jr z, PickMove_Update
+	call Pick_ClearMoveInfoTop
 	call Pick_CursorID
 	ld [wNamedObjectIndex], a
 	call Pick_GetName
@@ -885,13 +931,8 @@ PickItems_Update:
 	add '0'
 	ld [hli], a
 .no_count
-	; with PICK_REROLL, a hint under the name
-	ld a, [wPickFlags]
-	bit PICK_REROLL_F, a
-	jr z, .description
 	hlcoord 2, PICK_ITEM_NAME_Y + 2
-	ld de, .RerollString
-	rst PlaceString
+	call Pick_RerollHint
 .description
 	hlcoord 0, 12
 	lb bc, 4, SCREEN_WIDTH - 2
@@ -900,19 +941,12 @@ PickItems_Update:
 	ld [wCurSpecies], a
 	ld a, [wPickMode]
 	cp PICK_MOVES
-	jr z, .move_description
 	jr nc, .far_description
 	decoord 1, 14
 	farjp PrintItemDescription
 
-.move_description
-	hlcoord 1, 14
-	predef_jump PrintMoveDescription
-
 .far_description
 	farjp PickDescription
-
-.RerollString: db "SELECT: Reroll@"
 
 Pick_CursorMode:
 ; With PICK_MIXED, wPickMode = the highlighted option's kind.

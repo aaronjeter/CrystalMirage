@@ -23,7 +23,7 @@ usage: test_run_picks.py ROM SYM STATE   (STATE: an overworld state, as boot.py 
 import re
 import sys
 
-from harness import H, vram
+from harness import H, oam, vram
 import test_run_loop as loop
 import test_run_stops as stops
 from test_run_stops import asm, check, rom_at, rom_word, word_at, RAW, take, shown, fight, farsjump
@@ -375,6 +375,7 @@ def main():
     check('the trainer stop\'s item chosen is in the Pack', offer and has_item(g, offer[0]), offer[:1])
 
     after_party_screen(g, menu)
+    move_info(g, menu)
     fitting_offers(g, menu)
     boss_offers(g, menu)
     move_roles(g, menu)
@@ -667,6 +668,60 @@ def boss_offers(g, menu):
     got = [aim(1, NODE_ITEM), aim(8, NODE_ITEM), aim(9, NODE_ITEM), aim(1, 7), aim(7, 7), aim(8, 7)]
     check('picks aim at the stage\'s boss; after it\'s beaten at the next stage\'s; at none for the Champion',
           got == [types[0], types[7], None, types[1], types[7], None], (got, types))
+
+
+MOVE_POWERS = [int(p) for p in re.findall(r'(?m)^\s*move EFFECT_\w+\s*,\s*(\d+)',
+                                          open(f'{stops.CSE}/data/moves/moves.asm').read())]
+
+
+def icons(g):
+    """How many type and category icons are shown (4 sprites each, from OAM entry 8 on)."""
+    return sum(1 for y, *_ in oam(g)[8:] if 0 < y < 160) // 4
+
+
+def move_info(g, menu):
+    """A move pick's info box, for each move; its confirmation; a pick that mixes moves with others."""
+    def rows():
+        return g.screen_text().split('\n')
+    g.load(menu)
+    item_node(g, THEME_MOVES)
+    bad, boxes = [], []
+    for k in range(3):
+        t = rows()
+        index = to_index(g, 'move', g.rd(f'wPickIDs+{k}'))
+        power = MOVE_POWERS[index - 1]
+        boxes.append(t[12:17])
+        if f'{power:3}' not in t[13] if power > 1 else 'Pow/---' not in t[13]:
+            bad.append((k, power, t[13]))
+        if 'PP/' not in t[12] or 'Acc/' not in t[14] or not t[15].strip() or icons(g) != 2 or t[7].strip() or t[8].strip():
+            bad.append((k, icons(g), t[7:17]))
+        g.press('R', after=60)
+    check('a move pick shows each move\'s name, PP, power, accuracy, category and type icons and description',
+          not bad and len({b[0] for b in boxes}) == 3, (bad, boxes))
+    before = rows()
+    g.press('A', after=60)
+    t = rows()
+    n = icons(g)
+    g.press('B', after=80)
+    check('"Is this OK?" replaces the box, its icons too; No brings it back as it was',
+          'Is this OK?' in t[16] and not t[11][:12].strip() and n == 0 and rows() == before and icons(g) == 2,
+          (t[7:], n, before, rows()))
+
+    # each kind of option in one pick, and a reroll hint: nothing of the box stays behind
+    g.load(menu)
+    item_node(g, THEME_MOVES)
+    moves = g.rd('wPickIDs', 3)
+    g.wr('wPickIDs', [moves[0], 7, moves[2]])
+    g.wr('wPickParams', [2, 3, 2])  # PICK_MOVES, PICK_CHARMS
+    g.wr('wPickFlags', g.rd('wPickFlags') | 1 << 4 | 1 << 5)  # PICK_REROLL, PICK_MIXED
+    g.press('R', after=60)
+    charm, n = rows(), icons(g)
+    g.press('R', after=60)
+    move = rows()
+    check('in a mixed pick a charm next to a move shows its own text and no icons; the reroll hint fits both',
+          charm[8].strip() and 'SELECT: Reroll' in charm[10] and not charm[11].strip(' ') and 'PP/' not in ''.join(charm)
+          and n == 0 and 'SELECT: Reroll' in move[8] and not move[10].strip() and 'PP/' in move[12] and icons(g) == 2,
+          (charm[7:], n, move[7:]))
 
 
 def move_list(g, label, off):
