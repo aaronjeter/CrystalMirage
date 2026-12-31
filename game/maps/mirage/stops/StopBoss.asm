@@ -112,33 +112,13 @@ StopBossScript:
 	end
 
 .Finale:
-; the win is counted first, so it stays whatever comes; then Celebi alone and Mew, a raid,
-; with no healing between them; then the run ends
+; the win is counted first, so it stays whatever comes; the fight is in StopFinale.asm
 	special MirageCountWin
 	special HealParty
-	writetext StopBossFinaleCelebiText
+	writetext StopBossFinaleFollowText
 	waitbutton
 	closetext
-	setval 0
-	special MirageLoadFinale
-	startbattle
-	reloadmapafterbattle
-	opentext
-	writetext StopBossFinaleMewText
-	waitbutton
-	closetext
-	setval 1
-	special MirageLoadFinale
-	startbattle
-	reloadmapafterbattle
-	opentext
-	writetext StopBossFinaleWonText
-	waitbutton
-	closetext
-	special MirageFinaleWon
-	special MirageEndRun
-	setevent EVENT_RUN_CHECKPOINT_PENDING
-	warp HUB_SHORE, 10, 9
+	warp STOP_FINALE, 8, 14
 	end
 
 .BossRaid:
@@ -232,28 +212,11 @@ StopBossFinaleOfferText:
 	cont "more time?)"
 	done
 
-StopBossFinaleCelebiText:
-	text "Celebi: Bii…"
-	line "(Me first. Don't"
-	cont "hold back!)"
-	done
-
-StopBossFinaleMewText:
-	text "Mew: Mew mew!"
-	line "(My turn! No"
-	cont "resting!)"
-	done
-
-StopBossFinaleWonText:
-	text "Mew: Mew…"
-	line "(That was the best"
-	cont "game yet.)"
-
-	para "Celebi: Bii!"
-	line "(A legend may join"
-	cont "you from the start"
-	cont "now. Ask Mew's"
-	cont "board.)"
+StopBossFinaleFollowText:
+	text "Celebi: Bii!"
+	line "(To our garden,"
+	cont "where it's every"
+	cont "season at once!)"
 	done
 
 StopBossRunWonText:

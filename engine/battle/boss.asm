@@ -17,6 +17,7 @@ BossInit::
 ; ID clears wBossID (the trainer's party sets it).
 	xor a
 	ld [wRaidFlags], a ; (InitWildDouble sets it)
+	ld [wRaidDuo], a
 	ld [wBossBreakMove], a
 	ld [wBossBreakMove + 1], a
 	inc a
@@ -86,6 +87,14 @@ BossIsActive::
 	ld a, [wCurOTMon]
 	and a
 	jr z, .yes
+	; (a raid's second boss is the party's second)
+	dec a
+	jr nz, .no
+	ld a, [wRaidDuo]
+	and a
+	ret
+
+.no
 	xor a
 	ret
 
@@ -113,7 +122,12 @@ BossSetAbility::
 	jr z, .boss
 	ld a, [wCurPartyMon]
 	and a
+	jr z, .boss
+	dec a
 	ret nz
+	ld a, [wRaidDuo]
+	and a
+	ret z
 .boss
 	ld a, [wBossNoCatch]
 	and a
@@ -328,6 +342,10 @@ BossPhase:
 	ret c
 	ret z
 	dec a
+	; fallthrough
+
+BossNthPhase:
+; phase a (0: the first) of the record at hl, past its first byte
 	inc hl
 	inc hl
 	inc hl ; BOSS_PHASES
@@ -363,6 +381,15 @@ BossPhase:
 .no_stat
 	pop hl
 	jr BossRunCommandsAsEnemy
+
+BossAlonePhase::
+; The other one of a raid's two bosses fell: the phase after those of the bars, if the record
+; has one.
+	call GetBossRecord
+	ld a, [hli] ; BOSS_EXTRA_BARS
+	bit BOSS_DUO_F, [hl]
+	ret z
+	jr BossNthPhase
 
 BossEntranceAura::
 ; Check_Entrance_Ability, after the entrance ability: a trainer's boss that just
@@ -616,9 +643,14 @@ BossRunCommands:
 	push hl
 	ld hl, wBossActions
 	ld b, [hl] ; before
-	ld [hl], a
 	cp b
 	jr z, .actions_done
+	ld hl, wRaidDuo
+	inc [hl]
+	dec [hl]
+	jr nz, .duo_actions
+.set_actions
+	ld [wBossActions], a
 	push af
 	farcall UpdateEnemyHUD ; (its panel shows them)
 	pop af
@@ -635,6 +667,27 @@ BossRunCommands:
 .actions_done
 	pop hl
 	jmp BossRunCommands
+
+.duo_actions
+; one of two bosses never gets fewer; while both are out they share one extra action, and only
+; the first time brings a text
+	jr c, .actions_done
+	ld c, a
+	ld a, [wEmptyBattlerSlots]
+	and 1 << BATTLER_SLOT_E1 | 1 << BATTLER_SLOT_E2
+	ld a, c
+	jr z, .share
+	cp b ; (carry clear: more)
+	jr .set_actions
+.share
+	ld [wBossActions], a
+	ld hl, wRaidOtherActions
+	call GetWildDoubleByte
+	cp 2
+	jr nc, .actions_done
+	ld hl, BossesShareActionText
+	call BossAutoTextbox
+	jr .actions_done
 
 .Guard:
 ; the percentage of damage the boss takes, with a text if it changes (a raid boss's panel
@@ -1093,6 +1146,11 @@ BossHoldingOnText:
 	text_ram wEnemyMonNickname
 	text_start
 	line "is holding on!"
+	prompt
+
+BossesShareActionText:
+	text "The two now share"
+	line "an extra action!"
 	prompt
 
 BossActsTwiceText:

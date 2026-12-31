@@ -3735,6 +3735,9 @@ ShowBattleTextEnemySentOut:
 	ld a, [wCurPartyMon] ; (LoadEnemyMonToSwitchTo's OT party mon)
 	and a
 	ret z ; (the boss)
+	ld a, [wRaidDuo]
+	and a
+	ret nz ; (the other boss)
 	ld hl, WildAllyJoinedText
 	jmp StdBattleTextbox
 
@@ -7188,6 +7191,7 @@ CleanUpBattleRAM:
 	ld [wBattleType], a
 	ld [wBossID], a
 	ld [wBossNoCatch], a
+	ld [wRaidDuo], a
 	ld [wAttackMissed], a
 	ld [wTempWildMonSpecies], a
 	ld [wOtherTrainerClass], a

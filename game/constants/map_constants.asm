@@ -66,6 +66,7 @@ ENDM
 	map_const STOP_BOSS_SNOWFIELD,                     10,  9 ; 28
 	map_const STOP_BOSS_RUINS,                         10,  9 ; 29
 	map_const STOP_BOSS_PEAK,                          10,  9 ; 30
+	map_const STOP_FINALE,                             10,  9 ; 31
 	endgroup
 
 DEF NUM_MAP_GROUPS EQU const_value ; 1

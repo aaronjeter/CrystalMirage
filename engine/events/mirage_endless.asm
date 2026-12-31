@@ -219,34 +219,32 @@ MirageInfoStageNumber::
 ; ---------------------------------------------------------------- the finale
 
 MirageLoadFinale::
-; special: loads one of the finale's two fights for startbattle, a wild boss that can't be
-; caught (wBossNoCatch). [wScriptVar] = 0: Celebi (BOSS_FINALE_CELEBI), alone, holding
-; Leftovers; 1: Mew (BOSS_FINALE_MEW), a raid. The Champion's gimmicks are over.
+; special: loads the finale's fight for startbattle: a raid against Celebi, holding Leftovers,
+; and Mew at once (engine/battle/raid_duo.asm). They can't be caught (wBossNoCatch). The
+; Champion's gimmicks and its ace's ability are over.
 	xor a
 	ld hl, wRunBossGimmick
 	farcall Mirage_WriteStage
-	ld a, [wScriptVar]
-	and a
-	jr nz, .mew
-	ld hl, wRunRaidItem
+	ld hl, wRunBossAceAbility
+	farcall Mirage_WriteStage
+	ld hl, wRunRaidItem ; (the first wild Pokémon loaded holds it)
 	ld a, LOW(LEFTOVERS)
 	farcall Mirage_WriteStage
 	inc hl
 	ld a, HIGH(LEFTOVERS)
 	farcall Mirage_WriteStage
-	ld hl, CELEBI
-	lb bc, BOSS_FINALE_CELEBI, FINALE_CELEBI_LEVEL
-	jr .load
-
-.mew
 	ld hl, MEW
-	lb bc, BOSS_FINALE_MEW, FINALE_MEW_LEVEL
-.load
+	call GetPokemonIDFromIndex
+	ld b, a
+	ld c, FINALE_MEW_LEVEL
+	ld e, BOSS_FINALE_MEW
+	farcall SetRaidPartner
+	ld hl, CELEBI
 	call GetPokemonIDFromIndex
 	ld [wTempWildMonSpecies], a
-	ld a, c
+	ld a, FINALE_CELEBI_LEVEL
 	ld [wCurPartyLevel], a
-	ld a, b
+	ld a, BOSS_FINALE_CELEBI
 	ld [wBossID], a
 	ld a, TRUE
 	ld [wBossNoCatch], a

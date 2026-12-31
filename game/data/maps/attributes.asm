@@ -136,3 +136,4 @@ ENDM
 	map_attributes StopBossSnowfield, STOP_BOSS_SNOWFIELD, $19, 0
 	map_attributes StopBossRuins, STOP_BOSS_RUINS, $05, 0
 	map_attributes StopBossPeak, STOP_BOSS_PEAK, $16, 0
+	map_attributes StopFinale, STOP_FINALE, $05, 0

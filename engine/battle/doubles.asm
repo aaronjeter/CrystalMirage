@@ -18,13 +18,18 @@ InitDoubleBattleSlots:
 SendOutSecondEnemyLead:
 ; Double and triple battles, after E1 was sent out: send the next OT mons with HP into E2 and
 ; E3 (or mark them empty; not a closed slot), then load E1 back. Their entrance abilities run
-; later (DoublesLeadAbilities). A raid's boss is alone, in its own slot (RaidInitSlots).
+; later (DoublesLeadAbilities). A raid's boss is alone, in its own slot (RaidInitSlots), unless
+; the raid has two (wRaidDuo).
 	ld a, [wDoubleBattle]
 	and a
 	ret z
+	ld a, [wRaidDuo]
+	and a
+	jr nz, .leads
 	ld a, [wRaidFlags]
 	and a
 	ret nz
+.leads
 	ld a, [wCurOTMon]
 	ld d, a ; E1's mon
 	ld e, a ; E2's, once it's out
@@ -232,6 +237,7 @@ DoublesTurnStart:
 	jr DoublesUpdatePlayersInParty
 
 .reset
+	farcall RaidTurnStart
 	xor a
 	ld [wPlayerIsSwitching], a
 	ld [wEnemyIsSwitching], a
@@ -1608,7 +1614,10 @@ DoublesFaintSlot:
 
 CheckWildFoesDefeated:
 ; z if a wild double battle is won: no foe left, or the boss of a wild boss double battle
-; (OT party mon 0, the loaded foe) is down, its allies or not.
+; (OT party mon 0, the loaded foe) is down, its allies or not; both of a raid's two bosses.
+	ld a, [wRaidDuo]
+	and a
+	jr nz, .duo
 	ld a, [wBossID]
 	and a
 	jr z, .foes
@@ -1617,6 +1626,9 @@ CheckWildFoesDefeated:
 	ret z
 .foes
 	jmp CheckEnemyTrainerDefeated
+
+.duo
+	farjp RaidDuoDefeated
 
 PartyMonsThatCanBattle:
 ; a = wPartyCount, less the Pokémon caught in this wild double battle: they're at the end of
@@ -1770,7 +1782,7 @@ WildBossDoublesSetup:
 	call DoublesWildBossSlot
 	call DoublesSwapIn
 	call SetEnemyTurn
-	farcall BossAura
+	farcall BossAuras
 	xor a
 	ld [wBattleHasJustStarted], a ; (else the AI sends in OT party mon 0, the boss)
 	jp DoublesReplaceFainted

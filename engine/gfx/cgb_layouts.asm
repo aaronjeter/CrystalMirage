@@ -375,6 +375,15 @@ DoublesSetBGPalette:
 	db BATTLER_SLOT_E3        ; PAL_BATTLE_BG_5
 	db $40 | 0                ; PAL_BATTLE_BG_HUD_1
 	db $40 | 1                ; PAL_BATTLE_BG_HUD_2
+	; DOUBLES_LAYOUT_DUO (RaidDuoSlotGeometry)
+	db BATTLER_SLOT_P1        ; PAL_BATTLE_BG_PLAYER
+	db BATTLER_SLOT_E1        ; PAL_BATTLE_BG_ENEMY
+	db BATTLER_SLOT_P2        ; PAL_BATTLE_BG_ENEMY_HP
+	db BATTLER_SLOT_P3        ; PAL_BATTLE_BG_PLAYER_HP
+	db BATTLER_SLOT_E3        ; PAL_BATTLE_BG_EXP (not used)
+	db BATTLER_SLOT_E2        ; PAL_BATTLE_BG_5
+	db $40 | 0                ; PAL_BATTLE_BG_HUD_1
+	db $40 | 1                ; PAL_BATTLE_BG_HUD_2
 
 DoublesGetPicPalette::
 ; Double battles: the palette of the pic of the battler loaded in area a (0: the player's,

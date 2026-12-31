@@ -7,18 +7,33 @@
 ; an ally that is out uses its own slot's.
 ; A bar break can also give it new moves (boss_moves), a break attack (boss_move) and a
 ; change in the damage it takes (boss_guard, for any boss).
+; A raid can have two bosses: see engine/battle/raid_duo.asm.
 
 RaidInitSlots::
 ; A raid's start, after InitBattlerSlots: the slots beside the boss's are empty (pointing at
-; the boss, not at the bench) and the boss's is loaded, for the first enemy sent out.
+; the boss, not at the bench) and the boss's is loaded, for the first enemy sent out. With two
+; bosses only E3 is empty, and the first one's slot is loaded.
 	ld a, [wRaidFlags]
 	and a
 	ret z
+	ld a, [wRaidDuo]
+	and a
+	jr nz, .duo
 	ld a, BATTLER_SLOT_E1
 	call .empty
 	ld a, BATTLER_SLOT_E3
 	call .empty
 	ld a, RAID_BOSS_SLOT
+	farjp SwapInBattlerSlot
+
+.duo
+	ld a, BATTLER_SLOT_E3
+	call .empty
+	ld a, BATTLER_SLOT_E2
+	farcall SwapInBattlerSlot
+	ld a, 1
+	ld [wCurOTMon], a
+	ld a, BATTLER_SLOT_E1
 	farjp SwapInBattlerSlot
 
 .empty
@@ -42,6 +57,14 @@ RaidExtraAction::
 	ld a, [wRaidFlags]
 	and a
 	ret z
+	ld a, [wRaidDuo]
+	and a
+	jr z, .one_boss
+	call RaidDuoExtra
+	ret c
+	jr .add
+
+.one_boss
 	ld d, 1 ; which extra action
 	ld a, c
 	cp BATTLER_SLOT_E1
@@ -60,6 +83,7 @@ RaidExtraAction::
 	dec a
 	cp d
 	ret c
+.add
 	ld [hl], c
 	inc hl
 	ld [hl], BATTLEPLAYERACTION_BOSS_EXTRA
@@ -68,7 +92,7 @@ RaidExtraAction::
 	push hl
 	push bc
 	push de
-	ld a, RAID_BOSS_SLOT
+	call RaidExtraSlot
 	farcall SwapInBattlerSlot
 	call SetEnemyTurn
 	ld hl, wEnemyMonSpeed
@@ -150,27 +174,50 @@ RaidStartAction::
 	ret z
 	ld a, b
 	cp BATTLEPLAYERACTION_BOSS_EXTRA
-	jr z, .boss
+	jr z, .extra
+	ld a, [wRaidDuo]
+	and a
 	ld a, c
+	jr nz, .duo
 	cp RAID_BOSS_SLOT
 	ret nz
+	jr .boss
+.duo
+	bit BATTLER_SLOT_ENEMY_F, c
+	ret z
+	jr .boss
+.extra
+	call RaidExtraSlot
+	ld c, a
 .boss
-	ld a, [wDoublesActions + RAID_BOSS_SLOT]
-	ld b, a
-	ld c, RAID_BOSS_SLOT
-	ld a, [wEmptyBattlerSlots]
-	bit RAID_BOSS_SLOT, a
+	ld hl, wDoublesActions
+	ld b, 0
+	add hl, bc
+	ld b, [hl]
+	farcall BattlerSlotMask
+	ld hl, wEmptyBattlerSlots
+	and [hl]
 	ret nz
+	ld a, [wRaidDuo]
+	and a
+	jr z, .loaded
+	push bc
+	ld a, c
+	farcall SwapInBattlerSlot ; (its own flags)
+	pop bc
+.loaded
 	ld hl, wRaidFlags
 	bit RAID_BOSS_REPICKS_F, [hl]
 	set RAID_BOSS_REPICKS_F, [hl]
 	ret z
+	push bc
 	call RaidChooseMove
-	lb bc, BATTLEPLAYERACTION_USEMOVE, RAID_BOSS_SLOT
+	pop bc
+	ld b, BATTLEPLAYERACTION_USEMOVE
 	ret
 
 RaidChooseMove:
-; The raid boss chooses a move and its target in the middle of a turn.
+; The raid boss in slot c chooses a move and its target in the middle of a turn.
 	; what it planned for its earlier actions is done with
 	xor a
 	ld [wDoublesAIDoomed], a
@@ -178,11 +225,14 @@ RaidChooseMove:
 rept BATTLER_SIDE_SLOTS
 	ld [hli], a
 endr
-	ld a, RAID_BOSS_SLOT
+	push bc
+	ld a, c
 	farcall SwapInBattlerSlot
-	ld c, RAID_BOSS_SLOT
+	pop bc
+	push bc
 	farcall DoublesAIChooseMove
-	ld a, RAID_BOSS_SLOT
+	pop bc
+	ld a, c
 	farcall DoublesLoadFoeFor
 	call SetEnemyTurn
 	farjp ParseEnemyAction
@@ -191,23 +241,47 @@ RaidBreakAttack::
 ; Between two actions, or after some end-of-turn damage: if a raid boss has a break attack
 ; waiting (wBossBreakMove), set it up as its action. Returns carry and the slot and action in
 ; c, b if it's to run now; it goes on waiting while no foe is out or the boss is out of sight
-; (Fly, Dig).
+; (Fly, Dig). With two bosses, the last phase of one whose partner just fell comes first.
 	ld a, [wRaidFlags]
 	and a
 	ret z
+	ld a, [wRaidDuo]
+	and a
+	call nz, RaidDuoAlone
+	call RaidLoadedSlot
+	ld c, a
 	ld hl, wBossBreakMove
 	ld a, [hli]
 	or [hl]
+	jr nz, .waiting
+	ld a, [wRaidDuo]
+	and a
 	ret z
-	ld a, [wEmptyBattlerSlots]
+	; the other boss's
+	ld hl, wRaidOtherBreakMove
+	call RaidOtherState
 	ld b, a
-	bit RAID_BOSS_SLOT, b
+	inc hl
+	call RaidOtherState
+	or b
+	ret z
+	ld a, c
+	xor BATTLER_SLOT_E1 ^ BATTLER_SLOT_E2
+	ld c, a
+.waiting
+	ld a, c
+	farcall BattlerSlotMask
+	ld hl, wEmptyBattlerSlots
+	and [hl]
 	jr nz, .not_now
+	ld a, [hl]
 	and %111 << BATTLER_SLOT_P1
 	cp %111 << BATTLER_SLOT_P1
 	jr z, .not_now
-	ld a, RAID_BOSS_SLOT
+	push bc
+	ld a, c
 	farcall SwapInBattlerSlot
+	pop bc
 	ld hl, wEnemySubStatus3
 	ld a, [hl]
 	and 1 << SUBSTATUS_FLYING | 1 << SUBSTATUS_UNDERGROUND
@@ -242,6 +316,8 @@ endr
 	ld [wBossBreakMove + 1], a
 	inc a
 	ld [wEnemyMonPP], a
+	call RaidLoadedSlot
+	ld c, a
 	call RaidChooseMove
 	ld hl, wEnemyMonPP + NUM_MOVES - 1
 	ld c, NUM_MOVES
@@ -251,7 +327,9 @@ endr
 	call .PopBytes
 	ld hl, wRaidFlags
 	set RAID_BREAK_MOVE_F, [hl]
-	lb bc, BATTLEPLAYERACTION_USEMOVE, RAID_BOSS_SLOT
+	call RaidLoadedSlot
+	ld c, a
+	ld b, BATTLEPLAYERACTION_USEMOVE
 	scf
 	ret
 
@@ -286,7 +364,15 @@ RaidBreakAttackDone::
 	ld hl, wRaidFlags
 	res RAID_BREAK_MOVE_F, [hl]
 	set RAID_BOSS_REPICKS_F, [hl]
-	ret
+	ld a, [wRaidDuo]
+	and a
+	ret z
+	; (the other boss may have been loaded since)
+	ld hl, wRaidOtherFlags
+	call RaidOtherState
+	res RAID_BREAK_MOVE_F, a
+	set RAID_BOSS_REPICKS_F, a
+	jmp SetWildDoubleByte
 
 BossGuardMove::
 ; BattleCommand_ApplyDamage: wCurDamage x wBossGuard percent (at least 1) if the player's
@@ -369,9 +455,15 @@ RaidBossActsAgain::
 	bit RAID_BREAK_MOVE_F, a
 	scf
 	ret nz
+	ld a, [wRaidDuo]
+	and a
 	ld a, c
+	jr nz, .duo
 	cp RAID_BOSS_SLOT
 	jr nz, .no
+.duo
+	bit BATTLER_SLOT_ENEMY_F, a
+	jr z, .no
 	push bc
 	push hl
 	ld a, [wCurBattleAction]
@@ -392,10 +484,13 @@ RaidBossActsAgain::
 	inc hl
 	inc hl
 	ld a, [hli]
-	cp RAID_BOSS_SLOT
+	cp c
 	jr z, .again
 	ld a, [hld]
 	cp BATTLEPLAYERACTION_BOSS_EXTRA
+	jr nz, .loop
+	call RaidExtraSlot
+	cp c
 	jr nz, .loop
 .again
 	pop hl

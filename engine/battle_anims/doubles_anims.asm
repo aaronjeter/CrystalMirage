@@ -64,6 +64,18 @@ RaidAnimSlotCenters:
 	db 10 * TILE_WIDTH + 8, 3 * TILE_WIDTH + SMALL_PIC_CENTER_Y + 16 ; BATTLER_SLOT_E3: (8, 3)
 	assert_table_length NUM_BATTLER_SLOTS
 
+RaidDuoAnimSlotCenters:
+; (RaidDuoSlotGeometry)
+	table_width 2
+	db  2 * TILE_WIDTH + 8, 9 * TILE_WIDTH + SMALL_PIC_CENTER_Y + 16 ; BATTLER_SLOT_P1: a cell at (0, 9)
+	db  6 * TILE_WIDTH + 8, 9 * TILE_WIDTH + SMALL_PIC_CENTER_Y + 16 ; BATTLER_SLOT_P2: (4, 9)
+	db 10 * TILE_WIDTH + 8, 9 * TILE_WIDTH + SMALL_PIC_CENTER_Y + 16 ; BATTLER_SLOT_P3: (8, 9)
+	ds 2, 0 ; slot 3
+	db 19 * TILE_WIDTH / 2 + 8, 7 * TILE_WIDTH / 2 + 16 ; BATTLER_SLOT_E1: 7x7 at (6, 0)
+	db 33 * TILE_WIDTH / 2 + 8, 7 * TILE_WIDTH / 2 + 16 ; BATTLER_SLOT_E2: 7x7 at (13, 0)
+	ds 2, 0 ; BATTLER_SLOT_E3
+	assert_table_length NUM_BATTLER_SLOTS
+
 DoublesBlendTable:
 ; x - SINGLES_ANIM_PLAYER_X (0 to DOUBLES_BLEND_SPAN) -> the target's share in 256ths
 for x, DOUBLES_BLEND_SPAN + 1
@@ -200,6 +212,9 @@ DoublesAnimSlotCenter:
 	cp DOUBLES_LAYOUT_TRIPLES
 	jr z, .got_table
 	ld hl, RaidAnimSlotCenters
+	cp DOUBLES_LAYOUT_RAID
+	jr z, .got_table
+	ld hl, RaidDuoAnimSlotCenters
 .got_table
 	ld a, d
 	add l

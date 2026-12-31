@@ -3026,6 +3026,12 @@ BGEffect_DoublesPicShift:
 	ldh a, [hDoublesScreen]
 	and DOUBLES_LAYOUT_MASK
 	jr z, .got_slot
+	; a raid with two bosses: their pics are where a double battle has the enemies'
+	cp DOUBLES_LAYOUT_DUO
+	jr nz, .one_full_size
+	bit BATTLER_SLOT_ENEMY_F, l
+	jr nz, .got_slot
+.one_full_size
 	; the triples and raid screens: the raid boss's is the only full-size pic
 	ld l, BATTLER_SLOT_P3 + 1
 .got_slot

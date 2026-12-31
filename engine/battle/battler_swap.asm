@@ -1804,6 +1804,7 @@ endc
 
 .done
 	farcall SlotExtrasCopy ; the battler's extras (engine/battle/extras.asm)
+	farcall RaidDuoLoaded
 	pop af
 	ldh [rSVBK], a
 	ret

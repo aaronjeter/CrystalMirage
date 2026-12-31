@@ -233,6 +233,7 @@ def win_battle(g, watch=None):
         gg.wr('wPlayerPerishCount', 0)
         gg.wr('wEnemyMonType1', bug)  # no type is immune to anything as a Bug
         gg.wr('wEnemyMonType2', bug)
+        gg.wr('wEnemyMonAbility', 0)  # (nor by Levitate and the like)
     d = Driver(g)
     turns = 0
     for _ in range(120):

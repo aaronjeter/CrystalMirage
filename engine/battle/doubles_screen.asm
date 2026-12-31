@@ -77,6 +77,11 @@ DEF RAID_BAR_TILE       EQU $61 ; VRAM bank 0, after the player's cells
 DEF RAID_STATE_TILES    EQU 11
 DEF RAID_STATE_TILE     EQU $f5 ; VRAM bank 1, after the reinforcements' cells
 DEF RAID_ICON_ROWS      EQU 6
+; a raid with two bosses: each one's HP box (2 rows) and state row, in VRAM bank 1 after E2's pic
+DEF DUO_PANEL_WIDTH     EQU 6
+DEF DUO_PANEL_ROWS      EQU 3
+DEF DUO_PANEL_TILE      EQU $dc ; E1's box, its state row, then E2's
+DEF DUO_PANEL_TILES     EQU DUO_PANEL_WIDTH * DUO_PANEL_ROWS
 DEF RAID_STATE_KEY_SIZE EQU 4 ; bars (total << 4 | left), damage taken, actions, valid
 DEF TARGET_MENU_ALLIES_F EQU 7 ; in TriplesTargetMenu's default slot: only allies can be picked
 
@@ -216,6 +221,33 @@ RaidSlotGeometry:
 	assert RAID_BAR_TILES <= DOUBLES_HUD_MAX_TILES && RAID_STATE_TILES <= DOUBLES_HUD_MAX_TILES
 	assert $7f + ($cd - $80) >= DOUBLES_MAX_PIC_TILES ; the boss's frames end below the reinforcements' bars
 
+RaidDuoSlotGeometry:
+; A raid with two bosses: their pics where a double battle has the enemies', the player's
+; cells and HP boxes where the raid screen has them, and the bosses' panels at the left: an HP
+; box and, in the row below it, the state row (DUO_PANEL_TILE).
+	table_width DSG_LENGTH
+	; BATTLER_SLOT_P1
+	db  0,  9, SMALL_PIC_SIZE, $31, PAL_BATTLE_BG_PLAYER
+	db 12,  7, 8, RAID_PLAYER_HUD_TILE, VRAM_BANK_1, 1, 5, 2
+	; BATTLER_SLOT_P2
+	db  4,  9, SMALL_PIC_SIZE, $41, PAL_BATTLE_BG_ENEMY_HP
+	db 12,  9, 8, RAID_PLAYER_HUD_TILE + 2, VRAM_BANK_1, -2, 5, 2
+	; BATTLER_SLOT_P3
+	db  8,  9, SMALL_PIC_SIZE, $51, PAL_BATTLE_BG_PLAYER_HP
+	db 12, 11, 8, RAID_PLAYER_HUD_TILE + 4, VRAM_BANK_1, -5, 5, 1
+	; slot 3
+	ds DSG_LENGTH, 0
+	; BATTLER_SLOT_E1
+	db  6,  0, 7, $00, PAL_BATTLE_BG_ENEMY
+	db  0,  0, DUO_PANEL_WIDTH, DUO_PANEL_TILE, VRAM_BANK_1, 3, 2, 2
+	; BATTLER_SLOT_E2
+	db 13,  0, 7, $ab, PAL_BATTLE_BG_5 | VRAM_BANK_1
+	db  0,  DUO_PANEL_ROWS, DUO_PANEL_WIDTH, DUO_PANEL_TILE + DUO_PANEL_TILES, VRAM_BANK_1, 3, 2, 2
+	; BATTLER_SLOT_E3: always empty
+	ds DSG_LENGTH, 0
+	assert_table_length NUM_BATTLER_SLOTS
+	assert $ab + 7 * 7 == DUO_PANEL_TILE && DUO_PANEL_TILE + 2 * DUO_PANEL_TILES == $100
+
 ; ---------------------------------------------------------------- entering and leaving
 
 DoublesEnterScreen:
@@ -237,6 +269,10 @@ DoublesEnterScreen:
 	and a
 	jr z, .got_layout
 	ld b, DOUBLES_LAYOUT_RAID
+	ld a, [wRaidDuo]
+	and a
+	jr z, .got_layout
+	ld b, DOUBLES_LAYOUT_DUO
 .got_layout
 	ldh a, [hDoublesScreen]
 	and ~DOUBLES_LAYOUT_MASK
@@ -323,6 +359,7 @@ DoublesInitCaches:
 	jr nz, .hp
 	xor a
 	ld [wRaidStateKey + RAID_STATE_KEY_SIZE - 1], a ; not valid
+	ld [wRaidStateKey + RAID_STATE_KEY_SIZE * 2 - 1], a
 	pop af
 	ldh [rSVBK], a
 	ret
@@ -338,6 +375,7 @@ DoublesInvalidateKeys:
 	xor a
 	rst ByteFill
 	ld [wRaidStateKey + RAID_STATE_KEY_SIZE - 1], a
+	ld [wRaidStateKey + RAID_STATE_KEY_SIZE * 2 - 1], a
 	pop af
 	ldh [rSVBK], a
 	ret
@@ -377,8 +415,22 @@ DoublesBlankBank1HUDs:
 	ld hl, vTiles2 tile TRIPLES_ENEMY_HUD_TILE
 	ld c, $7f - TRIPLES_ENEMY_HUD_TILE
 	jr z, DoublesBlankTiles
+	cp DOUBLES_LAYOUT_DUO
 	ld hl, vTiles0 tile $cd ; the reinforcements'
 	ld c, 2 * 4
+	jr nz, .got_enemies
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wRaidStateKey)
+	ldh [rSVBK], a
+	xor a
+	ld [wRaidStateKey + RAID_STATE_KEY_SIZE - 1], a
+	ld [wRaidStateKey + RAID_STATE_KEY_SIZE * 2 - 1], a
+	pop af
+	ldh [rSVBK], a
+	ld hl, vTiles0 tile DUO_PANEL_TILE
+	ld c, 2 * DUO_PANEL_TILES
+.got_enemies
 	call DoublesBlankTiles
 	ld hl, vTiles2 tile RAID_PLAYER_HUD_TILE
 	ld c, $7f - RAID_PLAYER_HUD_TILE
@@ -452,6 +504,9 @@ DoublesGetGeometry:
 	cp DOUBLES_LAYOUT_TRIPLES
 	jr z, .got_table
 	ld hl, RaidSlotGeometry
+	cp DOUBLES_LAYOUT_RAID
+	jr z, .got_table
+	ld hl, RaidDuoSlotGeometry
 .got_table
 	ld a, c
 	ld bc, DSG_LENGTH
@@ -1414,6 +1469,8 @@ DoublesHUDAttrRow:
 	dec e
 	jr nz, .row
 	pop af
+	call DoublesSlotDuoRow
+	jr c, .duo_row
 	call DoublesSlotHasPanel
 	ret z
 	; the raid boss's state row
@@ -1421,6 +1478,40 @@ DoublesHUDAttrRow:
 	ld bc, RAID_STATE_TILES
 	ld a, PAL_BATTLE_BG_HUD_2 | VRAM_BANK_1
 	rst ByteFill
+	ret
+
+.duo_row
+	ld bc, wAttrmap - wTilemap
+	add hl, bc
+	ld bc, DUO_PANEL_WIDTH
+	ld a, PAL_BATTLE_BG_HUD_2 | VRAM_BANK_1
+	rst ByteFill
+	ret
+
+DoublesSlotDuoRow:
+; Carry if slot a is one of a raid's two bosses; hl = its state row in wTilemap then.
+; Preserves a, bc and de.
+	push af
+	ldh a, [hDoublesScreen]
+	and DOUBLES_LAYOUT_MASK
+	cp DOUBLES_LAYOUT_DUO
+	jr nz, .no
+	pop af
+	push af
+	hlcoord 0, DUO_PANEL_ROWS - 1
+	cp BATTLER_SLOT_E1
+	jr z, .yes
+	hlcoord 0, 2 * DUO_PANEL_ROWS - 1
+	cp BATTLER_SLOT_E2
+	jr nz, .no
+.yes
+	pop af
+	scf
+	ret
+
+.no
+	pop af
+	and a
 	ret
 
 DoublesRefreshScreen:
@@ -1783,6 +1874,9 @@ DoublesSlotBossPips:
 	bit BATTLER_SLOT_ENEMY_F, a
 	jr z, .none
 	ld c, a
+	ld a, [wRaidDuo]
+	and a
+	jr nz, .none ; (each has a state row)
 	ld a, [wBossID]
 	and a
 	ret z
@@ -1863,6 +1957,9 @@ DoublesHideHUDs::
 	cp DOUBLES_LAYOUT_TRIPLES
 	hlcoord 0, 0
 	lb bc, 6, 8
+	jr z, .enemies
+	cp DOUBLES_LAYOUT_DUO
+	lb bc, 2 * DUO_PANEL_ROWS, DUO_PANEL_WIDTH
 	jr z, .enemies
 	hlcoord 4, 7 ; the reinforcements'
 	lb bc, 1, 8
@@ -1949,7 +2046,11 @@ DoublesClearSlotHUD:
 	call DoublesCopyHUD
 	pop af
 	ldh [rSVBK], a
-	ret
+	ld a, [DSCR_HUDSLOT]
+	call DoublesSlotDuoRow
+	ret nc
+	lb bc, 1, DUO_PANEL_WIDTH
+	jmp ClearBox
 
 .panel
 	hlcoord 0, 0
@@ -1970,6 +2071,9 @@ DoublesDrawGatheredHUD:
 	ld a, [DSCR_HUDSLOT]
 	call DoublesSlotHasPanel
 	call nz, RaidDrawBossState
+	ld a, [DSCR_HUDSLOT]
+	call DoublesSlotDuoRow
+	call c, RaidDrawBossState
 	call DoublesPlaceHUD
 	ld a, HP_BAR_LENGTH_PX
 	call DoublesHPPixels
@@ -2022,9 +2126,30 @@ DoublesPlaceHUD:
 	dec c
 	jr nz, .row
 	ld a, [DSCR_HUDSLOT]
+	call DoublesSlotDuoRow
+	jr c, .duo_row
 	call DoublesSlotHasPanel
 	ret z
-	; fallthrough
+	jr DoublesPlaceBossPanel
+
+.duo_row
+	call DoublesDuoStateTile
+	ld c, DUO_PANEL_WIDTH
+.duo_state
+	ld [hli], a
+	inc a
+	dec c
+	jr nz, .duo_state
+	ret
+
+DoublesDuoStateTile:
+; a = the first tile of the state row of slot a, one of a raid's two bosses. Preserves bc, de
+; and hl.
+	cp BATTLER_SLOT_E1
+	ld a, DUO_PANEL_TILE + DUO_PANEL_TILES - DUO_PANEL_WIDTH
+	ret z
+	ld a, DUO_PANEL_TILE + 2 * DUO_PANEL_TILES - DUO_PANEL_WIDTH
+	ret
 
 DoublesPlaceBossPanel:
 ; The rest of the raid boss's panel: row 0 its name and level (or status) in the normal font,
@@ -2756,38 +2881,57 @@ RaidDrawBossState:
 ; The tiles of the raid boss's state row, if what they show changed: a block per bar (red: left),
 ; an arrow per action a turn if it has more than one, and a shield with the percentage of damage it
 ; blocks (broken: the percentage it takes on top).
+; For a raid with two bosses, slot [DSCR_HUDSLOT]'s (RaidDuoSlotState), in its narrower row.
 	; (a broken bar's block goes with RaidBarBreakAnim, which comes after wBossBarsLeft changes)
+	ldh a, [hDoublesScreen]
+	and DOUBLES_LAYOUT_MASK
+	cp DOUBLES_LAYOUT_DUO
+	jr z, .duo
+	farcall RaidBossActions
+	ld e, a
 	ld a, [wBossBarsLeft]
-	inc a
 	ld b, a
-	dec a
-	jr nz, .got_left
+	ld a, [wBossBarsTotal]
+	ld c, a
+	ld a, [wBossGuard]
+	ld d, a
+	ld a, [wRaidFlags]
+	bit RAID_BAR_LOST_F, a
+	jr .got_state
+.duo
+	ld a, [DSCR_HUDSLOT]
+	farcall RaidDuoSlotState
+.got_state
+	push af ; nz: it lost a bar this turn
+	inc c
+	swap c ; the total << 4
+	ld a, b
+	inc b
+	and a
+	jr nz, .keep_last
 	; the last one: gone at 0 HP, unless the bar before it just broke and it has yet to fill
 	ld hl, wDoublesHUDHP
 	ld a, [hli]
 	or [hl]
-	jr nz, .got_left
-	ld a, [wRaidFlags]
-	bit RAID_BAR_LOST_F, a
+	jr nz, .keep_last
+	pop af
 	jr nz, .got_left
 	dec b
+	jr .got_left
+.keep_last
+	pop af
 .got_left
-	ld a, [wBossBarsTotal]
-	inc a
-	swap a
-	or b
-	ld b, a
-	ld a, [wBossGuard]
-	ld c, a
-	push bc
-	farcall RaidBossActions
-	pop bc
-	ld d, a
+	ld a, b
+	or c
+	ld b, a ; the bars
+	ld c, d ; the damage it takes
+	ld d, e ; the actions
+	call .StateKey
 	ldh a, [rSVBK]
 	push af
 	ld a, BANK(wRaidStateKey)
 	ldh [rSVBK], a
-	ld hl, wRaidStateKey
+	push hl
 	ld a, b
 	cp [hl]
 	jr nz, .changed
@@ -2802,9 +2946,11 @@ RaidDrawBossState:
 	inc hl
 	ld a, [hl]
 	and a
-	jmp nz, .done
+	jr z, .changed
+	pop hl
+	jmp .done
 .changed
-	ld hl, wRaidStateKey
+	pop hl
 	ld a, b
 	ld [hli], a
 	ld a, c
@@ -2886,10 +3032,18 @@ RaidDrawBossState:
 	ldh [hBGMapMode], a
 	inc a
 	ldh [rVBK], a
+	ld a, [DSCR_HUDSLOT]
+	call DoublesSlotDuoRow
+	lb bc, BANK(@), RAID_STATE_TILES
+	jr nc, .one_boss
+	call DoublesDuoStateTile
+	ld c, DUO_PANEL_WIDTH
+	jr .got_tiles
+.one_boss
 	ld a, RAID_STATE_TILE
+.got_tiles
 	call DoublesTileAddress
 	ld de, wDoublesTileBuf
-	lb bc, BANK(@), RAID_STATE_TILES
 	call Request2bpp
 	xor a
 	ldh [rVBK], a
@@ -2898,6 +3052,24 @@ RaidDrawBossState:
 .done
 	pop af
 	ldh [rSVBK], a
+	ret
+
+.StateKey:
+; hl = what the state row in VRAM shows (E2's in a raid with two bosses: the second key).
+; Preserves bc and de.
+	ld hl, wRaidStateKey
+	ld a, [DSCR_HUDSLOT]
+	call .IsSecondBoss
+	ret nz
+	ld hl, wRaidStateKey + RAID_STATE_KEY_SIZE
+	ret
+
+.IsSecondBoss:
+	cp BATTLER_SLOT_E2
+	ret nz
+	ldh a, [hDoublesScreen]
+	and DOUBLES_LAYOUT_MASK
+	cp DOUBLES_LAYOUT_DUO
 	ret
 
 .Block:
@@ -3915,7 +4087,7 @@ MoveMenuWeatherNarrow:
 	ldh a, [hDoublesScreen]
 	and DOUBLES_LAYOUT_MASK
 	cp DOUBLES_LAYOUT_RAID
-	jr nz, .wide
+	jr c, .wide
 	ld a, [wBattleWeather]
 	and a
 	jr z, .narrow
@@ -3945,7 +4117,7 @@ MoveMenuWeatherX::
 
 MoveMenuWeatherRow:
 ; a = the weather box's first row: 8 (over a back pic); on the triples and raid layouts,
-; where the field is free at the left: 5 and 4.
+; where the field is free at the left: 5 and 4 (6 with two bosses).
 	ldh a, [hDoublesScreen]
 	and DOUBLES_LAYOUT_MASK
 	cp DOUBLES_LAYOUT_TRIPLES
@@ -3953,7 +4125,12 @@ MoveMenuWeatherRow:
 	ret z
 	ld a, 8
 	ret c
+	ldh a, [hDoublesScreen]
+	and DOUBLES_LAYOUT_MASK
+	cp DOUBLES_LAYOUT_RAID
 	ld a, 4
+	ret z
+	ld a, 6 ; under the two bosses' panels
 	ret
 
 MoveMenuWeatherY::

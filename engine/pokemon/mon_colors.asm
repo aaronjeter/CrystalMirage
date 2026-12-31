@@ -262,6 +262,8 @@ SetWildMonColor::
 	cp LOW(WILD_TYPE_COLORS_CHANCE)
 	ret nc
 .type_colors
+	farcall RaidHasPartner ; (a raid's two bosses have their own colors)
+	ret nz
 	call BattleRandom
 .type_mod
 	cp NUM_HIDDEN_POWER_TYPES

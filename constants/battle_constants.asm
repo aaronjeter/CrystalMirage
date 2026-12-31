@@ -376,6 +376,7 @@ DEF DOUBLES_LAYOUT_MASK      EQU %1100 ; which screen DOUBLES_SCREEN_F shows (Do
 DEF DOUBLES_LAYOUT_DOUBLES   EQU 0 << 2 ; two full-size pics a side
 DEF DOUBLES_LAYOUT_TRIPLES   EQU 1 << 2 ; three half-size pics a side
 DEF DOUBLES_LAYOUT_RAID      EQU 2 << 2 ; three half-size pics against a boss's full-size pic
+DEF DOUBLES_LAYOUT_DUO       EQU 3 << 2 ; three half-size pics against two bosses' full-size pics
 DEF BATTLE_MESSAGE_FRAMES EQU 20 ; how long a standard battle message stays once printed
 
 DEF DOUBLES_HUD_COLUMNS_F    EQU 4 ; DoublesSetPixel draws in an HP box (while one is drawn)

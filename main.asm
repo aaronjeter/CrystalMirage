@@ -938,6 +938,7 @@ INCLUDE "data/battle/effect_command_pointers.asm"
 SECTION "Raid Battles", ROMX
 
 INCLUDE "engine/battle/raid.asm"
+INCLUDE "engine/battle/raid_duo.asm"
 
 
 SECTION "Raid Bar Break", ROMX

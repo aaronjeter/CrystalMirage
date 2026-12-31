@@ -68,6 +68,17 @@ RaidWindowRows: ; (RaidSlotGeometry)
 	small_window_row 3, 13, 13 ; BATTLER_SLOT_E3
 	assert_table_length NUM_BATTLER_SLOTS
 
+RaidDuoWindowRows: ; (RaidDuoSlotGeometry)
+	table_width DOUBLES_WINDOW_ROW_SIZE
+	small_window_row 9, 4, 4 ; BATTLER_SLOT_P1
+	small_window_row 9, 8, 8 ; BATTLER_SLOT_P2
+	small_window_row 9, 8 | WINDOW_MOVES, 12 ; BATTLER_SLOT_P3
+	ds 1 * DOUBLES_WINDOW_ROW_SIZE, 0
+	window_row 0, 7 * TILE_WIDTH - 2, 7, 13, 13 ; BATTLER_SLOT_E1
+	window_row 0, 7 * TILE_WIDTH - 2, 7, 13 | WINDOW_MOVES, WINDOW_NONE ; BATTLER_SLOT_E2
+	ds 1 * DOUBLES_WINDOW_ROW_SIZE, 0
+	assert_table_length NUM_BATTLER_SLOTS
+
 DoublesAnimLYRange::
 ; A per-line effect starts on the double battle screen: hLCDCPointer = its register, d = 0 for
 ; the enemy's side. Returns its lines in d (the first) and e (the last + 1), and starts the
@@ -88,6 +99,9 @@ DoublesAnimLYRange::
 	cp DOUBLES_LAYOUT_TRIPLES
 	jr z, .got_table
 	ld hl, RaidWindowRows
+	cp DOUBLES_LAYOUT_RAID
+	jr z, .got_table
+	ld hl, RaidDuoWindowRows
 .got_table
 	ld a, [bc]
 	ld c, a

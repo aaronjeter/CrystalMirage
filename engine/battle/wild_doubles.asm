@@ -64,12 +64,41 @@ InitWildDouble::
 	jr z, .got_style
 	ld a, RAID_BATTLE
 	ld [wRaidFlags], a
+	pop bc
+	push bc
+	call .RaidPartner
 	ld a, BATTLE_TRIPLES
 .got_style
 	ld [wDoubleBattle], a
 	pop bc
 	scf
 	ret
+
+.RaidPartner:
+; A raid's second boss (SetRaidPartner): species b at level c, OT party mon 1.
+	farcall RaidDuoStart
+	ret nc
+	ld a, b
+	ld [wTempEnemyMonSpecies], a
+	ld a, c
+	ld [wCurPartyLevel], a
+	farcall LoadEnemyMon ; (as in a single battle: wDoubleBattle isn't set yet)
+	farcall NuzlockeWildEncounter
+	ld a, 1
+	call CopyEnemyMonToOTParty
+	ld hl, MON_WILD_EXEMPT
+	add hl, bc
+	ld [hl], 1
+	ld hl, wOTPartyCount
+	ld a, 2
+	ld [hli], a
+	inc hl
+	ld a, [wOTPartyMon2Species]
+	ld [hli], a
+	ld [hl], -1
+	xor a
+	ld [wOTPartyMonNicknames + MON_NAME_LENGTH], a
+	farjp RaidDuoExchange ; back to the first one's state
 
 .Pair:
 ; carry if the partner battles

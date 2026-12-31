@@ -19,6 +19,8 @@ DEF BREAK_GRAVITY       EQU 30 ; / 256 pixels a frame, every frame
 DEF BREAK_RING_X        EQU 132 ; the middle of the boss's pic
 DEF BREAK_RING_Y        EQU 28
 DEF BREAK_PIECE_Y       EQU 19 ; the middle of the panel's blocks
+DEF BREAK_DUO_FIRST_X   EQU 76 ; with two bosses: the middle of the first one's pic (the second's is BREAK_RING_X)
+DEF BREAK_DUO_SECOND_Y  EQU BREAK_PIECE_Y + 24 ; the second one's panel is three rows lower
 DEF BREAK_RED           EQU 31 ; RGB 31, 0, 0
 DEF BREAK_OFF_SCREEN    EQU SCREEN_WIDTH_PX + 8 ; an object with a larger x is gone for good
 
@@ -124,6 +126,10 @@ RaidBarBreakAnim::
 	cp BREAK_RED_FRAMES
 	ret z
 	ld hl, wBGPals2 palette PAL_BATTLE_BG_ENEMY color 1
+	call .IsDuoSecond
+	jr nz, .got_pal
+	ld hl, wBGPals2 palette PAL_BATTLE_BG_5 color 1
+.got_pal
 	ld c, 3 * PAL_COLOR_SIZE
 	call .FillColors
 	dw BREAK_RED
@@ -160,16 +166,34 @@ RaidBarBreakAnim::
 	ld d, a ; the block's middle
 	ld hl, BREAK_POSITIONS
 	lb bc, BREAK_RING_X, BREAK_RING_Y
+	ld a, [wRaidDuo]
+	and a
+	jr z, .got_ring
+	call .IsDuoSecond
+	jr z, .got_ring
+	ld b, BREAK_DUO_FIRST_X
+.got_ring
 	ld e, BREAK_RING_OBJECTS
 	call .Place
 	ld b, d
 	ld c, BREAK_PIECE_Y
+	call .IsDuoSecond
+	jr nz, .got_piece
+	ld c, BREAK_DUO_SECOND_Y
+.got_piece
 	ld e, BREAK_PIECE_OBJECTS
 	call .Place
 	xor a
 	ld [hli], a ; BREAK_FRAME
 	ld [hli], a ; BREAK_FALL_SPEED
 	ld [hl], a
+	ret
+
+.IsDuoSecond:
+; z if it's the second of a raid's two bosses. Preserves bc, de and hl.
+	ld a, [wRaidDuo]
+	and 1 << RAID_DUO_F | 1 << RAID_DUO_SECOND_F
+	cp 1 << RAID_DUO_F | 1 << RAID_DUO_SECOND_F
 	ret
 
 .Place:

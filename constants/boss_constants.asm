@@ -118,7 +118,7 @@ DEF BOSS_PIPS_PER_TILE EQU 2
 	const BOSS_STAGE_RAID
 	const BOSS_STAGE_RAID_FIELD
 	const BOSS_STAGE_RAID_STAT
-; Crystal Mirage's finale (MirageLoadFinale): Celebi, a wild boss alone; then Mew, a raid
+; Crystal Mirage's finale (MirageLoadFinale): a raid against both
 	const BOSS_FINALE_CELEBI
 	const BOSS_FINALE_MEW
 DEF NUM_BOSSES EQU const_value
@@ -131,12 +131,14 @@ DEF NUM_BOSSES EQU const_value
 	const BOSS_DOUBLE_F      ; a wild boss: a double battle, the boss alone; boss_call brings allies
 	const BOSS_RAID_F        ; a wild boss: a raid, the player's three against the boss (engine/battle/raid.asm); boss_call brings allies
 	const BOSS_CATCH_F       ; when its last bar runs out, the player picks a ball and it's caught for sure (BossCatchPhase)
+	const BOSS_DUO_F         ; one of a raid's two bosses (engine/battle/raid_duo.asm): its phase table has one more entry, for when the other one falls
 DEF BOSS_AUTO_CATCH  EQU 1 << BOSS_AUTO_CATCH_F
 DEF BOSS_CAN_FLEE    EQU 1 << BOSS_CAN_FLEE_F
 DEF BOSS_KEEP_STATUS EQU 1 << BOSS_KEEP_STATUS_F
 DEF BOSS_DOUBLE      EQU 1 << BOSS_DOUBLE_F
 DEF BOSS_RAID        EQU 1 << BOSS_RAID_F
 DEF BOSS_CATCH       EQU 1 << BOSS_CATCH_F
+DEF BOSS_DUO         EQU 1 << BOSS_DUO_F
 
 ; aura and phase commands (BossRunCommands)
 	const_def
@@ -171,6 +173,14 @@ DEF BOSS_ACTIONS_PER_FOE EQU BOSS_MAX_ACTIONS + 1 ; as many as the player has ba
 	const RAID_CAN_LOSE_F   ; started as BATTLETYPE_CANLOSE (BossAura makes it BATTLETYPE_TRAP): a loss doesn't end a Nuzlocke run
 DEF RAID_BATTLE   EQU 1 << RAID_BATTLE_F
 DEF RAID_CAN_LOSE EQU 1 << RAID_CAN_LOSE_F
+DEF RAID_WHOLE_BATTLE EQU RAID_BATTLE | RAID_CAN_LOSE | 1 << RAID_CATCH_F | 1 << RAID_BALL_PICKED_F ; the others are one boss's
+
+; wRaidDuo: 0 unless the raid has two bosses (engine/battle/raid_duo.asm)
+	const_def
+	const RAID_DUO_F              ; it has
+	const RAID_DUO_SECOND_F       ; the wBoss* variables are the second one's (OT party mon 1)
+	const RAID_DUO_EXTRA_SECOND_F ; this turn's extra actions are the second one's
+	const RAID_DUO_FELL_F         ; one fell: the other's last phase is about to start
 
 ; boss record layout (BossRecords)
 rsreset

@@ -1,16 +1,18 @@
-"""The finale (roguelike-m8b.md, part 4): after the Champion, from the third Champion win
-on, Celebi offers two more fights: itself alone, then Mew, a raid.
+"""The finale (roguelike-m8b.md): after the Champion, from the third Champion win on, Celebi
+offers one more fight, a raid against itself and Mew at once (engine/battle/raid_duo.asm) in
+their garden.
 
   - before the third win: no offer, the run ends as a win;
   - offered and declined: the same;
-  - accepted: the win is counted first; Celebi (level 72, two extra bars, Leftovers, its
-    field, a new move set at each break, Trick Room at the first, raised stats at the
-    second); then Mew (level 74, a raid, three extra bars) with no healing between; then
-    the hub, the run over, the finale's milestone;
-  - the finale lost: the run ends, the Champion win stays, no milestone.
+  - accepted: the win is counted first, the party healed, the garden; the shrine; talking to
+    either of the two starts the fight; then the hub, the run over, the finale's milestone;
+  - the finale lost: the run ends, the Champion win stays, no milestone;
+  - the fight itself, with Celebi, Mew or both beaten first: the start, a bar a turn each, the
+    extra action they share in turns, the last one's three actions, the end.
 
 usage: test_run_finale.py ROM SYM STATE
 """
+import os
 import sys
 
 from harness import H
@@ -24,10 +26,9 @@ from test_run_endless import at_stage, flat
 
 ROM, SYM, STATE = sys.argv[1:4]
 MILESTONE_FINALE = 7
+GARDEN = 31  # STOP_FINALE
 META_WINS_CASUAL, META_WINS_CLASSIC = 0, 1
-SETS = [['GIGA_DRAIN', 'ANCIENTPOWER', 'LEECH_SEED', 'SAFEGUARD'],
-        ['PSYCHIC_M', 'GIGA_DRAIN', 'FUTURE_SIGHT', 'RECOVER'],
-        ['PSYCHIC_M', 'MOONBLAST', 'ANCIENTPOWER', 'CALM_MIND']]
+E1, E2 = 4, 5  # Celebi's battler slot, Mew's
 
 
 def wins(g):
@@ -50,38 +51,33 @@ def beat_champion(g):
     bosses.win_battle(g)
 
 
-def after_champion(g, answer, fights=None, lose=False):
+def to_the_two(g):
+    """In the garden: from the way in up between the two, facing Celebi."""
+    for _ in range(40):
+        if (g.rd('wXCoord'), g.rd('wYCoord')) == (8, 4):
+            break
+        g.press('U', hold=16, after=20)
+    g.press('L', hold=6, after=30)
+
+
+def after_champion(g, answer, fights=None, lose=False, stop=None):
     """The texts after the Champion up to the hub. `answer`: A or B at the finale's offer.
     Returns whether the offer came and the texts seen; fights (a list) gets a record of
-    each battle that starts."""
+    each battle that starts. stop: a state file saved at the fight's first menu (then it ends)."""
     offered, said = False, ''
     for _ in range(400):
         if loop.where(g) == loop.HUB and not g.rd('wScriptRunning') and not g.in_battle():
             break
         if g.in_battle():
-            for _ in range(80):
+            for _ in range(200):
                 if stops.battle_menu(g) or not g.in_battle():
                     break
                 g.frames(10)
-            rec = dict(species=to_index(g, 'mon', g.rd('wEnemyMonSpecies')), level=g.rd('wEnemyMonLevel'),
-                       boss=g.rd('wBossID'), bars=g.rd('wBossBarsTotal'), raid=g.rd('wRaidFlags') & 1,
-                       item=to_index(g, 'item', g.rd('wEnemyMonItem')) if g.rd('wEnemyMonItem') else 0,
-                       field=(g.rd('wBattleTerrain'), g.rd('wBattleWeather')), hp=[g.rd(f'wPartyMon{i + 1}HP', 2) for i in range(g.rd('wPartyCount'))],
-                       sets=[], room=0, stages=[], said=False)
-            if fights is not None:
-                fights.append(rec)
-
-            def watch(gg, rec=rec):
-                if not gg.in_battle():
-                    return
-                s = [to_index(gg, 'move', m) if m else 0 for m in gg.rd('wEnemyMonMoves', 4)]
-                if s not in rec['sets']:
-                    rec['sets'].append(s)
-                rec['room'] = max(rec['room'], gg.rd('wTrickRoomCount'))
-                rec['field'] = tuple(max(a, b) for a, b in zip(rec['field'], (gg.rd('wBattleTerrain'), gg.rd('wBattleWeather'))))
-                now = list(gg.rd('wEnemyStatLevels', 5))
-                rec['stages'] = [max(a, b) for a, b in zip(rec['stages'] or now, now)]
-                rec['said'] |= 'meddling' in ' '.join(gg.screen_text().split())
+            fights.append(dict(boss=g.rd('wBossID'), duo=g.rd('wRaidDuo') & 1, raid=g.rd('wRaidFlags') & 1,
+                               foes=g.rd('wOTPartyCount'), hp=[g.rd(f'wPartyMon{i + 1}HP', 2) for i in range(g.rd('wPartyCount'))]))
+            if stop:
+                g.save(stop)
+                return offered, said
             if lose:
                 size = g.sym['wPartyMon2'][1] - g.sym['wPartyMon1'][1]
                 for i in range(g.rd('wPartyCount')):
@@ -94,8 +90,16 @@ def after_champion(g, answer, fights=None, lose=False):
                     g.press('A', after=30)
                 lose = False
                 continue
-            bosses.win_battle(g, watch)
+            bosses.win_battle(g)
             continue
+        if loop.where(g) == GARDEN and not g.rd('wScriptRunning'):
+            g.frames(60)
+            if stop:  # (a party of four for the fight)
+                for mon in ('TYRANITAR', 'DRAGONITE', 'STARMIE'):
+                    g.run_script(f'TestScript:\n\tgivepoke {mon}, 68\n\tend\n')
+                    for _ in range(8):
+                        g.press('B', after=40)
+            to_the_two(g)
         t = flat(g)
         said += t + ' | '
         if 'one more time' in t or 'more time?' in t:
@@ -107,6 +111,99 @@ def after_champion(g, answer, fights=None, lose=False):
             g.press('A', after=90)
     g.frames(200)
     return offered, said
+
+
+class Fight:
+    """The fight from its first menu, the player's three kept at full HP and the two bosses weak.
+    first: the slot whose boss is at 1 HP at each turn's start (the other one's turn comes when
+    it's down), or None: both are."""
+    def __init__(self, g, first):
+        import battle_test as bt
+        from test_wild_doubles import WildBattle
+        if not isinstance(g, bt.Game):  # (the battle's driver asks for a Game's map file)
+            g.__class__ = bt.Game
+            g.map = os.path.splitext(SYM)[0] + '.map'
+        self.g, self.bt, self.first = g, bt, first
+        self.size, self.mon = g.slot_size(), g.const('BSLOT_MON')
+        self.turns, self.error, self.ended_with = [], None, None
+        self.b = WildBattle(g, [])
+        self.pick, self.b.at_menu = self.b.at_menu, self.menu
+        note = self.b.note
+
+        def hooked(t):
+            note(t)
+            if g.in_battle():
+                self.ended_with = [self.out(E1), self.out(E2)]
+        self.b.note = hooked
+
+    def out(self, slot):
+        return not self.g.rd('wEmptyBattlerSlots') >> slot & 1
+
+    def at(self, slot, label):
+        """The address of battler variable `label` (a wBattleMon* or wEnemyMon* one) of slot."""
+        g = self.g
+        if g.rd('wAreaSlots+1' if slot >= E1 else 'wAreaSlots') == slot:
+            return label
+        side = 'wEnemyMon' if slot >= E1 else 'wBattleMon'
+        return f'wBattlerSlots+{self.bt.slot_index(slot) * self.size + self.mon + g.sym[label][1] - g.sym[side][1]}'
+
+    def boss(self, slot):
+        """(record, extra bars left, actions) of the boss in slot."""
+        second = self.g.rd('wRaidDuo') >> 1 & 1
+        names = ('wBossID', 'wBossBarsLeft', 'wBossActions') if second == slot - E1 else \
+                ('wRaidOtherBoss', 'wRaidOtherBarsLeft', 'wRaidOtherActions')
+        return tuple(self.g.rd(n) for n in names)
+
+    def menu(self):
+        g, b = self.g, self.b
+        if g.rd('wDoublesChooser') in (0, 1):
+            self.turns.append(dict(out=[self.out(E1), self.out(E2)], boss=[self.boss(E1), self.boss(E2)], log=b.log))
+        aim = self.first or E1
+        if not self.out(aim):
+            aim ^= E1 ^ E2
+        for s in (E1, E2):
+            if self.out(s):
+                if s == aim or self.first is None:
+                    g.wr(self.at(s, 'wEnemyMonHP'), [0, 1])
+                g.wr(self.at(s, 'wEnemyMonStatus'), 0)
+                for stat in ('Attack', 'SpclAtk'):
+                    g.wr(self.at(s, f'wEnemyMon{stat}'), [0, 2])
+        for s in range(3):
+            if self.out(s):
+                for hp in ('HP', 'MaxHP'):
+                    g.wr(self.at(s, f'wBattleMon{hp}'), [3, 0xe7])
+        # the chooser's strongest attack
+        moves = [to_index(g, 'move', m) if m else 0 for m in g.rd('wBattleMonMoves', 4)]
+        for n in range(4):
+            g.wr(f'wBattleMonPP+{n}', 20)
+        best = max(range(4), key=lambda n: bosses.power(g, moves[n]) if moves[n] and moves[n] not in bosses.self_ko_moves() else -1)
+        b.actions = [('move', best, aim)]
+        b.turn = 0
+        if len(self.turns) > 45:
+            raise RuntimeError('45 turns')
+        self.pick()
+
+    def run(self):
+        try:
+            self.b.run(end_presses=0)  # (what follows the battle is the caller's)
+        except Exception as e:
+            self.error = repr(e)[:300]
+        self.turns.append(dict(out=self.ended_with, boss=[self.boss(E1), self.boss(E2)], log=self.b.log))
+        return self
+
+    def log(self):
+        return ' / '.join(x for t in self.turns for x in t['log'])
+
+    def bars_fair(self):
+        """Neither boss loses more than a bar between two menus."""
+        return all(0 <= a['boss'][i][1] - b['boss'][i][1] <= 1 for a, b in zip(self.turns, self.turns[1:]) for i in (0, 1)
+                   if b['out'][i])
+
+
+def used(log, name):
+    """How many actions the boss called name took: its moves, and the ones it lost."""
+    return sum(x.startswith(f'Enemy {name} used') or x.startswith(f'Enemy {name} fully') or x.startswith(f'Enemy {name} flinched')
+               or 'fast asleep' in x and name in x or 'hurt itself' in x for x in log)
 
 
 def main():
@@ -147,35 +244,62 @@ def main():
     hof = g.rd('wHallOfFameCount')
     fights = []
     offered, said = after_champion(g, 'A', fights)
-    species = {n: bosses.const_index('constants/pokemon_constants.asm', n) + 1 for n in ('CELEBI', 'MEW')}  # (the list starts at 1)
-    check('Yes: two fights, Celebi alone then Mew in a raid, neither catchable; then the hub, the run over',
-          offered and [(f['species'], f['raid']) for f in fights] == [(species['CELEBI'], 0), (species['MEW'], 1)]
+    ids = {n: bosses.const_index('constants/pokemon_constants.asm', n) + 1 for n in ('CELEBI', 'MEW')}  # (the list starts at 1)
+    check('Yes: one fight, a raid against two; then the hub, the run over',
+          offered and [(f['duo'], f['raid'], f['foes']) for f in fights] == [(1, 1, 2)]
           and loop.where(g) == loop.HUB and not g.rd('wRunFlags') & loop.RUN_ACTIVE and g.rd('wPartyCount') >= 1,
-          (offered, [(f['species'], f['raid']) for f in fights], species, loop.where(g), g.rd('wRunFlags')))
-    check('the win was counted once, with its Hall of Fame entry; the finale\'s milestone is reached',
-          wins(g) == 3 and g.rd('wHallOfFameCount') == hof + 1 and milestone(g),
-          (wins(g), hof, g.rd('wHallOfFameCount'), milestone(g)))
-    if len(fights) == 2:
-        c, m = fights
-        moves = {n: bosses.const_index('constants/move_constants.asm', n) for s in SETS for n in s}
-        want = [[moves[n] for n in s] for s in SETS]
-        check('Celebi: level 72, two extra bars, Leftovers, a terrain or weather as it starts; Mew doesn\'t meddle as for the Champion',
-              (c['level'], c['bars'], c['item']) == (72, 2, leftovers) and any(c['field']) and not c['said'] and not m['said'],
-              {k: c[k] for k in ('level', 'bars', 'item', 'field', 'boss', 'said')})
-        # (the test party's own moves may have lowered one of the two stats before)
-        check('Celebi: its three move sets in turn, Trick Room at the first break, a special stat raised at the second',
-              c['sets'] == want and c['room'] > 0 and max(c['stages'][3], c['stages'][4]) >= 8,
-              (c['sets'], want, c['room'], c['stages']))
-        full = all(hp == [3, 0xe7] for hp in c['hp'])
-        check('Mew: level 74, a raid with three extra bars; the party is healed before Celebi',
-              (m['level'], m['bars']) == (74, 3) and full, (m['level'], m['bars'], c['hp'], m['hp']))
+          (offered, fights, loop.where(g), g.rd('wRunFlags')))
+    check('the win was counted once, with its Hall of Fame entry; the finale\'s milestone is reached; the party was healed before the fight',
+          wins(g) == 3 and g.rd('wHallOfFameCount') == hof + 1 and milestone(g) and all(hp == [3, 0xe7] for hp in fights[0]['hp']),
+          (wins(g), hof, g.rd('wHallOfFameCount'), milestone(g), fights))
+    check('the texts: the way to the garden, the two before the fight and after it',
+          all(x in said for x in ('garden', 'Both of us', 'No holding back', 'the best')), said[-900:])
 
     g.load(third)
     beat_champion(g)
-    offered, _ = after_champion(g, 'A', lose=True)
+    fights = []
+    offered, _ = after_champion(g, 'A', fights, lose=True)
     check('the finale lost: the run is over, the Champion win stays, no milestone',
           offered and wins(g) == 3 and not g.rd('wRunFlags') & loop.RUN_ACTIVE and not milestone(g)
           and loop.where(g) == loop.HUB, (offered, wins(g), g.rd('wRunFlags'), milestone(g), loop.where(g)))
+
+    # the fight with three Pokemon
+    g.load(third)
+    beat_champion(g)
+    fight = 'finale_fight.state'
+    after_champion(g, 'A', [], stop=fight)
+    f = Fight(g, E1)
+    start = [(to_index(g, 'mon', g.rd(f.at(s, 'wEnemyMonSpecies'))), g.rd(f.at(s, 'wEnemyMonLevel'))) for s in (E1, E2)]
+    items = [to_index(g, 'item', i) if i else 0 for i in (g.rd(f.at(s, 'wEnemyMonItem')) for s in (E1, E2))]
+    check('the start: Celebi (level 72, with Leftovers) and Mew (74), two extra bars each, E3 empty, a terrain, three of the player\'s out',
+          start == [(ids['CELEBI'], 72), (ids['MEW'], 74)] and items[0] == leftovers and items[1] != leftovers
+          and [f.boss(s)[1:] for s in (E1, E2)] == [(2, 1), (2, 1)] and f.boss(E1)[0] + 1 == f.boss(E2)[0]
+          and not f.out(6) and g.rd('wBattleTerrain') and all(f.out(s) for s in range(3)),
+          (start, items, f.boss(E1), f.boss(E2), g.rd('wEmptyBattlerSlots')))
+
+    for first, name, other in ((E1, 'Celebi', 'Mew'), (E2, 'Mew', 'Celebi'), (None, 'Celebi', 'Mew')):
+        g.load(fight)
+        f = Fight(g, first).run()
+        log = f.log()
+        label = f'{name} beaten first' if first else 'both kept at 1 HP'
+        show = (f.error, g.in_battle(), g.rd('wBattleResult') & 0xf, [(t['out'], t['boss']) for t in f.turns][-6:], log[-900:])
+        check(f'{label}: the fight goes on with one of the two and is won when both are down',
+              not f.error and not g.in_battle() and g.rd('wBattleResult') & 0xf == 0
+              and 'Enemy Celebi fainted!' in log and 'Enemy Mew fainted!' in log
+              and (first is None or log.index(f'Enemy {name} fainted!') < log.index(f'Enemy {other} fainted!')), show)
+        check(f'{label}: at most a bar a turn each; the extra action is announced once', f.bars_fair()
+              and log.count('share an extra') == 1, show)
+        if not first:
+            continue
+        i, j = first - E1, (first - E1) ^ 1
+        alone = [t for t in f.turns if t['out'] == [bool(j == 0), bool(j == 1)]]
+        check(f'{label}: the other one then has three actions a turn', len(alone) > 1 and all(t['boss'][j][2] == 3 for t in alone)
+              and f'Wild {other} now acts 3 times!' in log and any(used(t['log'], other) == 3 for t in alone[1:]),
+              ([used(t['log'], other) for t in alone], show))
+        both = [t for t in f.turns[1:] if t['out'] == [True, True]]
+        pairs = [(used(t['log'], 'Celebi'), used(t['log'], 'Mew')) for t in both]
+        check(f'{label}: while both are out they never take more than three actions between them, two for either',
+              pairs and all(a + b <= 3 and max(a, b) <= 2 for a, b in pairs) and any(a + b == 3 for a, b in pairs), pairs)
 
     good = sum(bool(ok) for _, ok in loop.RESULTS)
     print(f'{good}/{len(loop.RESULTS)} passed')

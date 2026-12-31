@@ -3051,7 +3051,7 @@ wDoublesPicKeys:: ds NUM_BATTLER_SLOTS * 2 ; species, DOUBLES_PIC_* flags of the
 wDoublesHUDKeys:: ds NUM_BATTLER_SLOTS * 6 ; HP (2), status, level, marker, valid of the HP box in VRAM
 wDoublesSlotPals:: ds NUM_BATTLER_SLOTS palettes ; each pic's palette
 wDoublesHPPals:: ds NUM_BATTLER_SLOTS ; HP_* of each HP box
-wRaidStateKey:: ds 4 ; what the raid boss's state row shows (RaidDrawBossState)
+wRaidStateKey:: ds 4 * 2 ; what the raid boss's state row shows (RaidDrawBossState), and the second boss's
 
 
 SECTION "Doubles Anim Window RAM", WRAMX, BANK[5]
@@ -3182,6 +3182,7 @@ wBossActions:: db ; a raid boss's actions a turn: 1 to BOSS_MAX_ACTIONS, or BOSS
 wRaidFlags:: db ; RAID_* flags; 0 in any other battle
 wBossGuard:: db ; the percentage of damage a boss takes (boss_guard); BOSS_NO_GUARD is normal
 wBossBreakMove:: dw ; a raid boss's break attack waiting to run (boss_move: a move index); 0: none
+wRaidDuo:: db ; RAID_DUO_* flags of a raid with two bosses; 0 in any other battle
 
 
 SECTION "AI Learnset RAM", WRAMX, BANK[1]
@@ -3438,6 +3439,15 @@ SECTION "Wild Double RAM", WRAMX, BANK[5]
 wWildDoublePartner:: db ; the second wild Pokémon of the next wild battle (0: a single battle)
 wWildDoublePartnerLevel:: db
 wWildDoublePartnerObject:: db ; the partner's map object, if it's a spawn (0: none)
+wRaidPartnerBoss:: db ; BOSS_* of the next raid's second boss (wWildDoublePartner); 0: it has one
+; a raid with two bosses: the state of the one that isn't loaded (RaidDuoExchange)
+wRaidOtherBoss:: db
+wRaidOtherBarsLeft:: db
+wRaidOtherBarsTotal:: db
+wRaidOtherActions:: db
+wRaidOtherGuard:: db
+wRaidOtherBreakMove:: dw
+wRaidOtherFlags:: db
 wSpawnPartners:: ds NUM_OBJECTS ; each spawn's partner map object (0: none)
 	assert HIGH(wWildDoublePartner) != HIGH(wLYOverridesBackup) && HIGH(wSpawnPartners + NUM_OBJECTS - 1) != HIGH(wLYOverridesBackup), \
 		"battle animations clear the page of wLYOverridesBackup"
