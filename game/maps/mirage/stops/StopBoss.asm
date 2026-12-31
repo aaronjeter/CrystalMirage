@@ -15,7 +15,7 @@ StopBoss_MapScripts:
 
 	def_callbacks
 	callback MAPCALLBACK_NEWMAP, StopBossHealCallback
-	callback MAPCALLBACK_OBJECTS, StopBossObjectsCallback
+	callback MAPCALLBACK_SPRITES, StopBossSpritesCallback
 
 StopBossHealCallback:
 	special MiragePactNoHeal
@@ -24,7 +24,7 @@ StopBossHealCallback:
 .Done:
 	endcallback
 
-StopBossObjectsCallback:
+StopBossSpritesCallback:
 	special MirageBossStopSetup
 	endcallback
 

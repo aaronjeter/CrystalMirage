@@ -9,7 +9,7 @@ MACRO boss_arena
 
 	def_callbacks
 	callback MAPCALLBACK_NEWMAP, StopBossHealCallback
-	callback MAPCALLBACK_OBJECTS, StopBossObjectsCallback
+	callback MAPCALLBACK_SPRITES, StopBossSpritesCallback
 
 \1_MapEvents:
 	db 0, 0 ; filler

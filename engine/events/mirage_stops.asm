@@ -70,21 +70,66 @@ MirageEnterStop::
 	jmp LoadMapStatus
 
 MirageBossStopSetup::
-; special (the boss room's objects callback): the boss's sprite: a monster for a boss
-; Pokémon, Lance for the Champion, else a trainer.
+; special (the boss room's sprites callback): the boss's sprite, colors and movement: a
+; boss Pokémon's own overworld sprite (SPRITE_MON_1) and colors, stepping in place; a
+; trainer's or the Champion's by its class (MirageBossSprites), standing.
 	call Mirage_StageRaidRank
-	ld b, SPRITE_MONSTER
-	jr c, .got_sprite
+	jr nc, .trainer
+	call Mirage_StageRaidSpecies
+	ld a, l
+	ld [wMonSpriteSpecies], a
+	ld a, h
+	ld [wMonSpriteSpecies + 1], a
+	lb bc, SPRITE_MON_1, SPRITEMOVEDATA_POKEMON
+	ld d, PAL_NPC_DEFAULT
+	jr .got_sprite
+
+.trainer
 	ld hl, wStageNumber
 	call Mirage_ReadStage
 	call Mirage_IsChampion
-	ld b, SPRITE_LANCE
-	jr z, .got_sprite
-	ld b, SPRITE_COOLTRAINER_M
+	jr z, .champion
+	call Mirage_StageBoss
+	jr .got_boss
+.champion
+	call Mirage_Champion
+.got_boss
+	ld e, [hl] ; its class
+	ld hl, MirageBossSprites
+.find
+	ld a, [hli]
+	cp e
+	jr z, .found
+	inc hl
+	inc hl
+	inc a
+	jr nz, .find
+	; (every class is in the table)
+	lb bc, SPRITE_COOLTRAINER_M, SPRITEMOVEDATA_STANDING_DOWN
+	ld d, PAL_NPC_DEFAULT
+	jr .got_sprite
+
+.found
+	ld a, [hli]
+	ld b, a
+	ld d, [hl]
+	ld c, SPRITEMOVEDATA_STANDING_DOWN
 .got_sprite
 	ld a, b
 	ld [wVariableSprites + SPRITE_STOP_NPC - SPRITE_VARS], a
+	ld a, c
+	ld [wMap1ObjectMovement], a
+	ld a, d
+	ld [wMap1ObjectPalette], a
 	ret
+
+Mirage_Champion:
+; hl = the run's Champion in MirageChampions (its class, its party).
+	ld hl, wRunChampion
+	call Mirage_ReadStage
+	add a
+	ld hl, MirageChampions
+	jmp Gen_AddAToHL
 
 MirageStopSetup::
 ; special (a stop map's objects callback): shows the objects the node needs: a trainer
@@ -336,11 +381,7 @@ MirageLoadBoss::
 .meddling
 	ld hl, wRunBossGimmick
 	call Mirage_WriteStage
-	ld hl, wRunChampion
-	call Mirage_ReadStage
-	add a
-	ld hl, MirageChampions
-	call Gen_AddAToHL
+	call Mirage_Champion
 	ld a, [hli]
 	ld [wOtherTrainerClass], a
 	ld a, [hl]
@@ -2233,6 +2274,7 @@ Mirage_WriteStage:
 INCLUDE "game/data/run/stop_maps.asm"
 INCLUDE "game/data/run/stop_pools.asm"
 INCLUDE "game/data/run/bosses.asm"
+INCLUDE "game/data/run/boss_sprites.asm"
 INCLUDE "game/data/run/boss_gimmicks.asm"
 INCLUDE "game/data/run/wild_bosses.asm"
 INCLUDE "game/data/run/stage_bosses.asm"

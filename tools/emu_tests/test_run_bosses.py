@@ -337,10 +337,15 @@ def raids(g, before_boss, built, items, electric, normal, hard):
           sorted(seen) == [plain, FIELD_REC, STAT_REC] and not bad and never <= {plain, STAT_REC} and len(never) == 2,
           (seen, bad, never))
 
-    # the stages' kinds and ranks
-    got, bad = {}, []
+    # the stages' kinds and ranks, and who stands in the arena
+    slot = const_index('constants/sprite_constants.asm', 'SPRITE_FUCHSIA_GYM_3') \
+        - const_index('constants/sprite_constants.asm', 'SPRITE_CONSOLE')  # (SPRITE_STOP_NPC)
+    got, bad, looks = {}, [], {}
     for stage in range(1, 9):
         raid(3, stage)
+        looks[stage] = (g.rd(f'wVariableSprites+{slot}'), g.rd('wMap1ObjectMovement'), g.rd('wMap1ObjectPalette'),
+                        g.rd('wMonSpriteSpecies') | g.rd('wMonSpriteSpecies+1') << 8, boss()[0],
+                        g.rd('wOtherTrainerClass'))
         if stage in loop.STAGE_RAIDS:
             b, rank = boss(), loop.STAGE_RAIDS[stage]
             got[stage] = (b[2], b[3])
@@ -354,6 +359,19 @@ def raids(g, before_boss, built, items, electric, normal, hard):
             bad.append((stage, got[stage], boss()))
     check('each stage has its kind of boss; a boss Pokémon from rank 1 has a raid style at the stage\'s rank',
           not bad and len(loop.STAGE_RAIDS) >= 1, (got, bad))
+
+    sprites, off = {}, 0
+    while (row := rom_at(g, 'MirageBossSprites', 3, off))[0] != 0xff:
+        sprites[row[0]] = tuple(row[1:])
+        off += 3
+    raids_at = [v for st, v in looks.items() if st in loop.STAGE_RAIDS]
+    trainers = [v for st, v in looks.items() if st not in loop.STAGE_RAIDS]
+    check('a boss Pokémon stands in its arena as its own species, a trainer with its class\'s sprite and colors',
+          len({v[:3] for v in raids_at}) == 1 and raids_at[0][0] > 0x80 and all(v[3] == v[4] for v in raids_at)
+          and trainers and all((v[0], v[2]) == sprites.get(v[5]) and v[1] != raids_at[0][1] for v in trainers), looks)
+    classes = {c for t in bosses(g).values() for c, _ in t} | set(rom_at(g, 'MirageChampions', 2 * NUM_CHAMPIONS)[::2])
+    check('every boss and Champion has a sprite, and no class is listed twice',
+          classes == set(sprites) and off == 3 * len(sprites), (sorted(classes ^ set(sprites)), off))
 
     # the boons and pacts at a raid stage
     def boon(name):
@@ -427,12 +445,17 @@ def raids(g, before_boss, built, items, electric, normal, hard):
         g.press('A', after=30)
     err = win_battle(g, watch)
     result, count = g.rd('wBattleResult') & 0xf, g.rd('wPartyCount')
+    has = False
     for _ in range(120):
         t = ' '.join(g.screen_text().split())
         if loop.at_menu(g) or not g.rd('wRunFlags') & 1:
             break
         after(t)
-        if 'PC first' in t:
+        if ' has ' in t and ' has been ' not in t and 'Leave the ability' not in t:
+            has = True  # the Pokemon has the boss's ability already
+        if has and '0123456789' in t and 'Leave the ability' not in t:
+            g.press('B', after=90)  # out of the party menu, to "Leave the ability?" (Yes)
+        elif 'PC first' in t:
             g.press('B', after=90)
         elif 'Stop learning' in t or 'stop learning' in t:
             g.press('B', after=60)

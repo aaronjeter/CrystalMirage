@@ -20,6 +20,7 @@ MOVES = [None] + [(m.group(3), int(m.group(1)), m.group(2)) for m in re.finditer
     r'^\tmove[ \t]+\w+\s*,[ \t]*(\d+),[ \t]*(\w+),[^\n;]*;?[ \t]*(\w*)', open(f'{CSE}/data/moves/moves.asm', encoding='latin-1').read(), re.M)]
 KINDS = {1: 'wild', 2: 'trainer', 3: 'item', 4: 'event', 5: 'Center', 6: 'wild boss', 7: 'boss', 8: 'pact', 9: 'pick'}
 problems, incompatible, taught, switch_tries = [], [0], [False], [0]
+ability_picks, replaced = [0], [0]
 SELF_KO = ('SELFDESTRUCT', 'EXPLOSION', 'MEMENTO', 'DESTINY_BOND', 'PERISH_SONG')
 VERBOSE = 'VERBOSE' in os.environ
 RESUME = os.environ.get('RESUME')  # a state saved when a run got stuck at a stop
@@ -106,6 +107,18 @@ def advance(g, done, limit=500):
         if picks.pick_shown(g) and g.rd('wPickCount') and ('Choose' in t or '▲' in g.screen_text()):
             if VERBOSE: print('     pick', g.rd('wPickMode'), list(g.rd('wPickIDs', g.rd('wPickCount'))), flush=True)
             g.press('A', hold=2, after=30); g.press('A', hold=2, after=90)
+        elif 'Is this OK' in t:  # a new pick: the first Pokemon first
+            incompatible[0] = 0; ability_picks[0] += g.rd('wPickMode') == 4
+            g.press('A', after=60)
+        elif 'Replace' in t and 'Yes' not in t: g.frames(20)  # (a press now would answer it)
+        elif 'Replace' in t:  # its ability slots are full: the next one, or replace once all are
+            full = incompatible[0] >= g.rd('wPartyCount')
+            g.press('A' if full else 'B', after=60); incompatible[0] += not full; replaced[0] += full
+        elif 'Which bonus' in t and 'goes?' not in t: g.frames(20)
+        elif 'Which bonus' in t:  # both of its slots are: the same, from the menu of the two
+            full = incompatible[0] >= g.rd('wPartyCount')
+            g.press('A', after=60); g.press('A' if full else 'B', after=60)
+            incompatible[0] += not full; replaced[0] += full
         elif 'It can' in t or ' knows ' in t or ' has ' in t and g.rd('wPickMode') == 4:
             g.press('A', after=60); incompatible[0] += 1
         elif '0123456789' in t and 'slot' not in t and incompatible[0] > 9 and g.rd('wPickMode') == 4: g.press('B', after=60)  # nobody: leave it
@@ -265,6 +278,7 @@ by = {}
 for s, t, _ in allrows: by.setdefault(s, []).append(t)
 print('average length:', ', '.join(f'{s}: {sum(v) / len(v) / 60:.1f} min' for s, v in sorted(by.items())), '| a run:', f'{sum(sum(v) / len(v) for v in by.values()) / 60:.0f} min')
 print('item nodes by pick mode (1 items, 2 moves, 3 charms, 4 abilities):', {k[1]: v for k, v in sorted(seen.items())})
+print('abilities picked:', ability_picks[0], '| of them over another one:', replaced[0])
 print('foes cut down by hand after 40 turns:', forced[0], '| PP refilled by hand:', refilled[0])
 print('\n'.join('PROBLEM ' + p for p in problems) or 'no problems')
 sys.exit(1 if problems else 0)
