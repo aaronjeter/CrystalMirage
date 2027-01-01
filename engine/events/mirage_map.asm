@@ -1225,7 +1225,7 @@ NodeMap_Info:
 	hlcoord 1, NODEMAP_BOX_Y + 2
 	ld de, .Champion
 	rst PlaceString
-	ld b, 2
+	ld b, 0
 .team
 	; the party's level when it gets there, and the team's levels above
 	farcall MirageLegendLevels

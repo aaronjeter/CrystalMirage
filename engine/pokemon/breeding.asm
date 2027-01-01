@@ -364,6 +364,12 @@ HatchEggs:
 	jr .next
 
 .nonickname
+	; its species' name (the card used wStringBuffer1)
+	push de
+	ld a, [wCurPartySpecies]
+	ld [wNamedObjectIndex], a
+	call GetPokemonName
+	pop de
 	ld hl, wStringBuffer1
 	ld bc, MON_NAME_LENGTH
 	rst CopyBytes

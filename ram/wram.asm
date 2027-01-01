@@ -3448,6 +3448,7 @@ wRaidOtherActions:: db
 wRaidOtherGuard:: db
 wRaidOtherBreakMove:: dw
 wRaidOtherFlags:: db
+wBattlerSlotsKept:: db ; nonzero: the battlers in wBattlerSlots are in use though wDoubleBattle is 0 (WildDoubleBossCall)
 wSpawnPartners:: ds NUM_OBJECTS ; each spawn's partner map object (0: none)
 	assert HIGH(wWildDoublePartner) != HIGH(wLYOverridesBackup) && HIGH(wSpawnPartners + NUM_OBJECTS - 1) != HIGH(wLYOverridesBackup), \
 		"battle animations clear the page of wLYOverridesBackup"

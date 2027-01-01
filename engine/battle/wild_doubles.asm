@@ -440,7 +440,7 @@ WildDoubleBossCall::
 	push de
 	farcall ChooseWildSpawnMon
 	pop de
-	jr nz, .no_ally
+	jmp nz, .no_ally
 	ld a, d
 	and a
 	jr z, .got_ally ; the map's level
@@ -475,7 +475,10 @@ WildDoubleBossCall::
 .got_ally
 	ld a, [wTempWildMonSpecies]
 	ld [wTempEnemyMonSpecies], a
-	; made like a wild single's foe (LoadEnemyMon's wild path)
+	; made like a wild single's foe (LoadEnemyMon's wild path), with the slots' IDs kept
+	ld hl, wBattlerSlotsKept
+	ld a, TRUE
+	call SetWildDoubleByte
 	xor a
 	ld [wDoubleBattle], a
 	ld [wWildSpawnBattle], a
@@ -487,6 +490,9 @@ WildDoubleBossCall::
 	ld a, BATTLE_TRIPLES
 .got_style
 	ld [wDoubleBattle], a
+	xor a
+	ld hl, wBattlerSlotsKept
+	call SetWildDoubleByte
 	ld a, NUZLOCKE_NO_RULE ; (it can't be caught)
 	ld [wNuzlockeEncounter], a
 	ld a, [wOTPartyCount]

@@ -4,7 +4,7 @@ Checks that:
   - every boss type has bosses (MirageBosses) and every Champion a party;
   - a stage's boss (NodeMap .Boss) is one of the stage boss type's, with the stage's team
     size, at the stage level + 1 and its ace (last) one more; the same seed gives the same
-    boss and team; the Champion's at its level + 2, with 6;
+    boss and team; the Champion's at its level, with 6;
   - a boss's gimmicks by band (early: item, extra bar, field; mid: raised stats, mirror,
     Stealth Rock, side set-up, charm, its Mega; late: one of each) do what they say;
   - every boss's team: its size by tier, no species twice, the ace last and a level higher,
@@ -750,8 +750,8 @@ def main():
     g.wr('wRunChampion', 2)
     g.wr('wBaseLevel', 68)  # the party's level, as the node map sets it
     asm(g, '\tfarcall MirageLoadBoss\n', farcalls=('MirageLoadBoss',))
-    check('the Champion: its party, at level 70',
-          [g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID')] == list(ch[4:6]) and g.rd('wBaseLevel') == 70,
+    check('the Champion: its party, at the party\'s level',
+          [g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID')] == list(ch[4:6]) and g.rd('wBaseLevel') == 68,
           (g.rd('wOtherTrainerClass'), g.rd('wOtherTrainerID'), g.rd('wBaseLevel')))
 
     # every boss's team and every Champion's (ReadTrainerParty after MirageLoadBoss)
@@ -802,10 +802,10 @@ def main():
         g.wr('wBaseLevel', 68)
         asm(g, load, farcalls=('MirageLoadBoss', 'ReadTrainerParty'))
         team = ot_party(g)
-        if len(team) != 6 or [m[1] for m in team] != [70] * 6 or not all(m[2] for m in team) \
+        if len(team) != 6 or [m[1] for m in team] != [68] * 6 or not all(m[2] for m in team) \
                 or not g.rd('wBossID') or g.rd('wRunBossGimmick') not in (HAZARDS, SIDE):
             bad.append((c, team, g.rd('wBossID'), g.rd('wRunBossGimmick')))
-    check("every Champion's team: 6 Pokémon at level 70 with moves, one of them its boss; Mew's meddling is set",
+    check("every Champion's team: 6 Pokémon at level 68 with moves, one of them its boss; Mew's meddling is set",
           not bad, bad[:2])
 
     import os

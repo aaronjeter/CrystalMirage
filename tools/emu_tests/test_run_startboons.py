@@ -4,7 +4,7 @@
     of the unlocked ones, never one whose milestone is missing or that isn't offered yet;
     the one picked is held and Celebi says so;
   - Twin Start: a second starter, of the three offered; Haggler: a Reroll Token when picked and at each stage;
-  - after a won trainer battle a hurt party Pokemon gets 20% of its HP back, with Field Medic 35%, a fainted
+  - after a won trainer battle a hurt party Pokemon gets 30% of its HP back, with Field Medic 45%, a fainted
     one nothing; without the boon nothing changes;
   - Second Net: a wild stop's second catch uses it up, not its first; without: the first;
   - Pedigree: the map's wild build tier is one higher;
@@ -187,8 +187,8 @@ def main():
         hp = [g.rd(f'wPartyMon1HP+{i * PL}', 2) for i in (1, 2)]
         got[on] = ([h[0] << 8 | h[1] for h in hp], mx, g.rd('wBattleResult') & 0xf)
     (off_hp, off_mx, r0), (on_hp, on_mx, r1) = got[False], got[True]
-    want = [1 + max(1, m * p // 100) for m, p in ((off_mx, 20), (on_mx, 35))]
-    check('a won trainer battle: the hurt Pokemon has 20% more, 35% with Field Medic, the fainted one nothing',
+    want = [1 + max(1, m * p // 100) for m, p in ((off_mx, 30), (on_mx, 45))]
+    check('a won trainer battle: the hurt Pokemon has 30% more, 45% with Field Medic, the fainted one nothing',
           r0 == 0 and r1 == 0 and off_hp == [want[0], 0] and on_hp == [want[1], 0], (got, want))
 
     states = {}

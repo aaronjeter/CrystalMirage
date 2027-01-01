@@ -269,16 +269,18 @@ seen = {}
 filled = {}
 forced = [0]
 refilled = [0]
-allrows = []
-for r in range(RUNS):
-    print(f'run {r + 1}', flush=True)
-    try: allrows += play(r + 1)
-    except Exception as e: problems.append(f'run {r + 1}: {type(e).__name__}: {str(e)[:300]}')
-by = {}
-for s, t, _ in allrows: by.setdefault(s, []).append(t)
-print('average length:', ', '.join(f'{s}: {sum(v) / len(v) / 60:.1f} min' for s, v in sorted(by.items())), '| a run:', f'{sum(sum(v) / len(v) for v in by.values()) / 60:.0f} min')
-print('item nodes by pick mode (1 items, 2 moves, 3 charms, 4 abilities):', {k[1]: v for k, v in sorted(seen.items())})
-print('abilities picked:', ability_picks[0], '| of them over another one:', replaced[0])
-print('foes cut down by hand after 40 turns:', forced[0], '| PP refilled by hand:', refilled[0])
-print('\n'.join('PROBLEM ' + p for p in problems) or 'no problems')
-sys.exit(1 if problems else 0)
+
+if __name__ == '__main__':
+    allrows = []
+    for r in range(RUNS):
+        print(f'run {r + 1}', flush=True)
+        try: allrows += play(r + 1)
+        except Exception as e: problems.append(f'run {r + 1}: {type(e).__name__}: {str(e)[:300]}')
+    by = {}
+    for s, t, _ in allrows: by.setdefault(s, []).append(t)
+    print('average length:', ', '.join(f'{s}: {sum(v) / len(v) / 60:.1f} min' for s, v in sorted(by.items())), '| a run:', f'{sum(sum(v) / len(v) for v in by.values()) / 60:.0f} min')
+    print('item nodes by pick mode (1 items, 2 moves, 3 charms, 4 abilities):', {k[1]: v for k, v in sorted(seen.items())})
+    print('abilities picked:', ability_picks[0], '| of them over another one:', replaced[0])
+    print('foes cut down by hand after 40 turns:', forced[0], '| PP refilled by hand:', refilled[0])
+    print('\n'.join('PROBLEM ' + p for p in problems) or 'no problems')
+    sys.exit(1 if problems else 0)

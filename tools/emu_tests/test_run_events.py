@@ -19,6 +19,7 @@ import test_run_loop as loop
 import test_run_stops as stops
 import test_run_picks as picks
 import test_run_bosses as bosses
+from battle_test import CHARS
 from test_run_stops import check, rom_at
 
 ROM, SYM, STATE = sys.argv[1:4]
@@ -152,6 +153,9 @@ def main():
     loop.to_menu(g)
     now = species(g)
     lv = g.rd(f'wPartyMon1Level+{(len(now) - 1) * PL}')
+    nick = ''.join(CHARS.get(c, '?') for c in g.rd(f"wPartyMonNicknames+{(len(now) - 1) * 11}", 11)).split('@')[0]
+    name = stops.NAMES[picks.to_index(g, 'mon', now[-1])]
+    check('with no nickname it goes by its species\' name', nick.upper()[:4] == name[:4], (nick, name))
     check('at the next stage the Egg hatches and is raised to the party\'s level',
           EGG_SPECIES not in now and len(now) == len(before) + 1 and lv == g.rd('wBaseLevel')
           and g.rd('wRunStageUpPending') == 0 and loop.at_menu(g),

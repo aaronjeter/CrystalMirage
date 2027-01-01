@@ -2,13 +2,17 @@ INCLUDE "engine/16/macros.asm"
 
 MACRO ___check_battler_slots
 	; macro arguments: bit setting function, BSLOT_* field offsets...
-	; Double battles only: IDs of the battlers stored in wBattlerSlots (WRAMX bank 5) are in use too.
+	; Double battles only: IDs of the battlers stored in wBattlerSlots (WRAMX bank 5) are in use too
+	; (also while an ally is made as in a single battle: wBattlerSlotsKept).
 	; Expects rSVBK = 1 and leaves it so; clobbers everything.
-	ld a, [wDoubleBattle]
-	and a
-	jr z, .no_battler_slots\@
+	assert BANK(wBattlerSlotsKept) == BANK(wBattlerSlots)
 	ld a, BANK(wBattlerSlots)
 	ldh [rSVBK], a
+	ld a, [wDoubleBattle]
+	ld b, a
+	ld a, [wBattlerSlotsKept]
+	or b
+	jr z, .battler_slots_done\@
 	ld de, .battler_slot_fields\@
 .battler_slot_field_loop\@
 	ld a, [de]
@@ -48,7 +52,6 @@ MACRO ___check_battler_slots
 .battler_slots_done\@
 	ld a, 1
 	ldh [rSVBK], a
-.no_battler_slots\@
 ENDM
 
 ForceGarbageCollection::

@@ -329,7 +329,7 @@ MirageStopIsDuo::
 MirageLoadBoss::
 ; special: loads the stage's boss for startbattle: one of its boss type's bosses
 ; (Mirage_StageBoss), a level above the party's (wBaseLevel, as the node map set it; its
-; ace one more); the Champion (MirageChampions) two levels above. The boss's wildcards
+; ace one more); the Champion (MirageChampions) at the party's. The boss's wildcards
 ; are drawn from the BOSS stream (wRunBossDraws, MirageBossDraw), after its gimmick
 ; (Mirage_RollGimmick; the Champion: Mew's meddling, a field set-up of
 ; MirageBattleStart). Its name goes in wStringBuffer3. wScriptVar = FALSE; a stage whose
@@ -365,7 +365,7 @@ MirageLoadBoss::
 
 .champion
 	ld hl, wBaseLevel
-	inc [hl]
+	dec [hl] ; the party's level: not MirageBossLevelUp's one more
 	; Mew meddles: Stealth Rock on the player's side, or a tailwind behind the Champion
 	ld c, a
 	ld b, RUN_STREAM_BOSS

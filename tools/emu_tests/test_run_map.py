@@ -428,6 +428,18 @@ def main():
     loop.to_menu(g)
     check('Give up asks first; No comes back to the map', asked and loop.at_menu(g) and g.rd('wRunFlags') & 1)
 
+    # the Champion's stage
+    g.load(menu)
+    g.wr('wRunStage', 9)
+    g.wr('wRunNode', 0)
+    loop.menu_entry(g, loop.MENU_GIVE_UP)
+    g.press('B', after=60)
+    g.frames(120)
+    loop.to_menu(g)
+    for _ in range(COLUMNS):
+        g.press('U', after=30)
+    check('the Champion is at the party\'s level', levels(g) == [g.rd('wBaseLevel')] == [68], (info(g), g.rd('wBaseLevel')))
+
     passed = sum(ok for _, ok in stops.RESULTS)
     print(f'{passed}/{len(stops.RESULTS)} passed')
     sys.exit(0 if passed == len(stops.RESULTS) else 1)

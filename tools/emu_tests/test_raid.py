@@ -388,6 +388,43 @@ def raid_guard(R):
 
 
 @case
+def raid_call_ids(R):
+    """The ally's moves get new IDs from a full table: the waiting boss's moves keep theirs."""
+    names = ['HARDEN', 'GROWL', 'LEER', 'SAND_ATTACK']
+
+    def patch(g):
+        patch_boss(g, bars=1, aura=[moveset(g, names)], phases=([ally(g, 'PIDGEY', 45, 8)],))
+
+    def full(g):
+        n = g.const('MOVE_TABLE_ENTRIES')
+        t = list(g.rd('wMoveIndexTableEntries', 2 * n))
+        for i in range(n):
+            if not t[2 * i] and not t[2 * i + 1]:  # (indexes that nothing uses)
+                t[2 * i:2 * i + 2] = [i, 0x30]
+        g.wr('wMoveIndexTableEntries', t)
+        g.wr('wMoveIndexTableUsedSlots', n)
+
+    def fill_at_call(g):
+        """The table is full from the text of the call on."""
+        lowhp(g)
+        run = g.frames
+
+        def frames(k=1):
+            for _ in range(k):
+                run(1)
+                if 'called for help' in g.screen_text():
+                    g.frames = run
+                    full(g)
+        g.frames = frames
+    r = R(TANKS, [], None, patch=patch, speeds=(250, 150, 50), speed=20, first=fill_at_call, max_menus=5, party_moves={0: 'TACKLE'})
+    t = r.g.rd('wMoveIndexTableEntries', 2 * r.g.const('MOVE_TABLE_ENTRIES'))
+    left = [t[2 * i] | t[2 * i + 1] << 8 for i in (x - 1 for x in r.ids([i for i, rec in enumerate(r.recs) if 'end' not in rec][-1]))]
+    yield 'the ally comes', 'called for help' in r.log() and 'joined' in r.log(), (r.log(), r.error)
+    yield 'the table was emptied of the unused ones', t[1::2].count(0x30) < 100, t[1::2].count(0x30)
+    yield 'the boss knows the same moves', left == [r.g.const16(m) for m in names], left
+
+
+@case
 def raid_moves(R):
     def patch(g):
         patch_boss(g, bars=1, aura=[moveset(g, ['HARDEN'])], phases=([moveset(g, ['GROWL', 'LEER'], 8), actions(2)],))
