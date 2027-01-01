@@ -1,6 +1,6 @@
 """The hub's screens for Crystal Mirage's meta progress (roguelike-m8.md, parts B and D).
 
-  - the shrine: the milestones in a list with a mark by those reached, the count, the
+  - the shrine's second page: the milestones in a list with a mark by those reached, the count, the
     highlighted one's state and gift; B leaves;
   - Celebi's Run record: the Passport's run record page with the counters; B leaves;
   - the Hall of Fame stone: a text before any win;
@@ -86,18 +86,19 @@ def main():
     g.wr('wMetaCounters', [3, 2, 0, 12, 0, 11, 7, 0, 4, 0, 0, 0])
 
     stand(g, 15, 12)
-    until(g, 'The shrine')
+    until(g, 'Trial rank')
+    g.press('R', after=90)
     t = text(g)
     shot(g, 'shrine1')
     check('the shrine: its title, 2 of 11 marks, the first one marked and reached with its gift',
-          'The shrine' in t and '2/11' in t and 'A first run' in t and 'Reached!' in t and 'run record' in t
+          'Feats' in t and '2/11' in t and 'A first run' in t and 'Reached!' in t and 'run record' in t
           and marks(g) == [True, True, False], (t, marks(g)))
     g.press('D', after=40)
     g.press('D', after=40)
     t = text(g)
     shot(g, 'shrine2')
     check('down twice: an unmarked one, not reached yet, with what it would give',
-          'Not reached yet.' in t and 'More wild bosses' in t and t.endswith('a starting item.'), t)
+          'Not reached yet.' in t and 'More wild bosses' in t and t.endswith('on the map.'), t)
     check('B leaves the shrine', leave(g) and loop.where(g) == loop.HUB)
 
     stand(g, 10, 7)

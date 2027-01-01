@@ -67,12 +67,14 @@ Meta_Inc8:
 MirageMetaRunStarted::
 ; A run starts (its flags hold the mode only): counted; no starters noted yet
 ; (MirageOfferStarters notes them). The run takes the board's switches (the boosts, the
-; Dragon's Path, a legendary start) and what the milestones give it: more wild boss nodes
-; once one was ever beaten; with the boosts on, the bigger item pool and a Reroll Token.
+; Dragon's Path, a legendary start), the trial rank (Rank_StartRun) and what the milestones
+; and the rank give it: more wild boss nodes once one was ever beaten; with the boosts on,
+; the bigger item pool and a Reroll Token.
 	ld hl, .Do
 	jr Meta_Do
 
 .Do:
+	call Rank_StartRun
 	ld hl, wMetaCounters + META_RUNS_STARTED
 	call Meta_Inc16
 	ld e, MILESTONE_WILD_BOSS
@@ -94,9 +96,9 @@ MirageMetaRunStarted::
 	ld hl, wRunFlags
 	set RUN_BIG_POOL_F, [hl]
 .token
-	ld e, MILESTONE_ENDLESS_2
-	call Meta_Reached
-	jr z, .starters
+	ld a, START_PERK_TOKEN
+	call Rank_StartPerk
+	jr nc, .starters
 	ld hl, wRerollTokens
 	inc [hl]
 .starters
@@ -124,12 +126,15 @@ endr
 	ret
 
 MirageMetaStage::
-; The run is at a new stage ([wRunStage], set): the best stage so far (the Champion's at
+; The run is at a new stage ([wRunStage], set), a stage's boss beaten: TRIAL_POINTS_BOSS
+; trial points; the best stage so far (the Champion's at
 ; most), or an endless run's, and the milestones for reaching one.
 	ld hl, .Do
 	jmp Meta_Do
 
 .Do:
+	ld a, TRIAL_POINTS_BOSS
+	call Rank_Add
 	ld a, [wRunFlags]
 	bit RUN_ENDLESS_F, a
 	ld a, [wRunStage]
@@ -214,6 +219,8 @@ MirageMetaWildBoss::
 	jmp Meta_Do
 
 .Do:
+	ld a, TRIAL_POINTS_WILD_BOSS
+	call Rank_Add
 	ld hl, wMetaCounters + META_WILD_BOSSES
 	call Meta_Inc8
 	ld a, MILESTONE_WILD_BOSS
@@ -227,6 +234,8 @@ MirageMetaWon::
 	jmp Meta_Do
 
 .Do:
+	ld a, TRIAL_POINTS_CHAMPION
+	call Rank_Add
 	ld a, MILESTONE_CHAMPION
 	call Meta_Reach
 	ld a, [wRunFlags]
@@ -279,26 +288,6 @@ MirageMetaWon::
 	ret c
 	ld a, MILESTONE_THREE_STARTERS
 	jmp Meta_Reach
-
-MirageBoostUnlocked::
-; special: wScriptVar = TRUE if the run has its boosts on and milestone [wScriptVar] is
-; reached.
-	ld a, [wScriptVar]
-	ld e, a
-	ld hl, .Do
-	call Meta_Do
-	ld [wScriptVar], a
-	ret
-
-.Do:
-	ld a, [wRunFlags]
-	bit RUN_BOOSTS_OFF_F, a
-	ld a, FALSE
-	ret nz
-	call Meta_Reached
-	ret z
-	ld a, TRUE
-	ret
 
 MirageBoardBoosts::
 ; special: wScriptVar = TRUE if Mew's board has the boosts on; with [wScriptVar] = TRUE
@@ -419,19 +408,16 @@ Meta_ListScreen:
 	call LoadStandardFont
 	jmp LoadFontsBattleExtra
 
-MirageShrinePage::
-; special: the shrine's screen: the milestones in a list, a mark by each one reached; the
-; highlighted one's state and what it gives. B or Cancel leaves; the map and the speech
-; textbox are back after it.
-	call .Do
-	jmp ReturnToMapWithSpeechTextbox
-
-.Do:
+Milestone_Page:
+; The shrine's second page (MirageShrinePage): the milestones in a list, a mark by each one
+; reached; the highlighted one's state and what it gives. Carry: on to the other page.
 	call Meta_ListScreen
 	hlcoord 0, 0
 	lb bc, 1, 18
 	call TextboxBorder
 	hlcoord 1, 1
+	ld [hl], '◀'
+	hlcoord 3, 1
 	ld de, .Title
 	rst PlaceString
 	; the marks reached, of all
@@ -480,17 +466,9 @@ MirageShrinePage::
 	xor a
 	ld [wMenuCursorPosition], a
 	ld [wMenuScrollPosition], a
-.again
-	call ScrollingMenu
-	ld a, [wMenuJoypad]
-	cp B_BUTTON
-	ret z
-	ld a, [wMenuSelection]
-	inc a
-	ret z ; Cancel
-	jr .again
+	jmp Meta_ListMenu
 
-.Title: db "The shrine@"
+.Title: db "Feats@"
 
 .MenuHeader:
 	db MENU_BACKUP_TILES
@@ -499,7 +477,7 @@ MirageShrinePage::
 	db 1
 
 .MenuData:
-	db SCROLLINGMENU_DISPLAY_ARROWS | SCROLLINGMENU_ENABLE_FUNCTION3
+	db SCROLLINGMENU_DISPLAY_ARROWS | SCROLLINGMENU_ENABLE_FUNCTION3 | SCROLLINGMENU_ENABLE_LEFT | SCROLLINGMENU_ENABLE_RIGHT
 	db 3, 0 ; rows, columns
 	db SCROLLINGMENU_ITEMS_NORMAL
 	dba wBoonsListCount
@@ -612,6 +590,8 @@ MirageFinaleWon::
 	jmp Meta_Do
 
 .Do:
+	ld a, TRIAL_POINTS_FINALE
+	call Rank_Add
 	ld a, MILESTONE_FINALE
 	jmp Meta_Reach
 

@@ -219,11 +219,46 @@ DEF META_WILD_BOSSES EQU 8 ; wild bosses beaten, up to 255
 	const MILESTONE_ENDLESS_1      ; ENDLESS_MARK_1 reached in an endless run
 	const MILESTONE_ENDLESS_2      ; ENDLESS_MARK_2
 DEF NUM_MILESTONES EQU const_value
+DEF NO_MILESTONE EQU -1
 DEF MILESTONE_TOLD_BYTE EQU MILESTONE_BYTES / 2 ; from this byte: a bit per milestone Celebi has told the player about
 	assert NUM_MILESTONES <= MILESTONE_TOLD_BYTE * 8
 DEF CHAMPION_STARTERS_MARK EQU 3
 DEF ENDLESS_MARK_1 EQU 15
 DEF ENDLESS_MARK_2 EQU 25
+
+; the trial rank (engine/events/mirage_rank.asm; the ladder: game/constants/trial_ranks.asm)
+; the points a run earns
+DEF TRIAL_POINTS_BOSS EQU 1 ; a stage's boss beaten, the Champion too
+DEF TRIAL_POINTS_WILD_BOSS EQU 1
+DEF TRIAL_POINTS_CHAMPION EQU 3 ; more for the win
+DEF TRIAL_POINTS_FINALE EQU 2
+DEF TRIAL_POINTS_PAST_WIN EQU 12 ; a Champion win from before points were counted
+; what a rank opens (game/data/run/rank_locks.asm): kinds of things, by
+	const_def
+	const LOCK_CHARM      ; CHARM_*: never offered before it
+	const LOCK_ABILITY    ; ABILITY_*: an extra ability
+	const LOCK_ITEM       ; an item of the pools
+	const LOCK_PACT       ; RUNPACT_*
+	const LOCK_EVENT      ; EVENTKIND_*
+	const LOCK_THEME      ; ITEM_THEME_*: an item node's theme
+	const LOCK_LEGENDS    ; 0: legendary wild bosses
+DEF FIRST_START_LOCK EQU const_value ; from here on by the rank now, not the one the run started at
+	const LOCK_START      ; START_PERK_*
+	const LOCK_START_BOON ; RUNBOON_*: a starting boon
+; what a run starts with
+	const_def
+	const START_PERK_BOON   ; a starting boon, one of START_BOON_OFFERS
+	const START_PERK_ITEM   ; a Utility item, one of three
+	const START_PERK_TOKEN  ; a Reroll Token
+	const START_PERK_CHARMS ; the starting charm is one of START_CHARM_OFFERS
+	const START_PERK_BOONS  ; the starting boon is one of MORE_START_BOON_OFFERS
+DEF START_CHARM_OFFERS EQU 5
+DEF MORE_START_BOON_OFFERS EQU 3
+DEF START_CHARM_PICK EQU 5 ; MirageItemPick's wScriptVar for the starting charm
+; the rank's meter on the shrine's page
+DEF RANK_METER_TILE EQU $30
+DEF NUM_RANK_METER_TILES EQU 11
+DEF RANK_METER_PIXELS EQU 128
 
 ; a Pokémon that joins a run with a charm or an extra ability (MirageRollJoinBonus)
 DEF JOIN_BONUS_PERCENT EQU 40 ; how often one offered at a Pokémon pick node has one
@@ -250,6 +285,8 @@ DEF RUN_START_LEVEL EQU 20 ; stage 1's level (RunShape), the starters'
 	const BOARD_BOOSTS_OFF_F ; runs start without the boosts (RUN_BOOSTS_OFF_F)
 	const BOARD_DRAGONS_PATH_F ; runs start on the Dragon's Path (RUN_DRAGONS_PATH_F; after MILESTONE_CLASSIC_WIN)
 	const BOARD_LEGEND_START_F ; runs start with a legendary Pokémon (RUN_LEGEND_START_F; after MILESTONE_FINALE)
+	const BOARD_PAST_RUNS_F ; (not a switch) the runs from before the trial points have theirs
+	const BOARD_ALL_OPEN_F ; (for tests) a run's pools have everything in them, whatever the rank
 
 ; the boosts and unlocks a run takes from the milestones at its start (MirageMetaRunStarted)
 DEF MORE_WILD_BOSSES EQU 1

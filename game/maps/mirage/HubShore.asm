@@ -9,11 +9,25 @@ HubShore_MapScripts:
 	callback MAPCALLBACK_SPRITES, HubShoreSpritesCallback
 
 HubShoreScene:
-; Back from a run (won, lost or given up): Celebi tells of each milestone newly reached,
-; then the game is saved here.
+; Back from a run (won, lost or given up): Celebi tells of the trial points it earned, and of
+; each rank and milestone newly reached, then the game is saved here.
 	checkevent EVENT_RUN_CHECKPOINT_PENDING
 	iffalse .done
 	clearevent EVENT_RUN_CHECKPOINT_PENDING
+	special MirageRunPoints
+	iffalse .rank
+	opentext
+	special MirageRunPointsText
+	waitbutton
+	closetext
+.rank
+	special MirageNextRank
+	iffalse .milestone
+	opentext
+	special MirageRankText
+	waitbutton
+	closetext
+	sjump .rank
 .milestone
 	special MirageNextMilestone
 	iffalse .save
@@ -94,8 +108,8 @@ HubShoreCelebiScript:
 .NoTwin:
 	setevent EVENT_RUN_START_CHARM
 	clearevent EVENT_RUN_START_ITEM
-	setval MILESTONE_WILD_BOSS
-	special MirageBoostUnlocked
+	setval START_PERK_ITEM
+	special MirageStartPerk
 	iffalse .NoItem
 	setevent EVENT_RUN_START_ITEM
 .NoItem:

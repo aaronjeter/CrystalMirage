@@ -40,28 +40,28 @@ MilestoneGifts:
 	dw .ThreeWins
 	dw .Finale
 	dw .Secret ; MILESTONE_DRAGONS_PATH
-	dw .Endless1
-	dw .Endless2
+	dw .Secret ; MILESTONE_ENDLESS_1
+	dw .Secret ; MILESTONE_ENDLESS_2
 	assert_table_length NUM_MILESTONES
 
 .FirstRun:
 	db   "Celebi keeps your"
 	next "run record.@"
 .Stage5:
-	db   "A starting boon;"
-	next "your favourites.@"
+	db   "Start a run with a"
+	next "favourite.@"
 .WildBoss:
-	db   "More wild bosses;"
-	next "a starting item.@"
+	db   "More wild bosses"
+	next "on the map.@"
 .Champion:
-	db   "More boons; three"
-	next "new partners.@"
+	db   "Endless runs; new"
+	next "partners, a boon.@"
 .ThreeStarters:
 	db   "Better item picks;"
 	next "four new partners.@"
 .ClassicWin:
-	db   "The Haggler boon;"
-	next "the Dragon's Path.@"
+	db   "The Dragon's Path"
+	next "on Mew's board.@"
 .Finale:
 	db   "A legendary start"
 	next "on Mew's board.@"
@@ -70,8 +70,3 @@ MilestoneGifts:
 	next "for one more game.@"
 .Secret:
 	db   "Still a secret.@"
-.Endless1:
-	db   "The Pedigree boon.@"
-.Endless2:
-	db   "A Reroll Token to"
-	next "start with.@"

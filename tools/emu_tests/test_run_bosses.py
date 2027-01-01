@@ -200,6 +200,10 @@ def raid_actions(g, watch=None):
             g.wr('wEnemyMonHP', [0, 1])
             g.wr('wBossBarsLeft', 0)
             g.wr('wEnemyMonStatus', 7)  # asleep
+            bug = rom_at(g, 'MirageBosses', 1, 2 + 3 * rom_at(g, 'MirageBosses', 2)[1])[0]  # the table's second type
+            g.wr('wEnemyMonType1', bug)  # (immune to nothing)
+            g.wr('wEnemyMonType2', bug)
+            g.wr('wEnemyMonAbility', 0)
         if watch:
             watch(g)
     b.note = hooked

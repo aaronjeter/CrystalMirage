@@ -23,7 +23,7 @@ NodeMapScreenScript:
 	checkevent EVENT_RUN_START_CHARM
 	iffalse .NoStartCharm
 	clearevent EVENT_RUN_START_CHARM
-	setval 8 + ITEM_THEME_CHARM
+	setval START_CHARM_PICK
 	special MirageItemPick
 	farscall MiragePickGotScript
 .NoStartCharm:

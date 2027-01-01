@@ -244,9 +244,13 @@ SpecialsPointers::
 	add_special MirageMetaWildBoss
 	add_special MirageNextMilestone
 	add_special MirageMilestoneText
+	add_special MirageRunPoints
+	add_special MirageRunPointsText
+	add_special MirageNextRank
+	add_special MirageRankText
 	add_special MirageStartBoonPick
 	add_special MirageHasBoon
-	add_special MirageBoostUnlocked
+	add_special MirageStartPerk
 	add_special MirageBoardBoosts
 	add_special MirageBoardMenu
 	add_special MirageEndlessUnlocked

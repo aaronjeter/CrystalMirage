@@ -696,6 +696,10 @@ MirageLoadWildBoss::
 	call MirageRandomRange
 	cp LEGENDARY_WILD_BOSS_PERCENT
 	jr nc, .got_list
+	ld b, LOCK_LEGENDS
+	ld de, 0
+	farcall MirageIsLocked
+	jr c, .got_list
 	inc hl
 	inc hl
 .got_list

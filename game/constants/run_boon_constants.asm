@@ -31,7 +31,7 @@ DEF FIRST_PACT EQU const_value
 	const RUNPACT_HOURGLASS     ; (not built)
 DEF NUM_PACTS EQU const_value - FIRST_PACT
 ; the starting boons: one may be chosen at a run's start, each once its milestone is
-; reached (RunStartBoons)
+; reached (RunStartBoons) and the trial rank opens it (rank_locks.asm)
 DEF FIRST_START_BOON EQU const_value
 	const RUNBOON_CLAIRVOYANCE ; the node map names what waits at a "?" node
 	const RUNBOON_FIELD_MEDIC  ; after a won battle the party's standing Pokémon get FIELD_MEDIC_PERCENT of their HP back

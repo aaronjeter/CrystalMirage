@@ -251,6 +251,8 @@
 	engine_ram wRunStageDone
 	engine_ram wRunStageUpPending
 	engine_ram wRunStarters
+	engine_ram wRunTrialPoints
+	engine_ram wRunTrialRank
 	engine_ram wSaveExtension
 	engine_ram wSavedAtLeastOnce
 	engine_ram wScreenSave
@@ -282,6 +284,8 @@
 	engine_ram wTowerStreak
 	engine_ram wTowerTeam
 	engine_ram wTradeFlags
+	engine_ram wTrialPoints
+	engine_ram wTrialRankTold
 	engine_ram wUnlockedUnowns
 	engine_ram wUnownDex
 	engine_ram wUnusedTwoDayTimer

@@ -986,6 +986,7 @@ INCLUDE "engine/events/mirage_boons.asm"
 SECTION "Mirage Meta", ROMX
 
 INCLUDE "engine/events/mirage_meta.asm"
+INCLUDE "engine/events/mirage_rank.asm"
 
 
 SECTION "Mirage Endless", ROMX

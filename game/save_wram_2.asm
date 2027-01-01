@@ -53,6 +53,10 @@ wFollowerPickupItem:: dw ; the item the following Pokémon picked up (an item in
 wMonFlagsFormat:: db ; MON_FLAGS_FORMAT once the saved party-side Pokémon are up to date (UpgradeMonFlags)
 wStandings:: ds NUM_STANDINGS ; per STANDING_*: its value, 0-255 (addstanding, checkstanding)
 wBoardFlags:: db ; BOARD_*_F: the switches of Mew's challenge board
+wTrialPoints:: db ; the trial points of every run (MAX_TRIAL_POINTS at most)
+wTrialRankTold:: db ; the last trial rank Celebi has told the player about
+wRunTrialPoints:: db ; the points the run has earned (told on the hub after it)
+wRunTrialRank:: db ; 1 + the trial rank the run started at: what its pools have (MirageIsLocked); 0: everything
 ; new saved data goes here, before the reserved bytes
 wSaveExtensionUsed::
 	ds SAVE_EXTENSION_LENGTH - (wSaveExtensionUsed - wSaveExtension)

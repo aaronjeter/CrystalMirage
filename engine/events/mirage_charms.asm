@@ -1468,7 +1468,15 @@ MirageRollJoinBonus::
 	pop bc
 	jr z, .next_try
 	add FIRST_MIRAGE_CHARM
-	ld d, a
+	ld e, a
+	ld d, 0
+	push bc
+	ld b, LOCK_CHARM
+	farcall MirageIsLocked
+	pop bc
+	jr c, .next_try
+	ld d, e
+	ld a, d
 	push bc
 	call IsCharmOwned
 	pop bc
@@ -1509,12 +1517,19 @@ MirageRollJoinBonus::
 .Ability:
 	push bc
 	push de
+.draw_ability
 	ld a, MirageAbilityPicksEnd - MirageAbilityPicks
 	call RandomRange
 	ld hl, MirageAbilityPicks
 	call Charms_AddAToHL
 	ld a, BANK(MirageAbilityPicks)
 	call GetFarByte
+	ld e, a
+	ld d, 0
+	ld b, LOCK_ABILITY
+	farcall MirageIsLocked
+	jr c, .draw_ability
+	ld a, e
 	pop de
 	pop bc
 	ld b, a

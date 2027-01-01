@@ -271,8 +271,8 @@ def main():
     f = Fight(g, E1)
     start = [(to_index(g, 'mon', g.rd(f.at(s, 'wEnemyMonSpecies'))), g.rd(f.at(s, 'wEnemyMonLevel'))) for s in (E1, E2)]
     items = [to_index(g, 'item', i) if i else 0 for i in (g.rd(f.at(s, 'wEnemyMonItem')) for s in (E1, E2))]
-    check('the start: Celebi (level 72, with Leftovers) and Mew (74), two extra bars each, E3 empty, a terrain, three of the player\'s out',
-          start == [(ids['CELEBI'], 72), (ids['MEW'], 74)] and items[0] == leftovers and items[1] != leftovers
+    check('the start: Celebi (level 72, with Leftovers) and Mew (74; it may have transformed already), two extra bars each, E3 empty, a terrain, three of the player\'s out',
+          start[0] == (ids['CELEBI'], 72) and start[1][1] == 74 and items[0] == leftovers and items[1] != leftovers
           and [f.boss(s)[1:] for s in (E1, E2)] == [(2, 1), (2, 1)] and f.boss(E1)[0] + 1 == f.boss(E2)[0]
           and not f.out(6) and g.rd('wBattleTerrain') and all(f.out(s) for s in range(3)),
           (start, items, f.boss(E1), f.boss(E2), g.rd('wEmptyBattlerSlots')))

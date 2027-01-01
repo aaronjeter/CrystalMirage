@@ -7,6 +7,7 @@ A lost trainer or wild boss is counted and played again, and won by hand after t
 Not a good player: it doesn't plan ahead, set traps or read the foe.
 
 usage: balance_run.py ROM SYM STATE OUT [seed: 1] [classic: 0] [tries at a boss: 4] [last stage: 9]
+RANK=n in the environment: the trial rank the run starts at.
 Writes a line of JSON to OUT for every battle, and one for each stage's end.
 """
 import functools, glob, json, os, random, re, sys
@@ -22,6 +23,7 @@ from gb import LIB
 import play_run as pr
 import test_run_loop as loop
 import test_run_picks as picks
+import test_run_startboons as startboons
 import test_run_stops as stops
 from harness import H, at_menu as battle_menu
 CSE = pr.CSE
@@ -767,6 +769,8 @@ class Player:
         g = self.g
         g.frames(rng.randrange(1, 4000))  # (another seed for the run)
         self.tried, self.takers, self.teaching, self.lost, self.stuck, self.zero = 0, [0], True, False, 0, {}
+        if 'RANK' in os.environ:  # a run at this trial rank (else: every pool open, no starting bonuses)
+            startboons.set_rank(g, int(os.environ['RANK']))
         loop.start_run(g, classic=CLASSIC)
         at_map = lambda: loop.at_menu(g)
         self.advance(at_map)

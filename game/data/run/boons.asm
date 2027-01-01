@@ -266,14 +266,15 @@ RunStartBoonPictures:
 	assert_table_length NUM_START_BOONS
 
 RunStartBoons:
-; per starting boon: the milestone that unlocks it, and TRUE if it can be offered
+; per starting boon: the milestone it needs (NO_MILESTONE: none), and TRUE if it can be
+; offered. The trial rank that opens it: rank_locks.asm.
 	table_width 2
-	db MILESTONE_STAGE_5,     FALSE ; RUNBOON_CLAIRVOYANCE (until the user has seen its node map texts)
-	db MILESTONE_STAGE_5,     TRUE  ; RUNBOON_FIELD_MEDIC
-	db MILESTONE_CHAMPION,    TRUE  ; RUNBOON_TWIN_START
-	db MILESTONE_CHAMPION,    TRUE  ; RUNBOON_SECOND_NET
-	db MILESTONE_CLASSIC_WIN, TRUE  ; RUNBOON_HAGGLER
-	db MILESTONE_ENDLESS_1,   TRUE  ; RUNBOON_PEDIGREE
+	db NO_MILESTONE,       TRUE ; RUNBOON_CLAIRVOYANCE
+	db NO_MILESTONE,       TRUE ; RUNBOON_FIELD_MEDIC
+	db MILESTONE_CHAMPION, TRUE ; RUNBOON_TWIN_START
+	db NO_MILESTONE,       TRUE ; RUNBOON_SECOND_NET
+	db NO_MILESTONE,       TRUE ; RUNBOON_HAGGLER
+	db NO_MILESTONE,       TRUE ; RUNBOON_PEDIGREE
 	assert_table_length NUM_START_BOONS
 
 RunBoonsOffered:

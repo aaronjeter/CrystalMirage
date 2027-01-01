@@ -96,8 +96,9 @@ DEF START_BOON_KEY EQU $55 ; the RUN stream's extra key byte: the starting boons
 
 MirageStartBoonPick::
 ; special, at a run's start: the starting boon, one of up to START_BOON_OFFERS drawn (RUN
-; stream) from the RunStartBoons whose milestone is reached; none with the boosts off. No
-; cancel.
+; stream; MORE_START_BOON_OFFERS with START_PERK_BOONS) from the RunStartBoons whose milestone
+; is reached and that the trial rank opens; none with the boosts off or before
+; START_PERK_BOON. No cancel.
 ; out: wScriptVar = MIRAGE_PICK_BOON (the boon is held; wGivePick), or FALSE if none was
 ; offered.
 	xor a ; FALSE
@@ -107,6 +108,9 @@ MirageStartBoonPick::
 	farcall Mirage_ReadRun
 	bit RUN_BOOSTS_OFF_F, a
 	ret nz
+	ld a, START_PERK_BOON
+	farcall Rank_StartPerk
+	ret nc
 	ld b, RUN_STREAM_RUN
 	ld c, 0
 	ld d, 0
@@ -127,18 +131,34 @@ MirageStartBoonPick::
 	and a
 	jr z, .next
 	ld a, e
+	cp NO_MILESTONE
+	jr z, .no_milestone
 	farcall MirageMilestoneReached
 	jr z, .next
+.no_milestone
 	ld a, d
 	add FIRST_START_BOON
 	ld d, a
+	push de
+	ld e, a
+	ld d, 0
+	ld b, LOCK_START_BOON
+	farcall MirageIsLocked
+	pop de
+	jr c, .next
 	ld e, PICK_BOONS
 	call MirageSpoilsPick.Add
 .next
 	pop bc
+	ld a, START_PERK_BOONS
+	farcall Rank_StartPerk
 	ld a, [wPickCount]
+	jr nc, .two
+	assert MORE_START_BOON_OFFERS == START_BOON_OFFERS + 1
+	dec a
+.two
 	cp START_BOON_OFFERS
-	jr nc, .show
+	jr z, .show
 	dec b
 	jr nz, .try
 .show
@@ -196,6 +216,7 @@ MirageFieldMedic::
 	ld a, [wBattleMode]
 	cp TRAINER_BATTLE
 	jr nz, .not_trainer
+	farcall MirageRankTrainerWin
 	ld b, TRAINER_WIN_HEAL_PERCENT
 .not_trainer
 	ld a, RUNBOON_FIELD_MEDIC
@@ -846,6 +867,15 @@ MiragePactChoose::
 	ld a, d
 	add FIRST_PACT
 	ld d, a
+	push bc
+	push de
+	ld e, a
+	ld d, 0
+	ld b, LOCK_PACT
+	farcall MirageIsLocked
+	pop de
+	pop bc
+	jr c, .next
 	call MiragePactFits
 	jr nc, .next
 	; not twice

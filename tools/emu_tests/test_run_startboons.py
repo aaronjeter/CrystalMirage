@@ -1,7 +1,7 @@
 """Crystal Mirage's starting boons (roguelike-m8.md, part C).
 
-  - a run's start offers none before a milestone is reached; with the Champion milestone two
-    of the unlocked ones, never one whose milestone is missing or that isn't offered yet;
+  - a run's start offers none at trial rank 0; later two of those the rank opens, and three with
+    the ladder's BOON_CHOICE; Twin Start needs the Champion milestone too;
     the one picked is held and Celebi says so;
   - Twin Start: a second starter, of the three offered; Haggler: a Reroll Token when picked and at each stage;
   - after a won trainer battle a hurt party Pokemon gets 30% of its HP back, with Field Medic 45%, a fainted
@@ -13,6 +13,7 @@
 
 usage: test_run_startboons.py ROM SYM STATE [--shots]
 """
+import re
 import sys
 
 from harness import H
@@ -45,6 +46,23 @@ def set_boon(g, boon, on=True):
 def milestones(g, *which):
     v = sum(1 << m for m in which)
     g.wr('wMilestones', [v & 0xff, v >> 8, 0, 0, v & 0xff, v >> 8, 0, 0])  # reached and told
+
+
+LADDER = re.findall(r'^\ttrial_rank (\w+), +(\d+), "([^"]*)", "([^"]*)", "([^"]*)"(, LATER)?',
+                    open(f'{stops.CSE}/game/constants/trial_ranks.asm').read(), re.M)
+RANK = {row[0]: i + 1 for i, row in enumerate(LADDER)}
+
+
+def points_of(rank):
+    return sum(int(row[1]) for row in LADDER[:rank])
+
+
+def set_rank(g, rank, board=0):
+    """The trial rank (a number, or its name in the ladder), told already; the board's switches off."""
+    rank = RANK.get(rank, rank)
+    g.wr('wTrialPoints', points_of(rank))
+    g.wr('wTrialRankTold', rank)
+    g.wr('wBoardFlags', 1 << 3 | board)  # BOARD_PAST_RUNS_F
 
 
 def start(g, classic, want=None):
@@ -113,45 +131,52 @@ def main():
     hub = 'startboons_hub.state'
     g.save(hub)
 
-    milestones(g)
+    milestones(g, STAGE_5, CHAMPION, CLASSIC_WIN, ENDLESS_1)
+    set_rank(g, 0)
     offers, _ = start(g, False)
-    check('no milestone: no starting boon is offered, one starter', offers == [] and not boons(g) and g.rd('wPartyCount') == 1,
+    check('rank 0: no starting boon is offered, one starter', offers == [] and not boons(g) and g.rd('wPartyCount') == 1,
           (offers, boons(g), g.rd('wPartyCount')))
 
     g.load(hub)
     milestones(g, STAGE_5)
+    set_rank(g, 'START_BOON')
     offers, said = start(g, False)
-    check('stage 5 reached: Field Medic alone is offered (Clairvoyance is not offered yet), held, and Celebi says so',
-          offers == [ids['Field Medic']] and boons(g) == {ids['Field Medic']} and 'Field Medic' in said,
-          (offers, boons(g), said[-200:]))
+    check('the first rank: Field Medic and Second Net are offered, the first one held, and Celebi says so',
+          set(offers) == {ids['Field Medic'], ids['Second Net']} and boons(g) == {offers[0]}
+          and NAMES[offers[0] - FIRST] in said, (offers, boons(g), said[-200:]))
 
-    g.load(hub)
-    milestones(g, STAGE_5, CHAMPION)
-    offers, said = start(g, False)
     allowed = {ids[n] for n in ('Field Medic', 'Twin Start', 'Second Net')}
-    check('with the Champion milestone too: two different boons of the three unlocked, the first one taken',
-          len(offers) == 2 and len(set(offers)) == 2 and set(offers) <= allowed and boons(g) == {offers[0]},
-          (offers, allowed, boons(g)))
-
-    g.load(hub)
-    milestones(g, CHAMPION)
-    offers, said = start(g, False, ids['Twin Start'])
-    check('the Champion milestone alone: Twin Start and Second Net; Twin Start taken: a second starter, the first one noted',
-          set(offers) == {ids['Twin Start'], ids['Second Net']} and boons(g) == {ids['Twin Start']}
+    for i in range(12):  # until Twin Start is among the two drawn
+        g.load(hub)
+        g.frames(13 * i + 1)
+        milestones(g, CHAMPION)
+        set_rank(g, 'START_BOON')
+        offers, said = start(g, False, ids['Twin Start'])
+        if ids['Twin Start'] in offers:
+            break
+    check('the Champion milestone too: two of three; Twin Start taken: a second starter, the first one noted',
+          len(set(offers)) == 2 and set(offers) <= allowed and boons(g) == {ids['Twin Start']}
           and g.rd('wPartyCount') == 2 and g.rd('wRunStarters')
           and len({g.rd(f'wPartySpecies+{i}') for i in range(2)}) == 2,
           (offers, boons(g), g.rd('wPartyCount'), g.rd('wRunStarters')))
 
-    g.load(hub)
-    milestones(g, CLASSIC_WIN)
-    offers, said = start(g, False)
-    check('a classic win alone: Haggler, with its first Reroll Token',
-          offers == [ids['Haggler']] and g.rd('wRerollTokens') == 1, (offers, g.rd('wRerollTokens')))
+    for i in range(20):
+        g.load(hub)
+        g.frames(13 * i + 1)
+        milestones(g, CHAMPION)
+        set_rank(g, 'BOON_CHOICE')
+        offers, said = start(g, False, ids['Haggler'])
+        if ids['Haggler'] in offers:
+            break
+    tokens = 1 + 1  # START_TOKEN's and Haggler's first
+    check('a later rank: three boons to choose from, no Pedigree yet; Haggler taken, with its first Reroll Token',
+          len(set(offers)) == 3 and ids['Pedigree'] not in offers and boons(g) == {ids['Haggler']} and g.rd('wRerollTokens') == tokens,
+          (offers, boons(g), g.rd('wRerollTokens')))
     loop.to_menu(g)
     loop.lone(g)
     stops.take(g, loop.NODE_BOSS)
     loop.boss_fight(g)
-    check('Haggler: one more as stage 2 starts', g.rd('wRunStage') == 2 and g.rd('wRerollTokens') == 2,
+    check('Haggler: one more as stage 2 starts', g.rd('wRunStage') == 2 and g.rd('wRerollTokens') == tokens + 1,
           (g.rd('wRunStage'), g.rd('wRerollTokens')))
 
     # the effects, each with the boon's bit set by hand

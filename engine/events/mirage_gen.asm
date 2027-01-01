@@ -776,11 +776,25 @@ Gen_RollParam:
 .event
 	push bc
 	push hl
+.draw_event
 	ld hl, MirageEventWeights
 	ld c, NUM_EVENTKINDS
 	call MirageRandomWeighted
+	ld b, LOCK_EVENT
+	call .IsLocked
+	jr c, .draw_event
 	pop hl
 	pop bc
+	ret
+
+.IsLocked:
+; carry if thing a of kind b isn't open yet (MirageIsLocked). Keeps a and de.
+	push de
+	ld e, a
+	ld d, 0
+	farcall MirageIsLocked
+	ld a, e
+	pop de
 	ret
 
 .item
@@ -797,9 +811,13 @@ Gen_RollParam:
 	ld de, wGenWeights
 	ld bc, NUM_ITEM_THEMES
 	rst CopyBytes
+.draw_theme
 	ld hl, wGenWeights
 	ld c, NUM_ITEM_THEMES
 	call MirageRandomWeighted
+	ld b, LOCK_THEME
+	call .IsLocked
+	jr c, .draw_theme
 	pop hl
 	pop de
 	pop bc

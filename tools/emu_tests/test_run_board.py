@@ -25,6 +25,7 @@ ROM, SYM, STATE = sys.argv[1:4]
 SHOTS = '--shots' in sys.argv
 BOOSTS_OFF, MORE_WILD_BOSSES, BIG_POOL = 1 << 2, 1 << 6, 1 << 7  # wRunFlags
 RUN_DRAGONS, RUN_LEGEND = 1 << 3, 1 << 4
+BOOSTS_OFF_SWITCH = 1  # wBoardFlags
 DRAGONS, LEGEND = 1 << 1, 1 << 2  # wBoardFlags
 BASE = 24  # NUM_BASE_STARTERS; 3 + 4 variants, 4 dragons and 11 legendary Pokemon follow
 ALL = range(11)  # every milestone
@@ -183,6 +184,7 @@ def main():
           any(BASE <= e < BASE + 7 for e, _ in var) and all(e < BASE + 7 for e, _ in var), var)
 
     g.load(off)
+    sb.set_rank(g, 'CLAIRVOYANCE', board=BOOSTS_OFF_SWITCH)
     offers, _ = sb.start(g, False)
     loop.to_menu(g)
     flags, base_items = g.rd('wRunFlags'), items(g)
@@ -191,6 +193,7 @@ def main():
           and g.rd('wRerollTokens') == 0, (offers, sb.boons(g), hex(flags), g.rd('wRerollTokens')))
 
     g.load(on)
+    sb.set_rank(g, 'CLAIRVOYANCE')
     offers, _ = sb.start(g, False, FIELD_MEDIC)
     picked = g.rd('wPickCount')
     if SHOTS:

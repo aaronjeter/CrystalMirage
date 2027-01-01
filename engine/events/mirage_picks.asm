@@ -203,7 +203,8 @@ DEF MIRAGE_PICK_TRIES EQU 32 ; draws before a pool gives up (a usable item may n
 MirageItemPick::
 ; special: the pick at an item node ([wScriptVar] = 0), after a trainer stop is won (1),
 ; after a boss is beaten (2: Power items, one stage band on), a move tutor's (3: moves of
-; the next band's list), after Mew's trial (4: the Trickster's cache) or of a theme the
+; the next band's list), after Mew's trial (4: the Trickster's cache), a run's first charm
+; (START_CHARM_PICK: START_CHARM_OFFERS with START_PERK_CHARMS) or of a theme the
 ; player chose (8 + ITEM_THEME_*: the Scavenger boon, the Mirror World pact),
 ; from the NODE stream (the stage, the node; another key once the pick is rerolled), so a
 ; node's offers stay the same. An item node offers ITEM_PICK_OFFERS from its theme (the
@@ -235,6 +236,8 @@ MirageItemPick::
 	jr z, .tutor
 	cp 4
 	jr z, .trial
+	cp START_CHARM_PICK
+	jr z, .start_charm
 	cp 8
 	jr nc, .chosen_theme
 	and a
@@ -264,6 +267,10 @@ MirageItemPick::
 	call Mirage_FillFromPool
 	ld a, MIRAGE_POOL_UTILITY
 	jmp .fill
+
+.start_charm
+	ld a, ITEM_THEME_CHARM
+	jr .theme
 
 .chosen_theme
 	sub 8
@@ -975,7 +982,13 @@ Mirage_AddPickItem:
 Mirage_ItemUsable:
 ; carry if item de may be offered: an item for some species only (a Mega stone, Light
 ; Ball, Thick Club) needs a party
-; Pokémon it works for. Keeps de.
+; Pokémon it works for, and the run's trial rank has to open it. Keeps de.
+	push bc
+	ld b, LOCK_ITEM
+	farcall MirageIsLocked
+	pop bc
+	ccf
+	ret nc
 	ld hl, MirageItemUsers
 .users
 	ld a, [hli]
@@ -1544,11 +1557,8 @@ Mirage_CharmOffers:
 	and a
 	jr nz, .next
 .may_offer
-	ld a, b
-	push bc
-	farcall IsCharmOwned
-	pop bc
-	jr c, .next
+	call Mirage_CharmFree
+	jr nc, .next
 	ld l, b
 	ld h, 0
 	push bc
@@ -1602,10 +1612,8 @@ Mirage_BossCharm:
 .Add:
 	push de
 	ld b, a
-	push bc
-	farcall IsCharmOwned
-	pop bc
-	jr c, .owned
+	call Mirage_CharmFree
+	jr nc, .owned
 	ld l, b
 	ld h, 0
 	call Mirage_AddPickItem
@@ -1614,6 +1622,24 @@ Mirage_BossCharm:
 .owned
 	pop de
 	and a
+	ret
+
+Mirage_CharmFree:
+; carry if charm b can be offered: the player doesn't own it and the run's trial rank opens
+; it. Keeps b.
+	push bc
+	ld e, b
+	ld d, 0
+	ld b, LOCK_CHARM
+	farcall MirageIsLocked
+	pop bc
+	ccf
+	ret nc
+	ld a, b
+	push bc
+	farcall IsCharmOwned
+	pop bc
+	ccf
 	ret
 
 Mirage_CharmOddsOfBand:
@@ -1641,16 +1667,33 @@ Mirage_AbilityOffers:
 	farcall MirageRandomRange
 	ld hl, MirageAbilityPicks
 	call Picks_AddAToHL
-	ld l, [hl]
-	ld h, 0
+	ld e, [hl]
+	ld d, 0
+	ld b, LOCK_ABILITY
+	farcall MirageIsLocked
+	jr c, .loop
+	ld l, e
+	ld h, d
 	call Mirage_AddPickItem
 	jr .loop
 
 Mirage_CpOffers:
 ; cp a with the number of options an item pick offers: ITEM_PICK_OFFERS, or
-; PACT_AVARICE_OFFERS with the Avarice pact. Keeps bc, de and hl.
+; PACT_AVARICE_OFFERS with the Avarice pact, or START_CHARM_OFFERS for the run's first charm
+; with START_PERK_CHARMS. Keeps bc, de and hl.
 	push bc
 	ld b, a
+	ld a, [wMiragePickKind]
+	cp START_CHARM_PICK
+	jr nz, .not_start
+	ld a, START_PERK_CHARMS
+	farcall Rank_StartPerk
+	jr nc, .not_start
+	ld a, b
+	pop bc
+	cp START_CHARM_OFFERS
+	ret
+.not_start
 	ld a, RUNPACT_AVARICE
 	call CheckRunBoon
 	ld a, b
