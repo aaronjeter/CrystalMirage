@@ -23,6 +23,7 @@ problems, incompatible, taught, switch_tries = [], [0], [False], [0]
 ability_picks, replaced = [0], [0]
 SELF_KO = ('SELFDESTRUCT', 'EXPLOSION', 'MEMENTO', 'DESTINY_BOND', 'PERISH_SONG')
 VERBOSE = 'VERBOSE' in os.environ
+ENDLESS = 'ENDLESS' in os.environ  # endless runs (give a last stage past 9)
 RESUME = os.environ.get('RESUME')  # a state saved when a run got stuck at a stop
 RESUME_BATTLE = os.environ.get('RESUME_BATTLE')  # a state saved in a battle (stuck_battle.state)
 
@@ -162,6 +163,25 @@ def slots(g):
         abilities += bool(row[0]) + bool(row[1])
     return charms, abilities, n
 
+def start_endless(g, classic):
+    g.run_script('TestScript:\n\twarp HUB_SHORE, 19, 18\n\tend\n')
+    g.frames(200)
+    g.press('U', hold=3, after=30)
+    g.press('A', after=120)
+    g.press('A', after=150)  # Start a run
+    if classic: g.press('D', after=20)
+    g.press('A', after=150)
+    asked = False
+    for _ in range(80):
+        if loop.where(g) == loop.NODE_MAP: break
+        t = g.screen_text()
+        if 'Endless' in t and not asked:
+            asked = True
+            g.press('D', after=20); g.press('A', after=150)
+        else: g.press('B' if 'nickname' in t.lower() else 'A', after=60)
+    g.frames(200)
+    if not g.rd('wRunFlags') & 1 << 5: problems.append('the run is not endless')
+
 def play(seed):
     rng = random.Random(seed)
     g = H(stops.ROM, None, stops.SYM)
@@ -175,6 +195,10 @@ def play(seed):
         incompatible[0], taught[0] = 1, True
         advance(g, lambda x: not x.rd('wScriptRunning') and not x.in_battle()); taught[0] = False
         loop.farsjump(g, 'MirageStopExitScript'); g.frames(200); g.press('A', after=200)
+    elif ENDLESS:  # the Champion beaten once, so that Celebi asks; the first offers taken
+        g.wr('wBadges', [0] * 3)
+        g.wr('wMilestones', [1 << 3, 0, 0, 0, 1 << 3, 0, 0, 0])  # MILESTONE_CHAMPION, and told of
+        start_endless(g, classic=seed % 2 == 1)
     else:
         loop.start_run(g, classic=seed % 2 == 1)
     advance(g, loop.at_menu)

@@ -44,7 +44,7 @@ DEF FINALE_WINS EQU 3 ; from this Champion win on, Celebi offers the finale afte
 DEF FINALE_CELEBI_LEVEL EQU 72
 DEF FINALE_MEW_LEVEL EQU 74
 DEF ENDLESS_GIMMICK_STAGE EQU 13 ; from this stage an endless run's trainer bosses have one more gimmick
-DEF ENDLESS_BASE_LEVEL EQU 62 ; the last boss stage's level (RunShape): an endless run's stages after it are one level higher each
+DEF ENDLESS_BASE_LEVEL EQU 68 ; the party's level at the last boss stage's end (RunShape: the Champion's stage): an endless run's stages after it are one level higher each
 
 ; seeded RNG streams (engine/events/mirage_rng.asm, MirageSeedStream's b)
 	const_def 1

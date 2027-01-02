@@ -1279,7 +1279,7 @@ BuildPage_Entry:
 
 BuildPage_Row:
 ; Row c of the build page: the cursor, the name of what it holds ("---" for nothing, "At
-; stage N" for a slot that isn't open yet) and what the row is.
+; stage N" for a slot that isn't open yet) and what the row is, if there is room.
 	call BuildPage_Entry
 	push af
 	push bc
@@ -1313,6 +1313,11 @@ BuildPage_Row:
 	ld bc, SCREEN_WIDTH - 5
 .label
 	add hl, bc
+	; no label beside a name that leaves no gap before it
+	dec hl
+	ld a, [hli]
+	cp ' '
+	ret nz
 	rst PlaceString
 	ret
 

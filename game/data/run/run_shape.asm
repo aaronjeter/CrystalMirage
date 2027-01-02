@@ -26,8 +26,8 @@ RunShape::
 	run_stage 44, 2, 3,  15, 60, 15, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_RAID,    2 ; 5
 	run_stage 50, 2, 3,  15, 60, 15, 10,  0,  BAND_MID,   TIER_MID,   5,   1, 2,  RUN_BOSS_TRAINER, 0 ; 6
 	run_stage 56, 2, 3,  15, 60, 15, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 7
-	run_stage 62, 2, 3,  15, 60, 15, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 8 (ENDLESS_BASE_LEVEL)
-	run_stage 68, 0, 0,   0,  0,  0,  0,  0,  BAND_LATE,  TIER_CHAMP, 6,   0, 0,  RUN_BOSS_TRAINER, 0 ; the Champion
+	run_stage 62, 2, 3,  15, 60, 15, 10,  0,  BAND_LATE,  TIER_LATE,  6,   1, 2,  RUN_BOSS_RAID,    3 ; 8
+	run_stage 68, 0, 0,   0,  0,  0,  0,  0,  BAND_LATE,  TIER_CHAMP, 6,   0, 0,  RUN_BOSS_TRAINER, 0 ; the Champion (ENDLESS_BASE_LEVEL)
 	assert_table_length NUM_RUN_STAGES
 ; an endless run past stage NUM_BOSS_STAGES (Mirage_RowOfStage): the row of a stage whose
 ; number is a multiple of 3, of one more, of two more. Their levels aren't read: the

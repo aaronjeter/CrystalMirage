@@ -5,7 +5,7 @@ beaten; past stage 8 there is no Champion.
     as before;
   - stage 9 and later: "Stage N" (two digits from 10), a legal map, a boss that isn't
     the Champion (a trainer when the stage's number is a multiple of 3, else a boss
-    Pokemon), the party one level higher each stage (63 at stage 9), up to 100;
+    Pokemon), the party one level higher each stage (69 at stage 9), up to 100;
   - the boss types past stage 8: none of the seven stages before has the same, and no
     theme comes twice in a row; a stage built twice is the same;
   - the run's info says "Stage N" without "of 8"; trainer bosses have a third gimmick
@@ -130,8 +130,10 @@ def main():
     check('stages 9 to 30: "Stage N" with its theme, never the Champion',
           all(heads[s].startswith(f'Stage {s} ') and 'Champion' not in heads[s] for s in heads), heads)
     check('each has a legal map that ends in one boss node', not legal, legal)
-    check('the party is one level higher each stage: 63 at stage 9',
-          all(levels[s] == (54 + s, 54 + s) for s in levels), levels)
+    check('the party is one level higher each stage: 69 at stage 9',
+          all(levels[s] == (60 + s, 60 + s) for s in levels), levels)
+    last = stops.stage_row(g, 9)[0]  # (the Champion's row: the level the party has at stage 8's end)
+    check('the foes of stage 9 are above the level stage 8 ends at', levels[9][1] == last + 1, (levels[9], last))
     repeats = [s + 1 for s in range(8, len(types)) if types[s] in types[s - 7:s]]
     themes = [THEMES[t] for t in types]
     twice = [s + 1 for s in range(8, len(themes)) if themes[s] == themes[s - 1]]

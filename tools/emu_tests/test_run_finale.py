@@ -83,7 +83,7 @@ def after_champion(g, answer, fights=None, lose=False, stop=None):
                 for i in range(g.rd('wPartyCount')):
                     g.wr(f'wPartyMon1HP+{i * size}', [0, 0])
                 g.wr('wBattleMonHP', [0, 1])
-                g.wr('wBattleMonMaxHP', [0, 1])
+                g.wr('wBattleMonMaxHP', [0, 2])  # (not at full HP: Sturdy)
                 for _ in range(200):
                     if not g.in_battle():
                         break

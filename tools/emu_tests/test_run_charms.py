@@ -241,7 +241,7 @@ if want('menus'):
     g.wr('wRunExtras', [PICKS[0], 0, USED | A])
     mon_entry(15, 250)  # MONMENUITEM_STATS
     t = flat(g)
-    check('Float Charm' in t and 'Bug Pin' in t and 'Technician' in t and t.count('Ability') == 3 and t.count('Charm ') >= 2
+    check('Float Charm' in t and 'Bug Pin' in t and 'Technician' in t and 2 <= t.count('Ability') <= 3 and t.count(' Ability') == t.count('Ability') and t.count('Charm ') >= 2
           and ('At stage 3' in t or '---' in t) and 'nature' not in t,
           f"the stats screen opens on the build page: abilities, item, charms ({t[-150:]})")
     first = t
