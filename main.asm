@@ -997,3 +997,8 @@ INCLUDE "engine/events/mirage_hub.asm"
 SECTION "Mirage Endless", ROMX
 
 INCLUDE "engine/events/mirage_endless.asm"
+
+
+SECTION "Title Sky", ROMX
+
+INCLUDE "engine/movie/title_sky.asm"

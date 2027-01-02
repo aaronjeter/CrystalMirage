@@ -970,6 +970,7 @@ StartTitleScreen:
 	call RunTitleScreen
 	jr nc, .loop
 
+	farcall TitleSky_Off
 	call ClearSprites
 	call ClearBGPalettes
 
@@ -1023,7 +1024,7 @@ RunTitleScreen:
 	bit JUMPTABLE_EXIT_F, a
 	jr nz, .done_title
 	call TitleScreenScene
-	farcall SuicuneFrameIterator
+	farcall TitleSceneAnimate
 	call DelayFrame
 	and a
 	ret
@@ -1061,7 +1062,7 @@ TitleScreenEntrance:
 ; Lay out a base (all lines scrolling together).
 	ld e, a
 	ld hl, wLYOverrides
-	ld bc, 8 * 10 ; logo height
+	ld bc, 8 * 9 ; the lines above the scene
 	rst ByteFill
 
 ; Reversed signage for every other line's position.
@@ -1070,7 +1071,7 @@ TitleScreenEntrance:
 	cpl
 	inc a
 
-	ld b, 8 * 10 / 2 ; logo height / 2
+	ld b, 8 * 9 / 2
 	ld hl, wLYOverrides + 1
 .loop
 	ld [hli], a
@@ -1083,16 +1084,12 @@ TitleScreenEntrance:
 ; Next scene
 	ld hl, wJumptableIndex
 	inc [hl]
-	ld hl, rIE
-	res LCD_STAT, [hl]
-	xor a
-	ldh [hLCDCPointer], a
 
 ; Play the title screen music.
 	ld de, MUSIC_TITLE
 	call PlayMusic
-; Delibird calls out; Iron Bundle answers from TitleScreenMain.
-	ld de, DELIBIRD - 1
+; Celebi calls out; Mew answers from TitleScreenMain.
+	ld de, CELEBI - 1
 	call TitleScreenCry
 
 	ld a, $88
@@ -1135,14 +1132,14 @@ TitleScreenMain:
 	ld [hld], a
 	ld [hl], e
 
-; Iron Bundle answers Delibird's cry (TitleScreenEntrance) about a second later.
+; Mew answers Celebi's cry (TitleScreenEntrance) about a second later.
 	ld a, e
 	cp LOW(TITLE_SCREEN_TIMER - 70)
 	jr nz, .no_answer
 	ld a, d
 	cp HIGH(TITLE_SCREEN_TIMER - 70)
 	jr nz, .no_answer
-	ld de, IRONBUNDLE - 1
+	ld de, MEW - 1
 	call TitleScreenCry
 .no_answer
 

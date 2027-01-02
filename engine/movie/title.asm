@@ -1,4 +1,4 @@
-DEF TITLE_HORIZON_TILE EQU $20 ; the horizon's side columns: vTiles2, VRAM bank 0, 24 tiles
+DEF TITLE_SCENE_STATIC_TILE EQU $1c ; the scene's unchanging tiles: vTiles2, VRAM bank 0, after the logo
 
 _TitleScreen:
 	call ClearBGPalettes
@@ -23,8 +23,8 @@ _TitleScreen:
 	ld a, 1
 	ldh [rVBK], a
 
-; Decompress running Suicune gfx
-	ld hl, TitleSuicuneGFX
+; The tiles of the scene's cells that change as the Pokemon float
+	ld hl, TitleSceneAnimGFX
 	ld de, vTiles1
 	call Decompress
 
@@ -46,80 +46,39 @@ _TitleScreen:
 
 ; BG Map 0:
 
-; Apply logo gradient (an evening sky: the stripes are each palette's color 0):
-
-; lines 0-2: the darkest stripe up to the top of the screen
+; The sky and the logo (rows 0-9): one palette, whose colors TitleSkyLCD
+; (engine/movie/title_sky.asm) rewrites line by line
 	hlbgcoord 0, 0
-	ld bc, 3 * BG_MAP_WIDTH
+	ld bc, 10 * BG_MAP_WIDTH
 	ld a, 2
 	rst ByteFill
 
-; lines 3-4
-	hlbgcoord 0, 3
-	ld bc, 2 * BG_MAP_WIDTH
-	ld a, 2
-	rst ByteFill
-; line 5
-	hlbgcoord 0, 5
-	ld bc, BG_MAP_WIDTH
-	ld a, 3
-	rst ByteFill
-; line 6
-	hlbgcoord 0, 6
-	ld bc, BG_MAP_WIDTH
-	ld a, 4
-	rst ByteFill
-; line 7
-	hlbgcoord 0, 7
-	ld bc, BG_MAP_WIDTH
-	ld a, 5
-	rst ByteFill
-; lines 8-9
-	hlbgcoord 0, 8
-	ld bc, 2 * BG_MAP_WIDTH
-	ld a, 6
-	rst ByteFill
-
-; 'CRYSTAL VERSION'
+; 'CRYSTAL MIRAGE'
 	hlbgcoord 5, 9
-	ld bc, 11 ; length of version text
+	ld bc, 11 ; length of the subtitle
 	ld a, 1
 	rst ByteFill
 
-; Delibird (left, mirrored to face right) and Iron Bundle (right, palette 7) gfx
-	hlbgcoord 0, 12
-	ld bc, 6 * BG_MAP_WIDTH ; the rest of the screen
-	ld a, 0 | VRAM_BANK_1 | X_FLIP
-	rst ByteFill
-	hlbgcoord 10, 12
-	ld b, 6
-.iron_bundle_attrs
-	push bc
-	push hl
-	ld bc, SCREEN_WIDTH - 10
-	ld a, 7 | VRAM_BANK_1
-	rst ByteFill
-	pop hl
-	ld bc, BG_MAP_WIDTH
-	add hl, bc
-	pop bc
+; The scene (rows 10-17)
+	ld de, TitleSceneAttrs
+	hlbgcoord 0, 10
+	ld b, 8
+.scene_attr_row
+	ld c, SCREEN_WIDTH
+.scene_attr_col
+	ld a, [de]
+	inc de
+	ld [hli], a
+	dec c
+	jr nz, .scene_attr_col
+	ld a, BG_MAP_WIDTH - SCREEN_WIDTH
+	add l
+	ld l, a
+	adc h
+	sub l
+	ld h, a
 	dec b
-	jr nz, .iron_bundle_attrs
-; the horizon's side columns (0-1 and 18-19): palette 7 (color 1 is black), VRAM bank 0
-	hlbgcoord 0, 12
-	ld b, 6
-.horizon_attrs
-	ld a, 7
-	ld [hli], a
-	ld [hli], a
-	ld de, SCREEN_WIDTH - 4
-	add hl, de
-	ld [hli], a
-	ld [hli], a
-	ld de, BG_MAP_WIDTH - SCREEN_WIDTH
-	add hl, de
-	dec b
-	jr nz, .horizon_attrs
+	jr nz, .scene_attr_row
 
 ; Back to VRAM bank 0
 	xor a
@@ -130,9 +89,9 @@ _TitleScreen:
 	ld de, vTiles1
 	call Decompress
 
-; The horizon's side columns
-	ld hl, TitleHorizonGFX
-	ld de, vTiles2 tile TITLE_HORIZON_TILE
+; The scene's unchanging tiles
+	ld hl, TitleSceneStaticGFX
+	ld de, vTiles2 tile TITLE_SCENE_STATIC_TILE
 	call Decompress
 
 ; Clear screen tiles
@@ -147,7 +106,7 @@ _TitleScreen:
 	lb de, $80, 20
 	call DrawTitleGraphic
 
-; The ground (the window's line): solid tile $19 from the logo gfx, then the date and name
+; The shore (the window's line): solid tile $19 from the logo gfx, then the date and name
 	hlbgcoord 0, 0, vBGMap1
 	ld bc, SCREEN_WIDTH
 	ld a, $19
@@ -159,27 +118,9 @@ _TitleScreen:
 	lb de, $c, 16
 	call DrawTitleGraphic
 
-; Draw Delibird and Iron Bundle
+; Draw the scene
 	ld e, 0
-	call LoadSuicuneFrame
-
-; Draw the horizon's side columns
-	hlcoord 0, 12
-	ld a, TITLE_HORIZON_TILE
-	ld b, 6
-.horizon_tiles
-	ld [hli], a
-	inc a
-	ld [hli], a
-	inc a
-	ld de, SCREEN_WIDTH - 4
-	add hl, de
-	ld [hli], a
-	inc a
-	ld [hli], a
-	inc a
-	dec b
-	jr nz, .horizon_tiles
+	call LoadTitleSceneFrame
 
 ; Update palette colors
 	ldh a, [rSVBK]
@@ -213,14 +154,13 @@ _TitleScreen:
 	ld bc, wLYOverridesEnd - wLYOverrides
 	rst ByteFill
 
-; Let LCD Stat know we're messing around with SCX
-	ld hl, rIE
-	set LCD_STAT, [hl]
-	ld a, LOW(rSCX)
-	ldh [hLCDCPointer], a
-
 	pop af
 	ldh [rSVBK], a
+
+; The sky's gradient: its handler also scrolls the lines by wLYOverrides
+	farcall TitleSky_On
+	ld hl, rIE
+	set LCD_STAT, [hl]
 
 ; Reset audio
 	call ChannelsOff
@@ -254,99 +194,50 @@ _TitleScreen:
 	ld de, SFX_TITLE_SCREEN_ENTRANCE
 	jmp PlaySFX
 
-SuicuneFrameIterator:
+TitleSceneAnimate:
 	ld hl, wSuicuneFrame
 	ld a, [hl]
 	ld c, a
 	inc [hl]
 
-; Only do this once every sixteen frames
-	and %1111
+; Only do this once every 32 frames
+	and %11111
 	ret nz
 
 	ld a, c
-	swap a
+	rlca
+	rlca
+	rlca
 	and %11
 	ld e, a ; animation step 0-3
+	ld d, 0
+	ld hl, TitleSceneFrameOrder
+	add hl, de
+	ld e, [hl]
 	xor a
 	ldh [hBGMapMode], a
-	call LoadSuicuneFrame
+	call LoadTitleSceneFrame
+; Copy the middle third of the screen on this frame and the bottom third on the next
 	ld a, $1
 	ldh [hBGMapMode], a
-	ld a, $3
 	ldh [hBGMapThird], a
 	ret
 
-LoadSuicuneFrame:
-; Delibird on the left, mirrored to face right (drawn right to left; its cells have
-; X_FLIP), and Iron Bundle on the right, facing left. e = animation step (0-3).
-	ld d, 0
-	ld hl, .DelibirdFrames
-	add hl, de
-	ld a, [hl]
-	push de
-	ld d, a
-	hlcoord 9, 12
-	call .DrawMirrored
-	pop de
-	ld d, 0
-	ld hl, .IronBundleFrames
-	add hl, de
-	ld d, [hl]
-	hlcoord 10, 12
-; fallthrough
-.Draw:
-	ld b, 6
-.bgrows
-	ld c, 8
-.col
-	ld a, d
-	ld [hli], a
-	inc d
-	dec c
-	jr nz, .col
-	ld a, SCREEN_WIDTH - 8
-	add l
-	ld l, a
-	adc h
-	sub l
-	ld h, a
-	ld a, 8
-	add d
-	ld d, a
-	dec b
-	jr nz, .bgrows
+LoadTitleSceneFrame:
+; Draw frame e of the scene (rows 10-17): Celebi and Mew float up and down.
+	ld hl, TitleSceneFrames
+	ld bc, 8 * SCREEN_WIDTH
+	ld a, e
+	and a
+	jr z, .got_frame
+.next_frame
+	add hl, bc
+	dec a
+	jr nz, .next_frame
+.got_frame
+	decoord 0, 10
+	rst CopyBytes
 	ret
-
-.DrawMirrored:
-	ld b, 6
-.mirrored_rows
-	ld c, 8
-.mirrored_col
-	ld a, d
-	ld [hld], a
-	inc d
-	dec c
-	jr nz, .mirrored_col
-	ld a, SCREEN_WIDTH + 8
-	add l
-	ld l, a
-	adc h
-	sub l
-	ld h, a
-	ld a, 8
-	add d
-	ld d, a
-	dec b
-	jr nz, .mirrored_rows
-	ret
-
-; first tile of each frame (gfx/title/suicune.png): the top half is Delibird ($80, $88),
-; the bottom half Iron Bundle ($00, $08)
-.DelibirdFrames:
-	db $80, $88, $80, $80
-.IronBundleFrames:
-	db $00, $00, $00, $08
 
 DrawTitleGraphic:
 ; input:
@@ -377,14 +268,16 @@ DrawTitleGraphic:
 	jr nz, .bgrows
 	ret
 
-TitleSuicuneGFX:
-INCBIN "gfx/title/suicune.2bpp.lz"
+TitleSceneAnimGFX:
+INCBIN "gfx/title/scene_anim.2bpp.lz"
 
 TitleLogoGFX:
 INCBIN "gfx/title/logo.2bpp.lz"
 
-TitleHorizonGFX:
-INCBIN "gfx/title/horizon.2bpp.lz"
+TitleSceneStaticGFX:
+INCBIN "gfx/title/scene_static.2bpp.lz"
+
+INCLUDE "gfx/title/scene_map.asm"
 
 TitleScreenPalettes:
 INCLUDE "gfx/title/title.pal"
