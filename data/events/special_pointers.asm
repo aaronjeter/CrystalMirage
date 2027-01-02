@@ -248,6 +248,13 @@ SpecialsPointers::
 	add_special MirageRunPointsText
 	add_special MirageNextRank
 	add_special MirageRankText
+	add_special MirageHubOpen
+	add_special MirageHubBlocks
+	add_special MirageHubResidents
+	add_special MirageResidentText
+	add_special MirageStatueText
+	add_special MirageHubStuck
+	add_special MirageTent
 	add_special MirageStartBoonPick
 	add_special MirageHasBoon
 	add_special MirageStartPerk

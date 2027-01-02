@@ -36,7 +36,7 @@ BAND_UP = 'wStringBuffer1+15'  # wMiragePickBandUp
 def board(g, keys=''):
     """Reads the board's sign up to its list, presses `keys` there (U, D, A), then B. Returns
     the list's screen as it was before the keys and after them."""
-    g.run_script('TestScript:\n\twarp HUB_SHORE, 5, 12\n\tend\n')
+    g.run_script('TestScript:\n\twarp HUB_SHORE, 24, 17\n\tend\n')
     g.frames(200)
     g.press('U', hold=3, after=30)
     g.press('A', after=60)

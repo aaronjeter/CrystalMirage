@@ -245,6 +245,7 @@ DEF TRIAL_POINTS_PAST_WIN EQU 12 ; a Champion win from before points were counte
 DEF FIRST_START_LOCK EQU const_value ; from here on by the rank now, not the one the run started at
 	const LOCK_START      ; START_PERK_*
 	const LOCK_START_BOON ; RUNBOON_*: a starting boon
+	const LOCK_HUB        ; HUB_*: a change of the hub shore
 ; what a run starts with
 	const_def
 	const START_PERK_BOON   ; a starting boon, one of START_BOON_OFFERS
@@ -255,6 +256,20 @@ DEF FIRST_START_LOCK EQU const_value ; from here on by the rank now, not the one
 DEF START_CHARM_OFFERS EQU 5
 DEF MORE_START_BOON_OFFERS EQU 3
 DEF START_CHARM_PICK EQU 5 ; MirageItemPick's wScriptVar for the starting charm
+; what the hub shore gains (game/data/run/hub_changes.asm has the blocks)
+	const_def
+	const HUB_MEW       ; Mew stands by Celebi
+	const HUB_TIDE_POOL
+	const HUB_SHRINE
+	const HUB_GROVE
+	const HUB_TENT      ; the player's look and outfit color
+	const HUB_INLAND    ; the stairs to the clearing
+	const HUB_PLAZA     ; the statues in it
+	const HUB_BLOOM
+DEF HUB_ARRIVAL_X EQU 19 ; where the player comes back to, before Celebi
+DEF HUB_ARRIVAL_Y EQU 19
+DEF NUM_HUB_STATUE_BLOCKS EQU 4
+DEF NUM_HUB_RESIDENTS EQU 4 ; Pokémon of the last winning team on the shore
 ; the rank's meter on the shrine's page
 DEF RANK_METER_TILE EQU $30
 DEF NUM_RANK_METER_TILES EQU 11

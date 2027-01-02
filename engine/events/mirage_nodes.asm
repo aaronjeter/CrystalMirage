@@ -427,6 +427,7 @@ MirageRunInfo::
 MirageStageCleared::
 ; special: the stage's boss is beaten: on to the next stage, at its start. wScriptVar =
 ; TRUE if that was the Champion (the run is won).
+	farcall MirageNoteBossTheme
 	ld hl, wRunStage
 	call Mirage_ReadRun
 	inc a

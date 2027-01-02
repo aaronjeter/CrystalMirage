@@ -77,6 +77,16 @@ NewGameSetup_Apply:
 	res NUZLOCKE_ON, [hl]
 	ret
 
+TentPage::
+; The hub's tent: page 1 without the name, for the player as they are. B leaves too.
+	ld a, SETUP1_STYLE
+	ld [wSetupRow], a
+	ld a, TRUE
+	ld [wSetupNameTyped], a ; the name stays
+	ld [wSetupTent], a
+	call TrainerPage
+	jmp NewGameSetup_Close
+
 TrainerPage:
 .redraw
 	call NewGameSetup_InitScreen
@@ -94,9 +104,17 @@ TrainerPage:
 	bit D_RIGHT_F, a
 	jr nz, .right
 	bit START_F, a
-	jr nz, .done
+	jmp nz, .done
 	bit A_BUTTON_F, a
+	jr nz, .a_button
+	bit B_BUTTON_F, a
 	jr z, .loop
+	ld a, [wSetupTent]
+	and a
+	jr z, .loop
+	jr .done
+
+.a_button
 	ld a, [wSetupRow]
 	cp SETUP1_NEXT
 	jr z, .done
@@ -105,8 +123,9 @@ TrainerPage:
 	jr .right ; A changes the other rows as Right does
 
 .up
+	call TrainerPage_FirstRow
 	ld a, [wSetupRow]
-	and a
+	cp b
 	jr nz, .row_up
 	ld a, NUM_SETUP1_ROWS
 .row_up
@@ -118,7 +137,8 @@ TrainerPage:
 	inc a
 	cp NUM_SETUP1_ROWS
 	jr c, .new_row
-	xor a
+	call TrainerPage_FirstRow
+	ld a, b
 .new_row
 	ld [wSetupRow], a
 	call TrainerPage_Draw
@@ -170,6 +190,15 @@ TrainerPage:
 .done
 	ld de, SFX_READ_TEXT_2
 	jmp PlaySFX
+
+TrainerPage_FirstRow:
+; b = the page's first row: the tent has no name
+	ld b, SETUP1_NAME
+	ld a, [wSetupTent]
+	and a
+	ret z
+	ld b, SETUP1_STYLE
+	ret
 
 NewGameSetup_SetDefaultName:
 ; wPlayerName = the character's name (until the player types one)
@@ -467,13 +496,21 @@ TrainerPage_Draw:
 	lb bc, 7, 7
 	predef PlaceGraphic
 
+	ld a, [wSetupTent]
+	and a
 	ld de, .Title
+	jr z, .got_title
+	ld de, .TentTitle
+.got_title
 	call NewGameSetup_DrawTitle
 
 	ld a, [wSetupRow]
 	add SETUP1_FIRST_ROW
 	call NewGameSetup_HighlightRow
 
+	ld a, [wSetupTent]
+	and a
+	jr nz, .tent_labels
 	ld hl, .Labels
 	lb bc, SETUP1_NEXT, SETUP1_FIRST_ROW
 	call NewGameSetup_PlaceLabels
@@ -482,7 +519,14 @@ TrainerPage_Draw:
 	ld de, wPlayerName
 	hlcoord SETUP_VALUE_X, SETUP1_FIRST_ROW + SETUP1_NAME
 	rst PlaceString
+	jr .style
 
+.tent_labels
+	ld hl, .TentLabels
+	lb bc, SETUP1_NEXT - SETUP1_STYLE, SETUP1_FIRST_ROW + SETUP1_STYLE
+	call NewGameSetup_PlaceLabels
+
+.style
 	call GetPlayerCharacter
 	ld hl, PlayerCharacterNames
 	call GetNthString
@@ -499,25 +543,38 @@ TrainerPage_Draw:
 	decoord SETUP_VALUE_X, SETUP1_FIRST_ROW + SETUP1_COLOR
 	farcall ColorMenu_PlaceName
 
+	ld a, [wSetupTent]
+	and a
 	ld de, .Next
+	ld hl, .Help
+	jr z, .got_next
+	ld de, .Done
+	ld hl, .TentHelp
+.got_next
+	push hl
 	hlcoord 14, SETUP1_FIRST_ROW + SETUP1_NEXT
 	rst PlaceString
+	pop hl
 
 	; the highlighted row's help
 	ld a, [wSetupRow]
-	ld hl, .Help
 	jmp NewGameSetup_DrawHelp
 
 .Title:
 	db "Your Trainer@"
+.TentTitle:
+	db "The Tent@"
 
 .Labels:
 	db "Name@"
+.TentLabels:
 	db "Style@"
 	db "Color@"
 
 .Next:
 	db "Next ▶@"
+.Done:
+	db "Done ▶@"
 .Blank:
 	db "@"
 
@@ -526,6 +583,12 @@ TrainerPage_Draw:
 	db "Your look. Left@", "or Right changes.@"
 	db "Your outfit's@", "color.@"
 	db "Go on to your@", "adventure!@"
+
+.TentHelp:
+	db "@", "@" ; (no name row)
+	db "Your look. Left@", "or Right changes.@"
+	db "Your outfit's@", "color.@"
+	db "Back to the@", "shore.@"
 
 NewGameSetup_PlaceChoice:
 ; Place the string at de at hl (column SETUP_VALUE_X), between "◀" (a mirrored "▶")

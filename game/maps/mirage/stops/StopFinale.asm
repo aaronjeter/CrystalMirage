@@ -37,7 +37,7 @@ StopFinaleScript:
 	special MirageFinaleWon
 	special MirageEndRun
 	setevent EVENT_RUN_CHECKPOINT_PENDING
-	warp HUB_SHORE, 10, 9
+	warp HUB_SHORE, HUB_ARRIVAL_X, HUB_ARRIVAL_Y
 	end
 
 .NotYet:

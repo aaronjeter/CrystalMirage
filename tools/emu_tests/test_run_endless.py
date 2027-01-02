@@ -43,7 +43,7 @@ def flat(g):
 def start(g, endless, classic=False):
     """Starts a run from Celebi; at "the trial or endless" (if asked) takes `endless`.
     Returns whether it was asked."""
-    g.run_script('TestScript:\n\twarp HUB_SHORE, 10, 7\n\tend\n')
+    g.run_script('TestScript:\n\twarp HUB_SHORE, 19, 18\n\tend\n')
     g.frames(200)
     g.press('U', hold=3, after=30)
     g.press('A', after=120)

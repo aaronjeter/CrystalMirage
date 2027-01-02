@@ -38,6 +38,16 @@ RankLocks:
 	rank_opens CACHE,   LOCK_THEME, ITEM_THEME_TRICKSTER
 	rank_opens LEGENDS, LOCK_LEGENDS, 0
 
+; the hub shore
+	rank_opens MEW,       LOCK_HUB, HUB_MEW
+	rank_opens TIDE_POOL, LOCK_HUB, HUB_TIDE_POOL
+	rank_opens SHRINE,    LOCK_HUB, HUB_SHRINE
+	rank_opens GROVE,     LOCK_HUB, HUB_GROVE
+	rank_opens TENT,      LOCK_HUB, HUB_TENT
+	rank_opens INLAND,    LOCK_HUB, HUB_INLAND
+	rank_opens PLAZA,     LOCK_HUB, HUB_PLAZA
+	rank_opens BLOOM,     LOCK_HUB, HUB_BLOOM
+
 ; what a run starts with, off with the boosts
 	rank_opens START_BOON,   LOCK_START, START_PERK_BOON
 	rank_opens START_ITEM,   LOCK_START, START_PERK_ITEM

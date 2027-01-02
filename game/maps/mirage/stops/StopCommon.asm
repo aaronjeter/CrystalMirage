@@ -414,7 +414,7 @@ MirageStopExitScript:
 
 MirageRunLostScript::
 ; the whiteout script in a run (MirageWhiteout): the run is lost, back to the hub
-	warp HUB_SHORE, 10, 9
+	warp HUB_SHORE, HUB_ARRIVAL_X, HUB_ARRIVAL_Y
 	end
 
 MirageStopTrainerSeenText:

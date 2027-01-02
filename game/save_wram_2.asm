@@ -57,6 +57,7 @@ wTrialPoints:: db ; the trial points of every run (MAX_TRIAL_POINTS at most)
 wTrialRankTold:: db ; the last trial rank Celebi has told the player about
 wRunTrialPoints:: db ; the points the run has earned (told on the hub after it)
 wRunTrialRank:: db ; 1 + the trial rank the run started at: what its pools have (MirageIsLocked); 0: everything
+wBossThemesBeaten:: db ; a bit per STAGE_THEME_* whose boss was ever beaten (the hub's statues)
 ; new saved data goes here, before the reserved bytes
 wSaveExtensionUsed::
 	ds SAVE_EXTENSION_LENGTH - (wSaveExtensionUsed - wSaveExtension)

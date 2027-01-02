@@ -148,7 +148,7 @@ def node_level(g):
 def start_run(g, classic, alone=True):
     """Starts a run from Celebi, taking the first starter offered. alone=False: a party of four
     (three copies of the starter are added)."""
-    g.run_script('TestScript:\n\twarp HUB_SHORE, 10, 7\n\tend\n')
+    g.run_script('TestScript:\n\twarp HUB_SHORE, 19, 18\n\tend\n')
     g.frames(200)
     g.press('U', hold=3, after=30)
     g.press('A', after=120)

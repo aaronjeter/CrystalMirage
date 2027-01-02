@@ -989,6 +989,11 @@ INCLUDE "engine/events/mirage_meta.asm"
 INCLUDE "engine/events/mirage_rank.asm"
 
 
+SECTION "Mirage Hub", ROMX
+
+INCLUDE "engine/events/mirage_hub.asm"
+
+
 SECTION "Mirage Endless", ROMX
 
 INCLUDE "engine/events/mirage_endless.asm"

@@ -1026,7 +1026,7 @@ wPickBalance:: ds 3 ; the player's money, coins or BP (big-endian)
 NEXTU
 ; new game setup pages
 wSetupRow:: db ; the highlighted row
-wSetupStarters:: db ; SETUP_STARTERS_* (the EVENT_ORIGIN_* to set)
+wSetupTent:: db ; TRUE: page 1 as the hub's tent (TentPage)
 wSetupNameTyped:: db ; TRUE once the player typed a name
 wSetupStart:: db ; SETUP_START_*
 wSetupHardMode:: db ; TRUE: Hard

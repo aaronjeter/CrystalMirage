@@ -85,7 +85,7 @@ def main():
     sb.milestones(g, FIRST_RUN, STAGE_5)
     g.wr('wMetaCounters', [3, 2, 0, 12, 0, 11, 7, 0, 4, 0, 0, 0])
 
-    stand(g, 15, 12)
+    stand(g, 24, 22)
     until(g, 'Trial rank')
     g.press('R', after=90)
     t = text(g)
@@ -101,7 +101,7 @@ def main():
           'Not reached yet.' in t and 'More wild bosses' in t and t.endswith('on the map.'), t)
     check('B leaves the shrine', leave(g) and loop.where(g) == loop.HUB)
 
-    stand(g, 10, 7)
+    stand(g, 19, 18)
     until(g, 'Run record', tries=4)
     g.press('D', after=20)
     g.press('A', after=200)
@@ -112,7 +112,7 @@ def main():
     check('Run record: the Passport opens on the run record page with the counters', all(w in t for w in want), t)
     check('B leaves it', leave(g) and loop.where(g) == loop.HUB)
 
-    stand(g, 5, 6)
+    stand(g, 15, 17)
     t = text(g)
     check('the Hall of Fame stone before any win: its text', 'smooth stone' in t, t)
     leave(g)
@@ -138,7 +138,7 @@ def main():
     lead = g.rd('wPartySpecies')
     check('the Champion beaten: one team in the Hall of Fame', loop.where(g) == loop.HUB and g.rd('wHallOfFameCount') == 1,
           (loop.where(g), g.rd('wHallOfFameCount')))
-    stand(g, 5, 6)
+    stand(g, 15, 17)
     g.frames(240)
     t = text(g)
     shot(g, 'hof')
@@ -148,7 +148,7 @@ def main():
     g.wr('wPickFlags', 0)
     sb.milestones(g)  # (no starting boon: Twin Start would add a partner)
     favs = sorted(bits(g, 'wFavourites'))
-    stand(g, 10, 7)
+    stand(g, 19, 18)
     until(g, 'Run record', tries=4)
     g.press('A', after=150)  # Start a run
     g.press('A', after=150)  # casual

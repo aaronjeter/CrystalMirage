@@ -29,9 +29,9 @@ ROM, SYM, STATE = sys.argv[1:4]
 COUNTED = 1 << 3  # BOARD_PAST_RUNS_F
 COSTS = [int(row[1]) for row in sb.LADDER]
 TOTAL = sum(COSTS)
-NAMES = [None] + [row[2] for row in sb.LADDER]  # by rank
+NAMES = [None] + [row[2].replace("'s", '') for row in sb.LADDER]  # by rank
 LATER = [None] + [bool(row[5]) for row in sb.LADDER]
-SHOWN = next(r for r in range(7, len(COSTS)) if LATER[r] and not LATER[r + 1] and COSTS[r] % 2 == 0)  # the rank looked at
+SHOWN = next(r for r in range(7, len(COSTS)) if LATER[r] and not LATER[r + 1])  # the rank looked at
 
 
 def points(g, n, run=0, told=0, board=COUNTED):
@@ -51,7 +51,7 @@ def call(g, routine):
 
 def back_on_hub(g):
     """The hub after a run: the texts seen until the game is saved."""
-    g.run_script('TestScript:\n\tsetevent EVENT_RUN_CHECKPOINT_PENDING\n\twarp HUB_SHORE, 10, 9\n\tend\n')
+    g.run_script('TestScript:\n\tsetevent EVENT_RUN_CHECKPOINT_PENDING\n\twarp HUB_SHORE, 19, 19\n\tend\n')
     said, last = [], ''
     for i in range(200):
         g.frames(40)
@@ -240,14 +240,15 @@ def main():
     sb.milestones(g, 0, 1, 2, 3, 4, 5, 6, 7)
     half = COSTS[SHOWN] // 2
     points(g, sb.points_of(SHOWN) + half, 0, SHOWN)
-    hub.stand(g, 15, 12)
+    hub.stand(g, 24, 22)
     hub.until(g, 'Trial rank')
     t = hub.text(g)
     check('the shrine: the rank, half of the next one to go, its name and gift, not the one after',
-          f'Trial rank {SHOWN} ' in t and f'{half} more to rank {SHOWN + 1}' in t and f'{SHOWN + 1} {NAMES[SHOWN + 1]}' in t
+          f'Trial rank {SHOWN} ' in t and f'{COSTS[SHOWN] - half} more to rank {SHOWN + 1}' in t and f'{SHOWN + 1} {NAMES[SHOWN + 1]}' in t
           and f'{SHOWN + 2} ?????' in t and sb.LADDER[SHOWN][4].split('#')[0] in t, t)
     cells = [x - 0x30 for x in g.rd('wTilemap+42', 16)]
-    check('the meter is half full', cells == [8] * 8 + [0] * 8, cells)
+    px = 128 * half // COSTS[SHOWN]
+    check('the meter is about half full', cells == [max(0, min(8, px - 8 * i)) for i in range(16)], cells)
     g.press('D', after=60)
     check('the one after: still to come', 'Still to come.' in hub.text(g), hub.text(g))
     g.press('R', after=90)
@@ -258,7 +259,7 @@ def main():
     check('a rank whose gift isn\'t built yet says so', 'Coming later.' in hub.text(g) and NAMES[SHOWN] in hub.text(g), hub.text(g))
     check('B leaves', hub.leave(g) and loop.where(g) == loop.HUB)
     points(g, TOTAL, 0, len(COSTS))
-    hub.stand(g, 15, 12)
+    hub.stand(g, 24, 22)
     hub.until(g, 'Trial rank')
     t = hub.text(g)
     check('every rank reached', 'Every rank reached' in t and f'Trial rank {len(COSTS)}' in t

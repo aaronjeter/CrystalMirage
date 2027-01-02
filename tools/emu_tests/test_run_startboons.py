@@ -70,7 +70,7 @@ def start(g, classic, want=None):
     (else the first). Returns the boons offered ([] if there was no pick) and the texts seen."""
     mixed = PICK_MIXED
     g.wr('wPickFlags', 0)
-    g.run_script('TestScript:\n\twarp HUB_SHORE, 10, 7\n\tend\n')
+    g.run_script('TestScript:\n\twarp HUB_SHORE, 19, 18\n\tend\n')
     g.frames(200)
     g.press('U', hold=3, after=30)
     g.press('A', after=120)

@@ -65,6 +65,7 @@
 	engine_ram wBoardFlags
 	engine_ram wBoonSlots
 	engine_ram wBoonsOwned
+	engine_ram wBossThemesBeaten
 	engine_ram wBreedMon1
 	engine_ram wBreedMon1Nickname
 	engine_ram wBreedMon2

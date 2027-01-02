@@ -1,13 +1,13 @@
 	tilecoll 01, 01, 01, 01 ; 00
-	tilecoll 01, 01, 01, 01 ; 01
+	tilecoll FLOOR, WALL, FLOOR, FLOOR ; 01 the Hall of Fame stone
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 02
 	tilecoll TALL_GRASS, TALL_GRASS, TALL_GRASS, TALL_GRASS ; 03
-	tilecoll 01, 01, 01, 01 ; 04
+	tilecoll WALL, FLOOR, FLOOR, FLOOR ; 04 Mew's board
 	tilecoll WALL, WALL, WALL, WALL ; 05
-	tilecoll 01, 01, 01, 01 ; 06
+	tilecoll FLOOR, FLOOR, WALL, FLOOR ; 06 where the shrine will be
 	tilecoll TALL_GRASS, TALL_GRASS, TALL_GRASS, TALL_GRASS ; 07
-	tilecoll 01, 01, 01, 01 ; 08
-	tilecoll 01, 01, 01, 01 ; 09
+	tilecoll WALL, WALL, WALL, WALL ; 08 the shrine
+	tilecoll WALL, WALL, WALL, WALL ; 09 the tent
 	tilecoll WALL, WALL, WALL, WALL ; 0a
 	tilecoll WALL, WALL, WALL, WALL ; 0b
 	tilecoll 01, 01, 01, 01 ; 0c
@@ -24,16 +24,16 @@
 	tilecoll WALL, WALL, WALL, WALL ; 17
 	tilecoll WALL, WALL, WALL, DOOR ; 18
 	tilecoll WALL, WALL, WALL, WALL ; 19
-	tilecoll 01, 01, 01, 01 ; 1a
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 1a the statues of Forest and Meadow: none
 	tilecoll WALL, WALL, WALL, WALL ; 1b
 	tilecoll WALL, WALL, WALL, WALL ; 1c
 	tilecoll WALL, WALL, DOOR, WALL ; 1d
 	tilecoll WALL, WALL, WALL, WALL ; 1e
-	tilecoll 01, 01, 01, 01 ; 1f
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 1f the statues of Forest and Meadow: the first
 	tilecoll WALL, WALL, WALL, WALL ; 20
 	tilecoll WALL, WALL, WALL, WALL ; 21
 	tilecoll WALL, WALL, WALL, WALL ; 22
-	tilecoll 01, 01, 01, 01 ; 23
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 23 the statues of Forest and Meadow: the second
 	tilecoll WALL, WALL, WALL, WALL ; 24
 	tilecoll WALL, WALL, WALL, WALL ; 25
 	tilecoll WALL, WALL, WALL, WALL ; 26
@@ -57,7 +57,7 @@
 	tilecoll BUOY, WATER, BUOY, BUOY ; 38
 	tilecoll WATER, WATER, BUOY, BUOY ; 39
 	tilecoll WATER, BUOY, BUOY, BUOY ; 3a
-	tilecoll 01, 01, 01, 01 ; 3b
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 3b the statues of Forest and Meadow: both
 	tilecoll WALL, FLOOR, FLOOR, FLOOR ; 3c
 	tilecoll WALL, WALL, WALL, WALL ; 3d
 	tilecoll WALL, FLOOR, WALL, FLOOR ; 3e
@@ -67,29 +67,29 @@
 	tilecoll WALL, WALL, FLOOR, WALL ; 42
 	tilecoll WATER, WATER, WATER, WATER ; 43
 	tilecoll WALL, FLOOR, WALL, FLOOR ; 44
-	tilecoll 01, 01, 01, 01 ; 45
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 45 the statues of Coast and Cave: none
 	tilecoll FLOOR, WALL, FLOOR, WALL ; 46
 	tilecoll FLOOR, FLOOR, FLOOR, WALL ; 47
 	tilecoll WALL, FLOOR, WALL, WALL ; 48
 	tilecoll FLOOR, FLOOR, WALL, WALL ; 49
 	tilecoll FLOOR, WALL, WALL, WALL ; 4a
-	tilecoll 01, 01, 01, 01 ; 4b
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 4b the statues of Coast and Cave: the first
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 4c
 	tilecoll WARP_CARPET_UP, WARP_CARPET_UP, FLOOR, FLOOR ; 4d
 	tilecoll WALL, HOP_LEFT, WALL, HOP_LEFT ; 4e
 	tilecoll HOP_RIGHT, WALL, HOP_RIGHT, WALL ; 4f
-	tilecoll 01, 01, 01, 01 ; 50
-	tilecoll 01, 01, 01, 01 ; 51
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 50 the statues of Coast and Cave: the second
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 51 the statues of Coast and Cave: both
 	tilecoll WALL, HOP_DOWN_LEFT, WALL, WALL ; 52
 	tilecoll HOP_DOWN_RIGHT, WALL, WALL, WALL ; 53
 	tilecoll WATER, WATER, WATER, WATER ; 54
 	tilecoll WATER, WATER, WATER, WATER ; 55
-	tilecoll 01, 01, 01, 01 ; 56
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 56 the statues of Volcano and Snowfield: none
 	tilecoll HOP_DOWN, HOP_DOWN, WALL, WALL ; 57
 	tilecoll WATER, WATER, WATER, WATER ; 58
 	tilecoll WATER, WATER, WATER, WATER ; 59
-	tilecoll 01, 01, 01, 01 ; 5a
-	tilecoll 01, 01, 01, 01 ; 5b
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 5a the statues of Volcano and Snowfield: the first
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 5b the statues of Volcano and Snowfield: the second
 	tilecoll WALL, WALL, WALL, WALL ; 5c
 	tilecoll WALL, WALL, WALL, WALL ; 5d
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 5e
@@ -108,17 +108,17 @@
 	tilecoll UP_WALL, WALL, FLOOR, WALL ; 6b
 	tilecoll WALL, FLOOR, WALL, WALL ; 6c
 	tilecoll FLOOR, WALL, WALL, WALL ; 6d
-	tilecoll 01, 01, 01, 01 ; 6e
-	tilecoll 01, 01, 01, 01 ; 6f
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 6e the statues of Volcano and Snowfield: both
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 6f the statues of Ruins and Peak: none
 	tilecoll UP_WALL, UP_WALL, FLOOR, FLOOR ; 70
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 71
 	tilecoll FLOOR, FLOOR, WALL, WALL ; 72
 	tilecoll WALL, WALL, WALL, CAVE ; 73
-	tilecoll 01, 01, 01, 01 ; 74
-	tilecoll 01, 01, 01, 01 ; 75
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 74 the statues of Ruins and Peak: the first
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 75 the statues of Ruins and Peak: the second
 	tilecoll WATER, WATER, WATER, WATER ; 76
 	tilecoll WALL, WALL, DOOR, WALL ; 77
-	tilecoll 01, 01, 01, 01 ; 78
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 78 the statues of Ruins and Peak: both
 	tilecoll WATER, WATER, WATER, WATER ; 79
 	tilecoll WATER, WATER, WATER, WATER ; 7a
 	tilecoll 01, 01, 01, 01 ; 7b

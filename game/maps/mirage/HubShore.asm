@@ -1,16 +1,28 @@
 	object_const_def
 	const HUBSHORE_CELEBI
+	const HUBSHORE_MEW
+	const HUBSHORE_RESIDENT_1
+	const HUBSHORE_RESIDENT_2
+	const HUBSHORE_RESIDENT_3
+	const HUBSHORE_RESIDENT_4
 
 HubShore_MapScripts:
 	def_scene_scripts
 	scene_script HubShoreScene, SCENE_HUBSHORE_DEFAULT
 
 	def_callbacks
-	callback MAPCALLBACK_SPRITES, HubShoreSpritesCallback
+	callback MAPCALLBACK_TILES, HubShoreTilesCallback
+	callback MAPCALLBACK_OBJECTS, HubShoreObjectsCallback
 
 HubShoreScene:
 ; Back from a run (won, lost or given up): Celebi tells of the trial points it earned, and of
 ; each rank and milestone newly reached, then the game is saved here.
+	special MirageHubStuck
+	iffalse .placed
+	warp HUB_SHORE, HUB_ARRIVAL_X, HUB_ARRIVAL_Y
+	end
+
+.placed
 	checkevent EVENT_RUN_CHECKPOINT_PENDING
 	iffalse .done
 	clearevent EVENT_RUN_CHECKPOINT_PENDING
@@ -41,9 +53,90 @@ HubShoreScene:
 .done
 	end
 
-HubShoreSpritesCallback:
-	setmonsprite SPRITE_MON_1, CELEBI
+HubShoreTilesCallback:
+	special MirageHubBlocks
 	endcallback
+
+HubShoreObjectsCallback:
+; Mew once it lives here, and the last winning team's Pokémon (an object is hidden by its event)
+	setmonsprite SPRITE_MON_1, CELEBI
+	setval HUB_MEW
+	special MirageHubOpen
+	iftrue .Mew
+	setevent EVENT_TEMPORARY_UNTIL_MAP_RELOAD_1
+.Mew:
+	special MirageHubResidents
+	ifgreater 0, .Resident1
+	setevent EVENT_TEMPORARY_UNTIL_MAP_RELOAD_2
+.Resident1:
+	ifgreater 1, .Resident2
+	setevent EVENT_TEMPORARY_UNTIL_MAP_RELOAD_3
+.Resident2:
+	ifgreater 2, .Resident3
+	setevent EVENT_TEMPORARY_UNTIL_MAP_RELOAD_4
+.Resident3:
+	ifgreater 3, .Resident4
+	setevent EVENT_TEMPORARY_UNTIL_MAP_RELOAD_5
+.Resident4:
+	endcallback
+
+HubShoreMewScript:
+	faceplayer
+	opentext
+	writetext HubShoreMewText
+	cry MEW
+	waitbutton
+	closetext
+	end
+
+HubShoreResident1Script:
+	setval 0
+	sjump HubShoreResidentScript
+HubShoreResident2Script:
+	setval 1
+	sjump HubShoreResidentScript
+HubShoreResident3Script:
+	setval 2
+	sjump HubShoreResidentScript
+HubShoreResident4Script:
+	setval 3
+HubShoreResidentScript:
+	faceplayer
+	opentext
+	special MirageResidentText
+	waitbutton
+	closetext
+	end
+
+HubShoreStatue1Script:
+	setval STAGE_THEME_FOREST
+	sjump HubShoreStatueScript
+HubShoreStatue2Script:
+	setval STAGE_THEME_MEADOW
+	sjump HubShoreStatueScript
+HubShoreStatue3Script:
+	setval STAGE_THEME_COAST
+	sjump HubShoreStatueScript
+HubShoreStatue4Script:
+	setval STAGE_THEME_CAVE
+	sjump HubShoreStatueScript
+HubShoreStatue5Script:
+	setval STAGE_THEME_VOLCANO
+	sjump HubShoreStatueScript
+HubShoreStatue6Script:
+	setval STAGE_THEME_SNOWFIELD
+	sjump HubShoreStatueScript
+HubShoreStatue7Script:
+	setval STAGE_THEME_RUINS
+	sjump HubShoreStatueScript
+HubShoreStatue8Script:
+	setval STAGE_THEME_PEAK
+HubShoreStatueScript:
+	opentext
+	special MirageStatueText
+	waitbutton
+	closetext
+	end
 
 HubShoreCelebiScript:
 	faceplayer
@@ -190,7 +283,18 @@ HubShoreHallOfFameStoneScript:
 	end
 
 HubShoreTentScript:
-	jumptext HubShoreTentText
+	setval HUB_TENT
+	special MirageHubOpen
+	iffalse .NoTent
+	opentext
+	writetext HubShoreTentText
+	yesorno
+	iffalse .Close
+	special MirageTent
+.Close:
+	closetext
+.NoTent:
+	end
 
 HubShoreChallengeBoardScript:
 ; Mew's board: its switches in a list (kept between runs; a run takes them at its start).
@@ -201,12 +305,20 @@ HubShoreChallengeBoardScript:
 	closetext
 	end
 
+HubShoreShrineRightScript:
+; only the building is this wide
+	setval HUB_SHRINE
+	special MirageHubOpen
+	iffalse HubShoreNothing
 HubShoreShrineScript:
 	opentext
 	writetext HubShoreShrineText
 	promptbutton
 	special MirageShrinePage
 	closetext
+	end
+
+HubShoreNothing:
 	end
 
 HubShoreCelebiHelloText:
@@ -255,9 +367,16 @@ HubShoreHallOfFameStoneText:
 	done
 
 HubShoreTentText:
-	text "Celebi's tent."
-	line "Outfits will be"
-	cont "kept here."
+	text "Celebi's tent,"
+	line "full of outfits!"
+	cont "Try some on?"
+	done
+
+HubShoreMewText:
+	text "Mew: Mew! Mew mew!"
+	line "(It can't wait to"
+	cont "see your next run."
+	cont "It has plans…)"
 	done
 
 HubShoreChallengeBoardText:
@@ -277,15 +396,30 @@ HubShore_MapEvents:
 	db 0, 0 ; filler
 
 	def_warp_events
-	warp_event 10,  9, TESTROOM, 1 ; the arrival point from the Test Room (plain ground: not a door)
+	warp_event HUB_ARRIVAL_X, HUB_ARRIVAL_Y, TESTROOM, 1 ; the arrival point from the Test Room (plain ground: not a door)
 
 	def_coord_events
 
 	def_bg_events
-	bg_event  5,  5, BGEVENT_READ, HubShoreHallOfFameStoneScript
-	bg_event 15,  5, BGEVENT_READ, HubShoreTentScript
-	bg_event  5, 11, BGEVENT_READ, HubShoreChallengeBoardScript
-	bg_event 15, 11, BGEVENT_READ, HubShoreShrineScript
+	bg_event 15, 16, BGEVENT_READ, HubShoreHallOfFameStoneScript
+	bg_event 24, 16, BGEVENT_READ, HubShoreChallengeBoardScript
+	bg_event 24, 21, BGEVENT_READ, HubShoreShrineScript
+	bg_event 25, 21, BGEVENT_READ, HubShoreShrineRightScript
+	bg_event  8, 19, BGEVENT_READ, HubShoreTentScript
+	bg_event  9, 19, BGEVENT_READ, HubShoreTentScript
+	bg_event 14,  4, BGEVENT_READ, HubShoreStatue1Script
+	bg_event 15,  4, BGEVENT_READ, HubShoreStatue2Script
+	bg_event 16,  4, BGEVENT_READ, HubShoreStatue3Script
+	bg_event 17,  4, BGEVENT_READ, HubShoreStatue4Script
+	bg_event 22,  4, BGEVENT_READ, HubShoreStatue5Script
+	bg_event 23,  4, BGEVENT_READ, HubShoreStatue6Script
+	bg_event 24,  4, BGEVENT_READ, HubShoreStatue7Script
+	bg_event 25,  4, BGEVENT_READ, HubShoreStatue8Script
 
 	def_object_events
-	object_event 10,  6, SPRITE_MON_1, SPRITEMOVEDATA_POKEMON, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, HubShoreCelebiScript, -1
+	object_event 19, 17, SPRITE_MON_1, SPRITEMOVEDATA_POKEMON, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, HubShoreCelebiScript, -1
+	object_event 22, 17, SPRITE_MEW, SPRITEMOVEDATA_POKEMON, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, HubShoreMewScript, EVENT_TEMPORARY_UNTIL_MAP_RELOAD_1
+	object_event 12, 18, SPRITE_MON_2, SPRITEMOVEDATA_WANDER, 1, 1, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, HubShoreResident1Script, EVENT_TEMPORARY_UNTIL_MAP_RELOAD_2
+	object_event 31, 23, SPRITE_MON_3, SPRITEMOVEDATA_WANDER, 1, 1, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, HubShoreResident2Script, EVENT_TEMPORARY_UNTIL_MAP_RELOAD_3
+	object_event 16, 12, SPRITE_MON_4, SPRITEMOVEDATA_WANDER, 1, 1, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, HubShoreResident3Script, EVENT_TEMPORARY_UNTIL_MAP_RELOAD_4
+	object_event 23, 11, SPRITE_MON_5, SPRITEMOVEDATA_WANDER, 1, 1, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, HubShoreResident4Script, EVENT_TEMPORARY_UNTIL_MAP_RELOAD_5
